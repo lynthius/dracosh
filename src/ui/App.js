@@ -49,11 +49,11 @@ const SLEEP_AFTER_MS = 3 * 60_000; // no key pressed for this long while waiting
 const PAUSED_SLEEP_AFTER_MS = 15_000; // during a pause or quiet hours it nods off again much sooner
 const SETTLE_MS = 400; // keys right after a card appears or its answer is revealed are a double press, not a choice
 const CHEER_STYLE = {
-  goal: { icon: "▪", color: theme.good },
-  evolve: { icon: "▴", color: theme.accent },
-  badge: { icon: "✦", color: theme.warn },
-  combo: { icon: "»", color: theme.warn }
-};
+  goal: { icon: "▪", color: "good" },
+  evolve: { icon: "▴", color: "accent" },
+  badge: { icon: "✦", color: "warn" },
+  combo: { icon: "»", color: "warn" }
+}; // colors are theme keys, read when drawn
 
 const QUIET_NIGHT_UNTIL = 7; // o'clock: no "new card" sound before then when a day's cards come in
 
@@ -138,7 +138,7 @@ function Cheers({ cheers, play }) {
     <${Box} flexDirection="column" paddingX=${1} marginTop=${1}>
       ${lines.map((cheer, i) => {
         const style = CHEER_STYLE[cheer.kind] ?? CHEER_STYLE.combo;
-        return html`<${Text} key=${i} color=${style.color} bold>${style.icon} ${cheer.text}<//>`;
+        return html`<${Text} key=${i} color=${theme[style.color]} bold>${style.icon} ${cheer.text}<//>`;
       })}
       ${badges.map((badge, i) => html`<${BadgeUnlock} key=${badge.id} ...${badge} delay=${BADGE_FIRST_MS + i * BADGE_STAGGER_MS} sound=${badgeSound(i)} play=${play} />`)}
     <//>
