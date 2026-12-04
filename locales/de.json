@@ -826,7 +826,7 @@
     "notInTrash": "Dieser Stapel ist nicht mehr im Papierkorb."
   },
   "cli": {
-    "help": "Dracosh: ein Vokabel- und Quiztrainer für dein Terminal\n\nAufruf: dracosh [Optionen]\n        dracosh import <Datei|->  Karten aus einer Datei hinzufügen (.txt, .csv, .tsv, ein Anki-Paket .apkg oder .colpkg, Textexporte aus Anki oder Quizlet, eine .json-Sicherung), oder „-“ für die Standardeingabe\n        dracosh export <Datei>    deine Stapel als .apkg (Anki), .txt, .tsv, .csv oder .json (alles) speichern\n        dracosh restore [Nummer]  deine Sicherungen auflisten oder eine zurückholen\n\n  --deck <Name>    diesen Stapel abfragen, nur dieses Mal (sonst den in /decks gewählten)\n                   bei import und export: der Stapel zum Füllen oder Speichern\n  --every <Zeit>   Abstand zwischen Fragen: 30s, 10m, 1h (Standard: {interval})\n  --no-sound       Töne ausschalten\n  --volume <0-1>   Lautstärke (Standard: {volume})\n  --stats          Fortschritt ausgeben und beenden\n  --data           zeigen, wo Karten, Fortschritt und Sicherungen liegen\n  --preview        alle Animationen und Bildschirme mit erfundenen Daten ansehen (nichts wird gespeichert)\n  --update         import: vorhandene Karten übernehmen die Antworten aus der Datei (sonst wird gefragt)\n  --split          import: eine Antwort mit mehreren („cat, kitty“) wird zu einzelnen Antworten\n  --separator <s>  import: was die Spalten trennt: tab, comma, semicolon, pipe, colon, space oder ein Zeichen\n  --encoding <e>   import: eine Datei, die nicht UTF-8 ist, z. B. windows-1252\n  --anki           Import oder Export: direkt aus einem laufenden Anki oder hinein (Erweiterung AnkiConnect)\n  -y, --yes        Import, Export oder Wiederherstellen ohne Nachfrage\n  -h, --help       diese Hilfe zeigen\n\nOptionen ändern deine gespeicherten Einstellungen nur für diesen Start. Die gespeicherten änderst du in /settings.\n\nWährenddessen: Enter schickt ab (leer zeigt es die Antwort, dann 1 oder 2), „/“ öffnet das Befehlsmenü (/add, /decks, /settings, /stats, /help…),\nEsc beendet (löscht vorher die Eingabe). Strg+C geht auch.\nZwischen Karten: Enter fragt sofort die nächste, q beendet. /help erklärt den Rest.",
+    "help": "Dracosh: ein Vokabel- und Quiztrainer für dein Terminal\n\nAufruf: dracosh [Optionen]\n        dracosh import <Datei|->  Karten aus einer Datei hinzufügen (.txt, .csv, .tsv, ein Anki-Paket .apkg oder .colpkg, Textexporte aus Anki oder Quizlet, eine .json-Sicherung), oder „-“ für die Standardeingabe\n        dracosh export <Datei>    deine Stapel als .apkg (Anki), .txt, .tsv, .csv oder .json (alles) speichern\n        dracosh restore [Nummer]  deine Sicherungen auflisten oder eine zurückholen\n        dracosh doctor            Ton, Stimmen, Mitteilungen, KI und deine Daten prüfen\n\n  --deck <Name>    diesen Stapel abfragen, nur dieses Mal (sonst den in /decks gewählten)\n                   bei import und export: der Stapel zum Füllen oder Speichern\n  --every <Zeit>   Abstand zwischen Fragen: 30s, 10m, 1h (Standard: {interval})\n  --no-sound       Töne ausschalten\n  --volume <0-1>   Lautstärke (Standard: {volume})\n  --stats          Fortschritt ausgeben und beenden\n  --data           zeigen, wo Karten, Fortschritt und Sicherungen liegen\n  --preview        alle Animationen und Bildschirme mit erfundenen Daten ansehen (nichts wird gespeichert)\n  --update         import: vorhandene Karten übernehmen die Antworten aus der Datei (sonst wird gefragt)\n  --split          import: eine Antwort mit mehreren („cat, kitty“) wird zu einzelnen Antworten\n  --separator <s>  import: was die Spalten trennt: tab, comma, semicolon, pipe, colon, space oder ein Zeichen\n  --encoding <e>   import: eine Datei, die nicht UTF-8 ist, z. B. windows-1252\n  --anki           Import oder Export: direkt aus einem laufenden Anki oder hinein (Erweiterung AnkiConnect)\n  -y, --yes        Import, Export oder Wiederherstellen ohne Nachfrage\n  -h, --help       diese Hilfe zeigen\n\nOptionen ändern deine gespeicherten Einstellungen nur für diesen Start. Die gespeicherten änderst du in /settings.\n\nWährenddessen: Enter schickt ab (leer zeigt es die Antwort, dann 1 oder 2), „/“ öffnet das Befehlsmenü (/add, /decks, /settings, /stats, /help…),\nEsc beendet (löscht vorher die Eingabe). Strg+C geht auch.\nZwischen Karten: Enter fragt sofort die nächste, q beendet. /help erklärt den Rest.",
     "badEvery": "Ungültiges --every „{value}“. Nutze z. B. 30s, 10m, 1h.",
     "badVolume": "Ungültiges --volume „{value}“. Nutze eine Zahl von 0 bis 1.",
     "unknownCommand": "Unbekannter Befehl „{command}“. Siehe dracosh --help.",
@@ -890,7 +890,31 @@
       "other": "{count} Sicherungen"
     },
     "unknownOption": "Unbekannte Option {option}. Siehe dracosh --help.",
-    "oneFile": "dracosh {command} nimmt eine Datei auf einmal."
+    "oneFile": "dracosh {command} nimmt eine Datei auf einmal.",
+    "doctor": {
+      "title": "Dracosh doctor: was auf diesem Computer funktioniert",
+      "data": "Daten",
+      "dataNew": "{home} (noch nicht angelegt: das passiert beim ersten Start)",
+      "dataReadOnly": "in {home} kann nicht geschrieben werden: prüf die Berechtigungen",
+      "nodeOld": "{version}: Dracosh braucht Node {needed} oder neuer",
+      "noSoundWindows": "nicht unter Windows",
+      "noPlayer": "kein Player gefunden: installier paplay, aplay oder ffplay",
+      "notifications": "Mitteilungen",
+      "notifier": {
+        "osascript": "Mitteilungszentrale",
+        "notify-send": "Desktop-Mitteilungen (notify-send)",
+        "bell": "die Glocke des Terminals",
+        "bellLinux": "die Glocke des Terminals: installier notify-send (libnotify) für Desktop-Mitteilungen"
+      },
+      "noSpeech": "keine Systemstimme gefunden: installier espeak-ng",
+      "noMp3Player": "{voice} braucht einen Player für die Audiodateien: installier ffplay (ffmpeg) oder paplay",
+      "aiNoModel": "{label}: der Server bietet {model} nicht an, wähl in /settings → KI-Hilfe ein anderes",
+      "allGood": "Alles in Ordnung.",
+      "problems": {
+        "one": "{count} Sache zu beheben.",
+        "other": "{count} Sachen zu beheben."
+      }
+    }
   },
   "tips": {
     "keys-enter": {

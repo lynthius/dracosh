@@ -876,7 +876,7 @@
     "notInTrash": "Ce paquet n'est plus dans la corbeille."
   },
   "cli": {
-    "help": "Dracosh : un entraîneur de vocabulaire et de quiz pour ton terminal\n\nUsage : dracosh [options]\n        dracosh import <fichier|-> ajouter des cartes depuis un fichier (.txt, .csv, .tsv, un paquet Anki .apkg ou .colpkg, exports texte Anki ou Quizlet, une sauvegarde .json), ou « - » pour l'entrée standard\n        dracosh export <fichier>  écrire tes paquets en .apkg (Anki), .txt, .tsv, .csv ou .json (tout)\n        dracosh restore [numéro]  liste tes sauvegardes, ou en restaure une\n\n  --deck <nom>     réviser ce paquet, pour cette fois seulement (sinon celui choisi dans /decks)\n                   avec import ou export : le paquet à remplir ou à écrire\n  --every <durée>  pause entre les questions : 30s, 10m, 1h (par défaut : {interval})\n  --no-sound       couper les sons\n  --volume <0-1>   volume du son (par défaut : {volume})\n  --stats          afficher la progression et quitter\n  --data           montrer où sont gardées tes cartes, ta progression et tes sauvegardes\n  --preview        parcourir toutes les animations et tous les écrans sur des données inventées (rien n'est enregistré)\n  --update         import : les cartes déjà là prennent les réponses du fichier (sinon on te demande)\n  --split          import : une réponse qui en liste plusieurs (« cat, kitty ») devient une réponse par mot\n  --separator <s>  import : ce qui sépare les colonnes : tab, comma, semicolon, pipe, colon, space ou un caractère\n  --encoding <e>   import : un fichier qui n'est pas en UTF-8, p. ex. windows-1252\n  --anki           import ou export : directement depuis ou vers un Anki ouvert (greffon AnkiConnect)\n  -y, --yes        importer, exporter ou restaurer sans demander\n  -h, --help       afficher cette aide\n\nLes options remplacent tes réglages enregistrés pour ce lancement seulement. Change-les pour de bon dans /settings.\n\nPendant l'utilisation : Entrée valide (à vide, elle montre la réponse, puis 1 ou 2), « / » ouvre le menu des commandes (/add, /decks, /settings, /stats, /help…),\nÉchap quitte (efface d'abord ce que tu as tapé). Ctrl+C marche aussi.\nEntre deux cartes : Entrée demande la suivante tout de suite, q quitte. /help explique le reste.",
+    "help": "Dracosh : un entraîneur de vocabulaire et de quiz pour ton terminal\n\nUsage : dracosh [options]\n        dracosh import <fichier|-> ajouter des cartes depuis un fichier (.txt, .csv, .tsv, un paquet Anki .apkg ou .colpkg, exports texte Anki ou Quizlet, une sauvegarde .json), ou « - » pour l'entrée standard\n        dracosh export <fichier>  écrire tes paquets en .apkg (Anki), .txt, .tsv, .csv ou .json (tout)\n        dracosh restore [numéro]  liste tes sauvegardes, ou en restaure une\n        dracosh doctor            vérifier le son, les voix, les notifications, l'IA et tes données\n\n  --deck <nom>     réviser ce paquet, pour cette fois seulement (sinon celui choisi dans /decks)\n                   avec import ou export : le paquet à remplir ou à écrire\n  --every <durée>  pause entre les questions : 30s, 10m, 1h (par défaut : {interval})\n  --no-sound       couper les sons\n  --volume <0-1>   volume du son (par défaut : {volume})\n  --stats          afficher la progression et quitter\n  --data           montrer où sont gardées tes cartes, ta progression et tes sauvegardes\n  --preview        parcourir toutes les animations et tous les écrans sur des données inventées (rien n'est enregistré)\n  --update         import : les cartes déjà là prennent les réponses du fichier (sinon on te demande)\n  --split          import : une réponse qui en liste plusieurs (« cat, kitty ») devient une réponse par mot\n  --separator <s>  import : ce qui sépare les colonnes : tab, comma, semicolon, pipe, colon, space ou un caractère\n  --encoding <e>   import : un fichier qui n'est pas en UTF-8, p. ex. windows-1252\n  --anki           import ou export : directement depuis ou vers un Anki ouvert (greffon AnkiConnect)\n  -y, --yes        importer, exporter ou restaurer sans demander\n  -h, --help       afficher cette aide\n\nLes options remplacent tes réglages enregistrés pour ce lancement seulement. Change-les pour de bon dans /settings.\n\nPendant l'utilisation : Entrée valide (à vide, elle montre la réponse, puis 1 ou 2), « / » ouvre le menu des commandes (/add, /decks, /settings, /stats, /help…),\nÉchap quitte (efface d'abord ce que tu as tapé). Ctrl+C marche aussi.\nEntre deux cartes : Entrée demande la suivante tout de suite, q quitte. /help explique le reste.",
     "badEvery": "--every « {value} » invalide. Utilise par ex. 30s, 10m, 1h.",
     "badVolume": "--volume « {value} » invalide. Utilise un nombre de 0 à 1.",
     "unknownCommand": "Commande inconnue « {command} ». Voir dracosh --help.",
@@ -943,7 +943,32 @@
       "other": "{count} sauvegardes"
     },
     "unknownOption": "Option inconnue {option}. Voir dracosh --help.",
-    "oneFile": "dracosh {command} prend un fichier à la fois."
+    "oneFile": "dracosh {command} prend un fichier à la fois.",
+    "doctor": {
+      "title": "Dracosh doctor : ce qui marche sur cet ordinateur",
+      "data": "Données",
+      "dataNew": "{home} (pas encore créé : le premier lancement s'en charge)",
+      "dataReadOnly": "impossible d'écrire dans {home} : vérifie ses droits",
+      "nodeOld": "{version} : Dracosh a besoin de Node {needed} ou plus récent",
+      "noSoundWindows": "pas sous Windows",
+      "noPlayer": "aucun lecteur trouvé : installe paplay, aplay ou ffplay",
+      "notifications": "Notifications",
+      "notifier": {
+        "osascript": "Centre de notifications",
+        "notify-send": "notifications du bureau (notify-send)",
+        "bell": "la sonnerie du terminal",
+        "bellLinux": "la sonnerie du terminal : installe notify-send (libnotify) pour les notifications du bureau"
+      },
+      "noSpeech": "aucune voix du système trouvée : installe espeak-ng",
+      "noMp3Player": "{voice} a besoin d'un lecteur pour ses fichiers : installe ffplay (ffmpeg) ou paplay",
+      "aiNoModel": "{label} : le serveur ne propose pas {model}, choisis-en un autre dans /settings → Aide IA",
+      "allGood": "Tout va bien.",
+      "problems": {
+        "one": "{count} chose à corriger.",
+        "many": "{count} choses à corriger.",
+        "other": "{count} choses à corriger."
+      }
+    }
   },
   "tips": {
     "keys-enter": {

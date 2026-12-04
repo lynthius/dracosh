@@ -62,6 +62,7 @@ dracosh --stats            # print your progress and exit
 dracosh --data             # show where your cards, progress and backups are kept
 dracosh --preview
 dracosh restore            # list your backups; dracosh restore 2 brings one back
+dracosh doctor             # check sound, voices, notifications, AI help and your data; says what to fix
 dracosh import words.csv   # add cards from a file, see Import and export below
 dracosh export spanish.txt --deck "Spanish"
 ```
