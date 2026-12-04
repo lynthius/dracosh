@@ -58,11 +58,18 @@ test("the session summary renders, its today row whole", async () => {
 test("a dragged-in file's path is read as the terminal pasted it", async () => {
   const { cleanPath } = await import("../src/ui/Import.js");
   const { homedir } = await import("node:os");
-  assert.equal(cleanPath("/tmp/My\\ Spanish.csv "), "/tmp/My Spanish.csv", "spaces escaped");
-  assert.equal(cleanPath("'/tmp/My Spanish.csv'"), "/tmp/My Spanish.csv", "in quotes");
-  assert.equal(cleanPath("file:///tmp/My%20Spanish.csv"), "/tmp/My Spanish.csv");
-  assert.equal(cleanPath("~/decks/a.apkg"), `${homedir()}/decks/a.apkg`);
+  const { join } = await import("node:path");
+  const unix = { windows: false };
+  assert.equal(cleanPath("/tmp/My\\ Spanish.csv ", unix), "/tmp/My Spanish.csv", "spaces escaped");
+  assert.equal(cleanPath("'/tmp/My Spanish.csv'", unix), "/tmp/My Spanish.csv", "in quotes");
+  assert.equal(cleanPath("file:///tmp/My%20Spanish.csv", unix), "/tmp/My Spanish.csv");
+  assert.equal(cleanPath("~/decks/a.apkg"), join(homedir(), "decks", "a.apkg"));
   assert.equal(cleanPath("   "), "");
+
+  const windows = { windows: true };
+  assert.equal(cleanPath("C:\\Users\\me\\deck.csv", windows), "C:\\Users\\me\\deck.csv", "a backslash separates folders");
+  assert.equal(cleanPath('"C:\\My Files\\deck.csv"', windows), "C:\\My Files\\deck.csv", "in quotes");
+  assert.equal(cleanPath("file:///C:/My%20Files/deck.csv", windows), "C:\\My Files\\deck.csv");
 });
 
 test("Tab in a card line goes to its next part, starting the part that isn't there yet", async () => {
