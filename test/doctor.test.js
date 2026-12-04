@@ -15,7 +15,13 @@ setLanguage("en");
 
 const only = (...names) => (name) => names.includes(name);
 const offline = { listModels: async () => assert.fail("no AI set up"), listVoices: async () => assert.fail("no voice set up"), findVoiceKey: async () => null };
-const row = (checks, label) => checks.find((check) => check.label === label);
+// a check as shown (its safe form, for bug reports, is tested in bug.test.js)
+const row = (checks, label) => {
+  const found = checks.find((check) => check.label === label);
+  if (!found) return undefined;
+  const { safe, ...shown } = found;
+  return shown;
+};
 const AI = { provider: "anthropic", model: "claude-haiku" };
 const VOICE = { provider: "elevenlabs", id: "adam1", name: "Adam" };
 

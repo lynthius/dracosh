@@ -63,6 +63,7 @@ dracosh --data             # show where your cards, progress and backups are kep
 dracosh --preview
 dracosh restore            # list your backups; dracosh restore 2 brings one back
 dracosh doctor             # check sound, voices, notifications, AI help and your data; says what to fix
+dracosh bug                # report a bug: opens a GitHub issue with your system's details filled in
 dracosh import words.csv   # add cards from a file, see Import and export below
 dracosh export spanish.txt --deck "Spanish"
 ```

@@ -4,6 +4,7 @@ import React from "react";
 import { parseArgs } from "node:util";
 import { createInterface } from "node:readline/promises";
 import { createAlerts } from "./alerts.js";
+import { issueBody, issueUrl, openInBrowser } from "./bug.js";
 import { checkAll, report } from "./doctor.js";
 import { existsSync } from "node:fs";
 import { language, setLanguage, t } from "./i18n.js";
@@ -89,6 +90,13 @@ async function doctor(settings) {
   if (checks.some((check) => check.status === "fail")) process.exitCode = 1;
 }
 
+async function bug(settings) {
+  console.log(t("cli.bug.checking"));
+  const url = issueUrl(await issueBody(settings));
+  const opened = await openInBrowser(url);
+  console.log(`${t(opened ? "cli.bug.opened" : "cli.bug.notOpened")}\n\n${url}`);
+}
+
 async function restore(choice, { yes }) {
   const backups = await listBackups();
   if (!backups.length) return console.log(t("cli.restore.none", { dir: BACKUP_DIR }));
@@ -146,6 +154,7 @@ async function main() {
   const [command, ...args] = positionals;
   if (command === "restore") return restore(args[0], values);
   if (command === "doctor") return doctor(early);
+  if (command === "bug") return bug(early);
   if ((command === "import" || command === "export") && args.length > 1) throw new Error(t("cli.oneFile", { command }));
   if (command === "import") return runImport(args[0], values);
   if (command === "export") return runExport(args[0], values);

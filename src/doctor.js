@@ -10,7 +10,9 @@ import { DATA_FILES, HOME, loadLibrary, loadState, readJson } from "./store.js";
 import { findVoiceKey, listVoices, voiceLabel } from "./voice.js";
 
 // `dracosh doctor`: what works on this computer and what to do about what doesn't. Each check is
-// { status, label, detail }: ok, warn (works, could be better), fail (needs fixing) or off (not set up).
+// { status, label, detail, safe }: ok, warn (works, could be better), fail (needs fixing) or off (not
+// set up); `safe` is the detail with nothing personal in it (no paths, addresses, names or what a
+// server said), for a bug report.
 // Online checks only list models or voices: free, and they prove the key and the address.
 
 const NEEDED = [22, 15];
@@ -36,22 +38,22 @@ export async function checkAll(settings, { platform = process.platform, has, env
   const voices = online.listVoices ?? listVoices;
   const voiceKey = online.findVoiceKey ?? findVoiceKey;
   const checks = [];
-  const add = (status, label, detail) => checks.push({ status, label, detail });
+  const add = (status, label, detail, safe = detail) => checks.push({ status, label, detail, safe });
 
   add(newEnough(node) ? "ok" : "fail", "Node", newEnough(node) ? node : t("cli.doctor.nodeOld", { version: node, needed: NEEDED.join(".") }));
 
   const data = t("cli.doctor.data");
   if (!(await exists(home))) {
     const canMake = await writable(await nearest(home));
-    add(canMake ? "ok" : "fail", data, t(canMake ? "cli.doctor.dataNew" : "cli.doctor.dataReadOnly", { home }));
-  } else if (!(await writable(home))) add("fail", data, t("cli.doctor.dataReadOnly", { home }));
+    add(canMake ? "ok" : "fail", data, t(canMake ? "cli.doctor.dataNew" : "cli.doctor.dataReadOnly", { home }), canMake ? "not created yet" : "can't be written to");
+  } else if (!(await writable(home))) add("fail", data, t("cli.doctor.dataReadOnly", { home }), "can't be written to");
   else {
     try {
       // settings read as they are: the app quietly falls back to the defaults when they're damaged
       await Promise.all([loadLibrary(), loadState(), readJson(DATA_FILES.settings, {})]);
-      add("ok", data, home);
+      add("ok", data, home, "readable");
     } catch (err) {
-      add("fail", data, err.message);
+      add("fail", data, err.message, err.damaged ? "a file is damaged" : "a file can't be read");
     }
   }
 
@@ -76,15 +78,16 @@ export async function checkAll(settings, { platform = process.platform, has, env
     if (settings.speak && settings.voice) {
       const label = t("settings.rows.voice.label");
       const name = voiceLabel(settings.voice);
-      if (!findPlayers({ ...found, mp3: true }).length) add("fail", label, t("cli.doctor.noMp3Player", { voice: name }));
+      if (!findPlayers({ ...found, mp3: true }).length) add("fail", label, t("cli.doctor.noMp3Player", { voice: name }), "ElevenLabs: no player for mp3");
       else {
         try {
           const key = (await voiceKey())?.key ?? null;
           const list = await voices({ key, url: settings.voice.url });
-          if (list.some((voice) => voice.id === settings.voice.id)) add("ok", label, name);
-          else add("fail", label, t("voice.errors.noVoice"));
+          // a voice's name is often the person it was cloned from: never in a report
+          if (list.some((voice) => voice.id === settings.voice.id)) add("ok", label, name, "ElevenLabs");
+          else add("fail", label, t("voice.errors.noVoice"), "ElevenLabs: noVoice");
         } catch (err) {
-          add("fail", label, err.message);
+          add("fail", label, err.message, `ElevenLabs: ${err.code ?? "failed"}`);
         }
       }
     }
@@ -98,10 +101,12 @@ export async function checkAll(settings, { platform = process.platform, has, env
       // a server that lists nothing (some don't) isn't held against the model; a short name stands for
       // its dated versions ("claude-x" for "claude-x-20260101")
       const { model } = settings.ai;
-      if (!names.length || names.some((name) => name === model || name.startsWith(`${model}-`))) add("ok", aiRow, aiLabel(settings.ai));
-      else add("warn", aiRow, t("cli.doctor.aiNoModel", { label: aiLabel(settings.ai), model: settings.ai.model }));
+      // the provider only: a model's name can carry an account's ("ft:…:acme:…"), a message its address
+      const provider = settings.ai.provider;
+      if (!names.length || names.some((name) => name === model || name.startsWith(`${model}-`))) add("ok", aiRow, aiLabel(settings.ai), provider);
+      else add("warn", aiRow, t("cli.doctor.aiNoModel", { label: aiLabel(settings.ai), model: settings.ai.model }), `${provider}: model not listed`);
     } catch (err) {
-      add("fail", aiRow, err.message);
+      add("fail", aiRow, err.message, `${settings.ai.provider}: ${err.code ?? "failed"}`);
     }
   }
   return checks;
@@ -109,9 +114,10 @@ export async function checkAll(settings, { platform = process.platform, has, env
 
 const MARKS = { ok: "✓", warn: "!", fail: "✗", off: "–" };
 
-export function report(checks) {
+// safe: each line's detail with nothing personal in it (for `dracosh bug`)
+export function report(checks, { safe = false } = {}) {
   const width = Math.max(...checks.map((check) => check.label.length));
-  const lines = checks.map((check) => `  ${MARKS[check.status]} ${check.label.padEnd(width)}  ${check.detail}`);
+  const lines = checks.map((check) => `  ${MARKS[check.status]} ${check.label.padEnd(width)}  ${safe ? (check.safe ?? check.detail) : check.detail}`);
   const problems = checks.filter((check) => check.status === "fail").length;
   return [t("cli.doctor.title"), "", ...lines, "", problems ? t("cli.doctor.problems", { count: problems }) : t("cli.doctor.allGood")].join("\n");
 }
