@@ -7,7 +7,7 @@ import path from "node:path";
 // The program that plays a .wav on this system: afplay on macOS, paplay, aplay or ffplay on Linux,
 // PowerShell's SoundPlayer on Windows. With none that works, sounds stay silent.
 
-const onPath = (name, env = process.env) =>
+export const onPath = (name, env = process.env) =>
   (env.PATH ?? "").split(path.delimiter).some((dir) => {
     if (!dir) return false;
     try {

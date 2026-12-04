@@ -182,7 +182,7 @@ Everything stays on your machine, in `~/.dracosh`; `dracosh --data` shows what's
 
 Uninstalling Dracosh (`npm uninstall -g dracosh`) leaves `~/.dracosh` as it is, so installing it again brings everything back. To remove your data too, delete that folder.
 
-Sounds play on macOS, on Linux through `paplay`, `aplay` or `ffplay` (whichever is installed), and on Windows; with no player or sound device the quiz stays silent. Notifications and pronunciation are macOS only for now.
+Sounds play on macOS, on Linux through `paplay`, `aplay` or `ffplay` (whichever is installed), and on Windows; with no player or sound device the quiz stays silent. When a new card is waiting you get a notification: a banner on macOS, a desktop notification on Linux (through `notify-send`), and on Windows, or where neither works, the terminal's bell when sounds are off. Pronunciation is macOS only for now.
 
 ## Development
 

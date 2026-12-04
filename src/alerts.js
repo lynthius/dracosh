@@ -4,6 +4,7 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { createNotifier } from "./notify.js";
 import { createPlayer } from "./player.js";
 import { speaksLanguage, speech } from "./voice.js";
 
@@ -45,9 +46,9 @@ export async function voiceFor(lang) {
 // a voice that can't work until something is changed in /settings: not asked again this run
 const VOICE_STOPS = new Set(["noKey", "badKey", "noCredit", "noVoice"]);
 
-// player: what plays the sounds (tests give their own)
-export function createAlerts({ player = createPlayer(), ...initial } = {}) {
-  const enabled = process.platform === "darwin"; // notifications and words read aloud: macOS for now
+// player, notifier: what plays the sounds and shows notifications (tests give their own)
+export function createAlerts({ player = createPlayer(), notifier = createNotifier(), ...initial } = {}) {
+  const enabled = process.platform === "darwin"; // words read aloud: macOS for now
   // voice: settings.voice (null: the system's voices); onVoiceProblem(message): told once when it stops
   const config = { sound: true, volume: 0.5, speak: false, voice: null, onVoiceProblem: null, ...initial };
   // one word at a time: a newer one (or switching pronunciation off) cancels the one waiting or playing
@@ -104,11 +105,11 @@ export function createAlerts({ player = createPlayer(), ...initial } = {}) {
       hush();
       playVoice(file);
     },
-    // a new question while you're in another window: sound plus a Notification Center banner
+    // a new question while you're in another window: sound plus a notification (the terminal's bell
+    // only stands in for the sound when it's off, so the two don't ring together)
     ask() {
       play("ask");
-      // the text goes to AppleScript as an argument, never into the script itself
-      if (enabled) execFile("osascript", ["-e", "on run argv", "-e", 'display notification (item 1 of argv) with title "Dracosh"', "-e", "end run", t("alerts.newCard")], () => {});
+      notifier.notify(t("alerts.newCard"), { bell: !config.sound });
     },
     // a word read aloud in its language (/settings → Pronunciation), after the answer's chime, not over
     // it: in the natural voice when one is set and speaks the language, else in the system's (nothing
