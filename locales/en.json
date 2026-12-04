@@ -130,7 +130,7 @@
       },
       "voice": {
         "label": "Voice",
-        "hint": "who reads the words: macOS voices, or a natural voice from ElevenLabs with your own key"
+        "hint": "who reads the words: system voices, or a natural voice from ElevenLabs with your own key"
       },
       "volume": {
         "label": "Volume",
@@ -1623,10 +1623,10 @@
     "title": "Voice",
     "note": "The voice that reads words aloud when Read aloud is on. ElevenLabs is optional: each word is generated once and kept on this computer, so you pay once per new card, not per review.",
     "now": "Now: {label}",
-    "system": "macOS voices",
-    "systemNote": "free, built in",
+    "system": "System voices",
+    "systemNote": "free, no internet needed",
     "elevenNote": "natural voices, your own key, paid per character",
-    "systemSet": "Words are read by macOS voices again.",
+    "systemSet": "Words are read by system voices again.",
     "keyTitle": "ElevenLabs key",
     "keyNote": "Get a key at {site}; ElevenLabs bills you for what you use. Paste it here: it's kept in your Dracosh folder, readable by you only, and never goes into backups or exports. Or set {env} in your shell instead.",
     "pickTitle": "Pick a voice",
@@ -1635,8 +1635,8 @@
     "noVoices": "Your ElevenLabs account has no voices to pick. Add one on elevenlabs.io, then come back.",
     "current": "current",
     "checking": "Reading a sample with {label}…",
-    "ready": "Words are read by {label}. Languages it can't speak stay with macOS voices.",
-    "readyOn": "Read aloud is on: words are read by {label}. Languages it can't speak stay with macOS voices.",
+    "ready": "Words are read by {label}. Languages it can't speak stay with system voices.",
+    "readyOn": "Read aloud is on: words are read by {label}. Languages it can't speak stay with system voices.",
     "failedTitle": "{label} isn't working",
     "otherVoice": "Pick another voice",
     "sample": "Hello! I'll read your words aloud.",
@@ -1647,10 +1647,10 @@
       "noVoice": "ElevenLabs no longer has this voice: pick another."
     },
     "errors": {
-      "noKey": "No ElevenLabs key: add one in /settings → Voice, or set {env}. Words are read by macOS voices for now.",
-      "badKey": "ElevenLabs didn't accept the key. Paste a new one in /settings → Voice. Words are read by macOS voices for now.",
-      "noCredit": "ElevenLabs says the account is out of credit: top it up on its site. Words are read by macOS voices for now.",
-      "noVoice": "ElevenLabs no longer has this voice: pick another in /settings → Voice. Words are read by macOS voices for now.",
+      "noKey": "No ElevenLabs key: add one in /settings → Voice, or set {env}. Words are read by system voices for now.",
+      "badKey": "ElevenLabs didn't accept the key. Paste a new one in /settings → Voice. Words are read by system voices for now.",
+      "noCredit": "ElevenLabs says the account is out of credit: top it up on its site. Words are read by system voices for now.",
+      "noVoice": "ElevenLabs no longer has this voice: pick another in /settings → Voice. Words are read by system voices for now.",
       "rateLimit": "ElevenLabs says too many requests: wait a moment and try again.",
       "offline": "Can't reach ElevenLabs. Are you online?",
       "timeout": "ElevenLabs took too long to answer.",

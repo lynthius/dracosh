@@ -72,7 +72,7 @@ test("the voice setting keeps a valid ElevenLabs voice and drops anything else",
   for (const url of ["http://api.elevenlabs.io", "https://evil.example", "https://elevenlabs.io.evil.example", "https://api.elevenlabs.io/v1/../x"]) assert.equal(normalizeVoice({ provider: "elevenlabs", id: "a", url }).url, undefined, url);
   assert.equal(normalizeSettings({}).voice, null, "off unless chosen: the system's voices");
   assert.equal(normalizeSettings({ voice: { provider: "elevenlabs", id: "" } }).voice, null);
-  assert.equal(voiceLabel(null), "macOS voices");
+  assert.equal(voiceLabel(null), "System voices");
   assert.equal(voiceLabel(voice()), "ElevenLabs · Adam");
 });
 
@@ -180,7 +180,7 @@ test("a word read aloud plays the natural voice's file, made once", { skip: !dar
   await forgetKey("elevenlabs");
 });
 
-test("a language the voice can't read, or no voice set, stays with macOS voices", { skip: !darwin && "say is macOS only" }, async () => {
+test("a language the voice can't read, or no voice set, stays with the system's voices", { skip: !darwin && "say is macOS only" }, async () => {
   fresh();
   writeFileSync(played, "");
   const alerts = createAlerts({ speak: true, voice: voice() });
@@ -300,11 +300,11 @@ test("a key ElevenLabs refuses goes back to the key, and nothing is saved", asyn
   setup.close();
 });
 
-test("going back to macOS voices saves no voice", async () => {
+test("going back to the system's voices saves no voice", async () => {
   const setup = await openSetup();
   await setup.type("1", 150);
   assert.deepEqual(setup.saved, [null]);
-  assert.match(setup.closed[0], /macOS voices again/);
+  assert.match(setup.closed[0], /system voices again/);
   setup.close();
   const untouched = await openSetup({ current: null });
   await untouched.type("1", 150);

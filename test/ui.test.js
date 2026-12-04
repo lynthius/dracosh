@@ -91,7 +91,7 @@ test("/add opens on the deck list, or straight in a deck when one is given", asy
   assert.ok(into.some((line) => line.includes("Add a card · Spanish")), into.join("\n"));
 });
 
-test("where no sound plays (Windows), Settings leaves Sound and Volume out", async () => {
+test("where no sound plays (Windows), Settings leaves Sound, Read aloud, Voice and Volume out", async () => {
   const { Settings } = await import("../src/ui/Settings.js");
   const { DEFAULTS } = await import("../src/settings.js");
   const stdin = () => Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
@@ -100,6 +100,6 @@ test("where no sound plays (Windows), Settings leaves Sound and Volume out", asy
   assert.match(withSounds, /Sound/);
   assert.match(withSounds, /Volume/);
   const without = await shown(false);
-  assert.doesNotMatch(without, /Sound\b|Volume/);
+  assert.doesNotMatch(without, /Sound\b|Volume|Read aloud|Voice/);
   assert.match(without, /Daily goal|Rhythm/i, "the other rows stay");
 });

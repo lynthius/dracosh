@@ -22,8 +22,8 @@ const ALL_ROWS = [
   { key: "rhythm", options: RHYTHMS, format: (v) => t(`settings.rhythms.${v}`) },
   { key: "everyMs", options: INTERVALS, format: formatInterval },
   { key: "sound", options: [true, false], format: (v) => t(v ? "settings.on" : "settings.off"), toggle: true, onlyWith: "sounds" },
-  { key: "speak", options: [false, true], format: (v) => t(v ? "settings.on" : "settings.off"), toggle: true },
-  { key: "voice", action: true, format: voiceLabel },
+  { key: "speak", options: [false, true], format: (v) => t(v ? "settings.on" : "settings.off"), toggle: true, onlyWith: "sounds" },
+  { key: "voice", action: true, format: voiceLabel, onlyWith: "sounds" },
   { key: "volume", options: VOLUMES, format: (v) => html`<${VolumeValue} value=${v} />`, onlyWith: "sounds" },
   { key: "dailyGoal", options: GOALS, format: (n) => t("settings.goal", { n }) },
   { key: "tips", options: TIP_MODES, format: (v) => t(`settings.tipModes.${v}`) },
@@ -45,7 +45,7 @@ const nearestIndex = (options, value) => {
 // `startRow` and `onRow`: the row to open on, and each row moved to, so a screen opened from a row
 // comes back to it
 // `element`: the dragon's element, if the die gave it one (the row to go back to the default look)
-// `sounds`: whether this system plays sounds (Windows doesn't: no Sound or Volume rows)
+// `sounds`: whether this system plays sounds (Windows doesn't: no Sound, Read aloud, Voice or Volume rows)
 export function Settings({ settings, element = null, sounds = PLAYS_SOUNDS, onChange, onClose, onAction, startRow = 0, onRow = () => {} }) {
   const panel = usePanelWidth();
   const [row, setRowState] = useState(startRow);

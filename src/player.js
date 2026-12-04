@@ -28,14 +28,15 @@ const PLAYERS = {
   ffplay: { volume: true, args: (file, volume) => ["-nodisp", "-autoexit", "-loglevel", "quiet", "-volume", String(Math.round(volume * 100)), file] }
 };
 const LINUX = ["paplay", "aplay", "ffplay"];
+const LINUX_MP3 = ["paplay", "ffplay"]; // aplay reads .wav only; paplay reads .mp3 with libsndfile 1.1+
 
-// whether this system plays sounds at all (Settings leaves Sound and Volume out where it doesn't)
+// whether this system plays sounds at all (Settings leaves Sound, Volume and Read aloud out where it doesn't)
 export const PLAYS_SOUNDS = process.platform !== "win32";
 
-// The players on PATH to try, best first
-export function findPlayers({ platform = process.platform, has = onPath } = {}) {
+// The players on PATH to try, best first. mp3: only those that can play one (a natural voice's file).
+export function findPlayers({ platform = process.platform, has = onPath, mp3 = false } = {}) {
   if (platform === "win32") return [];
-  return (platform === "darwin" ? ["afplay"] : LINUX).filter((name) => has(name));
+  return (platform === "darwin" ? ["afplay"] : mp3 ? LINUX_MP3 : LINUX).filter((name) => has(name));
 }
 
 // How to run a player for a file at a volume: { command, args }
@@ -44,20 +45,32 @@ export function playCommand(name, file, volume, dir) {
   return { command: name, args: player.args(player.volume ? file : scaledWav(file, volume, dir), volume) };
 }
 
-// play(file, volume); silent: no player left that works. A player that fails (paplay with no sound
-// server, aplay with no sound card) is dropped for the rest of the run and the sound goes to the next
-// one. dir: where quieter copies go.
+// play(file, volume, done): plays, then calls done() whether it played or not; returns { kill } to cut
+// it off. silent: no player left that works. A player that fails (paplay with no sound server, aplay
+// with no sound card) is dropped for the rest of the run and the sound goes to the next one.
+// dir: where quieter copies go.
 export function createPlayer({ players = findPlayers(), run = execFile, dir } = {}) {
   const left = [...players];
-  const play = (file, volume) => {
-    const name = left[0];
-    if (!name) return;
-    const { command, args } = playCommand(name, file, volume, dir);
-    run(command, args, (err) => {
-      if (!err || err.killed || err.signal || left[0] !== name) return;
-      left.shift();
-      play(file, volume);
-    });
+  const play = (file, volume, done = () => {}) => {
+    let child = null;
+    let stopped = false;
+    const start = () => {
+      const name = left[0];
+      if (!name || stopped) return void done();
+      const { command, args } = playCommand(name, file, volume, dir);
+      child = run(command, args, (err) => {
+        if (!err || stopped || err.killed || err.signal) return void done();
+        if (left[0] === name) left.shift();
+        start();
+      });
+    };
+    start();
+    return {
+      kill() {
+        stopped = true;
+        child?.kill?.();
+      }
+    };
   };
   return {
     play,

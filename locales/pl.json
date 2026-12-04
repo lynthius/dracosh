@@ -130,7 +130,7 @@
       },
       "voice": {
         "label": "Głos",
-        "hint": "kto czyta słowa: głosy macOS albo naturalny głos ElevenLabs (z twoim kluczem)"
+        "hint": "kto czyta słowa: głosy systemowe albo naturalny głos ElevenLabs (z twoim kluczem)"
       },
       "volume": {
         "label": "Głośność",
@@ -1793,10 +1793,10 @@
     "title": "Głos",
     "note": "Głos, który czyta słowa, gdy wymowa jest włączona. ElevenLabs jest opcjonalny: każde słowo powstaje raz i zostaje na tym komputerze, więc płacisz raz za nową kartę, a nie za każdą powtórkę.",
     "now": "Teraz: {label}",
-    "system": "Głosy macOS",
-    "systemNote": "za darmo, wbudowane",
+    "system": "Głosy systemowe",
+    "systemNote": "za darmo, bez internetu",
     "elevenNote": "naturalne głosy, twój klucz, płatne od znaku",
-    "systemSet": "Słowa znów czytają głosy macOS.",
+    "systemSet": "Słowa znów czytają głosy systemowe.",
     "keyTitle": "Klucz ElevenLabs",
     "keyNote": "Klucz utworzysz na {site}; ElevenLabs rozlicza cię za użycie. Wklej go tutaj: zostaje w folderze Dracosha, dostępny tylko dla ciebie, i nigdy nie trafia do kopii zapasowych ani eksportu. Możesz też zamiast tego ustawić {env} w powłoce.",
     "pickTitle": "Wybierz głos",
@@ -1805,8 +1805,8 @@
     "noVoices": "Na twoim koncie ElevenLabs nie ma głosów do wyboru. Dodaj jakiś na elevenlabs.io i wróć tutaj.",
     "current": "obecny",
     "checking": "Czytanie próbki głosem {label}…",
-    "ready": "Słowa czyta {label}. Języki, których ten głos nie zna, zostają przy głosach macOS.",
-    "readyOn": "Wymowa włączona: słowa czyta {label}. Języki, których ten głos nie zna, zostają przy głosach macOS.",
+    "ready": "Słowa czyta {label}. Języki, których ten głos nie zna, zostają przy głosach systemowych.",
+    "readyOn": "Wymowa włączona: słowa czyta {label}. Języki, których ten głos nie zna, zostają przy głosach systemowych.",
     "failedTitle": "{label} nie działa",
     "otherVoice": "Wybierz inny głos",
     "sample": "Cześć! Będę czytać twoje słowa na głos.",
@@ -1817,10 +1817,10 @@
       "noVoice": "ElevenLabs nie ma już tego głosu: wybierz inny."
     },
     "errors": {
-      "noKey": "Brak klucza ElevenLabs: dodaj go w /settings → Głos albo ustaw {env}. Na razie słowa czytają głosy macOS.",
-      "badKey": "ElevenLabs nie przyjął klucza. Wklej nowy w /settings → Głos. Na razie słowa czytają głosy macOS.",
-      "noCredit": "ElevenLabs: na koncie skończyły się środki. Doładuj konto na stronie ElevenLabs. Na razie słowa czytają głosy macOS.",
-      "noVoice": "ElevenLabs nie ma już tego głosu: wybierz inny w /settings → Głos. Na razie słowa czytają głosy macOS.",
+      "noKey": "Brak klucza ElevenLabs: dodaj go w /settings → Głos albo ustaw {env}. Na razie słowa czytają głosy systemowe.",
+      "badKey": "ElevenLabs nie przyjął klucza. Wklej nowy w /settings → Głos. Na razie słowa czytają głosy systemowe.",
+      "noCredit": "ElevenLabs: na koncie skończyły się środki. Doładuj konto na stronie ElevenLabs. Na razie słowa czytają głosy systemowe.",
+      "noVoice": "ElevenLabs nie ma już tego głosu: wybierz inny w /settings → Głos. Na razie słowa czytają głosy systemowe.",
       "rateLimit": "ElevenLabs: za dużo zapytań. Odczekaj chwilę i spróbuj ponownie.",
       "offline": "Brak połączenia z ElevenLabs. Czy jest internet?",
       "timeout": "ElevenLabs zbyt długo nie odpowiada.",

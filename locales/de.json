@@ -130,7 +130,7 @@
       },
       "voice": {
         "label": "Stimme",
-        "hint": "wer die Wörter vorliest: macOS-Stimmen oder eine natürliche Stimme von ElevenLabs mit deinem Schlüssel"
+        "hint": "wer die Wörter vorliest: Systemstimmen oder eine natürliche Stimme von ElevenLabs mit deinem Schlüssel"
       },
       "volume": {
         "label": "Lautstärke",
@@ -1640,10 +1640,10 @@
     "title": "Stimme",
     "note": "Die Stimme, die Wörter vorliest, wenn die Aussprache an ist. ElevenLabs ist optional: Jedes Wort wird einmal erzeugt und auf diesem Computer gespeichert, du zahlst also einmal pro neuer Karte, nicht pro Wiederholung.",
     "now": "Jetzt: {label}",
-    "system": "macOS-Stimmen",
-    "systemNote": "kostenlos, eingebaut",
+    "system": "Systemstimmen",
+    "systemNote": "kostenlos, ohne Internet",
     "elevenNote": "natürliche Stimmen, dein Schlüssel, Abrechnung pro Zeichen",
-    "systemSet": "Die Wörter liest wieder eine macOS-Stimme vor.",
+    "systemSet": "Die Wörter liest wieder eine Systemstimme vor.",
     "keyTitle": "ElevenLabs-Schlüssel",
     "keyNote": "Einen Schlüssel bekommst du auf {site}; ElevenLabs berechnet dir die Nutzung. Füge ihn hier ein: Er bleibt in deinem Dracosh-Ordner, nur für dich lesbar, und landet nie in Sicherungen oder Exporten. Alternativ setzt du {env} in deiner Shell.",
     "pickTitle": "Stimme wählen",
@@ -1652,8 +1652,8 @@
     "noVoices": "Dein ElevenLabs-Konto hat keine Stimmen zur Auswahl. Füg auf elevenlabs.io eine hinzu und komm dann zurück.",
     "current": "aktuell",
     "checking": "Probe wird mit {label} vorgelesen…",
-    "ready": "Die Wörter liest jetzt {label} vor. Sprachen, die diese Stimme nicht kann, bleiben bei den macOS-Stimmen.",
-    "readyOn": "Aussprache ist an: Die Wörter liest {label} vor. Sprachen, die diese Stimme nicht kann, bleiben bei den macOS-Stimmen.",
+    "ready": "Die Wörter liest jetzt {label} vor. Sprachen, die diese Stimme nicht kann, bleiben bei den Systemstimmen.",
+    "readyOn": "Aussprache ist an: Die Wörter liest {label} vor. Sprachen, die diese Stimme nicht kann, bleiben bei den Systemstimmen.",
     "failedTitle": "{label} funktioniert nicht",
     "otherVoice": "Andere Stimme wählen",
     "sample": "Hallo! Ich lese dir deine Wörter vor.",
@@ -1664,10 +1664,10 @@
       "noVoice": "ElevenLabs hat diese Stimme nicht mehr: Wähl eine andere."
     },
     "errors": {
-      "noKey": "Kein ElevenLabs-Schlüssel: Füg einen in /settings → Stimme hinzu oder setz {env}. Bis dahin lesen macOS-Stimmen vor.",
-      "badKey": "ElevenLabs hat den Schlüssel nicht akzeptiert. Füg in /settings → Stimme einen neuen ein. Bis dahin lesen macOS-Stimmen vor.",
-      "noCredit": "ElevenLabs: Dein Guthaben ist aufgebraucht. Lade es auf der Seite von ElevenLabs auf. Bis dahin lesen macOS-Stimmen vor.",
-      "noVoice": "ElevenLabs hat diese Stimme nicht mehr: Wähl in /settings → Stimme eine andere. Bis dahin lesen macOS-Stimmen vor.",
+      "noKey": "Kein ElevenLabs-Schlüssel: Füg einen in /settings → Stimme hinzu oder setz {env}. Bis dahin lesen Systemstimmen vor.",
+      "badKey": "ElevenLabs hat den Schlüssel nicht akzeptiert. Füg in /settings → Stimme einen neuen ein. Bis dahin lesen Systemstimmen vor.",
+      "noCredit": "ElevenLabs: Dein Guthaben ist aufgebraucht. Lade es auf der Seite von ElevenLabs auf. Bis dahin lesen Systemstimmen vor.",
+      "noVoice": "ElevenLabs hat diese Stimme nicht mehr: Wähl in /settings → Stimme eine andere. Bis dahin lesen Systemstimmen vor.",
       "rateLimit": "ElevenLabs meldet zu viele Anfragen: Warte kurz und versuch es noch einmal.",
       "offline": "ElevenLabs ist nicht erreichbar. Bist du online?",
       "timeout": "ElevenLabs hat zu lange gebraucht.",
