@@ -4,6 +4,7 @@ import { language, LANGUAGES, t } from "../i18n.js";
 import { GOALS, INTERVALS, QUIET_PRESETS, RHYTHMS, TIP_MODES, VOLUMES, formatInterval } from "../settings.js";
 import { formatQuiet } from "../quiet.js";
 import { aiCostLabel } from "../ai.js";
+import { PLAYS_SOUNDS } from "../player.js";
 import { voiceLabel } from "../voice.js";
 import { languageName } from "../language.js";
 import { elementName } from "../progress.js";
@@ -20,10 +21,10 @@ const ALL_ROWS = [
   { key: "ai", action: true, format: aiCostLabel },
   { key: "rhythm", options: RHYTHMS, format: (v) => t(`settings.rhythms.${v}`) },
   { key: "everyMs", options: INTERVALS, format: formatInterval },
-  { key: "sound", options: [true, false], format: (v) => t(v ? "settings.on" : "settings.off"), toggle: true },
+  { key: "sound", options: [true, false], format: (v) => t(v ? "settings.on" : "settings.off"), toggle: true, onlyWith: "sounds" },
   { key: "speak", options: [false, true], format: (v) => t(v ? "settings.on" : "settings.off"), toggle: true },
   { key: "voice", action: true, format: voiceLabel },
-  { key: "volume", options: VOLUMES, format: (v) => html`<${VolumeValue} value=${v} />` },
+  { key: "volume", options: VOLUMES, format: (v) => html`<${VolumeValue} value=${v} />`, onlyWith: "sounds" },
   { key: "dailyGoal", options: GOALS, format: (n) => t("settings.goal", { n }) },
   { key: "tips", options: TIP_MODES, format: (v) => t(`settings.tipModes.${v}`) },
   { key: "skipWeekends", options: [true, false], format: (v) => t(v ? "settings.weekendsRest" : "settings.weekendsCount"), toggle: true },
@@ -44,7 +45,8 @@ const nearestIndex = (options, value) => {
 // `startRow` and `onRow`: the row to open on, and each row moved to, so a screen opened from a row
 // comes back to it
 // `element`: the dragon's element, if the die gave it one (the row to go back to the default look)
-export function Settings({ settings, element = null, onChange, onClose, onAction, startRow = 0, onRow = () => {} }) {
+// `sounds`: whether this system plays sounds (Windows doesn't: no Sound or Volume rows)
+export function Settings({ settings, element = null, sounds = PLAYS_SOUNDS, onChange, onClose, onAction, startRow = 0, onRow = () => {} }) {
   const panel = usePanelWidth();
   const [row, setRowState] = useState(startRow);
   const setRow = (next) => setRowState((r) => {
@@ -52,7 +54,7 @@ export function Settings({ settings, element = null, onChange, onClose, onAction
     onRow(value);
     return value;
   });
-  const ROWS = (onAction ? ALL_ROWS : ALL_ROWS.filter((item) => !item.action)).filter((item) => item.onlyWith !== "element" || element);
+  const ROWS = (onAction ? ALL_ROWS : ALL_ROWS.filter((item) => !item.action)).filter((item) => (item.onlyWith === "element" ? element : item.onlyWith === "sounds" ? sounds : true));
   const values = { ...settings, language: settings.language ?? language(), dragonLook: element };
   const labelWidth = Math.max(...ROWS.map((item) => label(item).length)) + 2;
 

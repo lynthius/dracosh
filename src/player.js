@@ -29,6 +29,9 @@ const PLAYERS = {
 };
 const LINUX = ["paplay", "aplay", "ffplay"];
 
+// whether this system plays sounds at all (Settings leaves Sound and Volume out where it doesn't)
+export const PLAYS_SOUNDS = process.platform !== "win32";
+
 // The players on PATH to try, best first
 export function findPlayers({ platform = process.platform, has = onPath } = {}) {
   if (platform === "win32") return [];
