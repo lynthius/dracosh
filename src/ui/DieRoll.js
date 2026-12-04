@@ -2,7 +2,7 @@ import { t } from "../i18n.js";
 import React, { Fragment, useEffect, useState } from "react";
 import { Box, useInput } from "ink";
 import { elementName, ELEMENTS } from "../progress.js";
-import { html, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
+import { html, KeyHints, readable, Text, theme, usePanelWidth } from "./kit.js";
 import { ELEMENT_COLOR, Mascot } from "./Mascot.js";
 
 const FRAME_MS = 80;
@@ -91,7 +91,7 @@ export function DieRoll({ element, stage = 0, onClose, play = () => {} }) {
           ${revealed
             ? html`
                 <${Fragment}>
-                  <${Text} bold color=${color}>${t("die.result", { face: result, element: elementName(element) })}<//>
+                  <${Text} bold color=${readable(color)}>${t("die.result", { face: result, element: elementName(element) })}<//>
                   <${Text} dimColor>${t("die.awakened", { element: elementName(element) })}<//>
                 <//>
               `

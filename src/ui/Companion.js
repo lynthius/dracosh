@@ -2,7 +2,7 @@ import { t } from "../i18n.js";
 import { Fragment } from "react";
 import { Box, useInput } from "ink";
 import { dragonName, elementName, STAGES } from "../progress.js";
-import { html, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
+import { html, KeyHints, readable, Text, theme, usePanelWidth } from "./kit.js";
 import { ELEMENT_COLOR, Mascot } from "./Mascot.js";
 
 const requirement = (stage, locked) => (stage.from === 0 ? t("companion.fromStart") : t(locked ? "companion.needsDays" : "companion.days", { count: stage.from }));
@@ -21,7 +21,7 @@ export function Companion({ current, best, element = null, roll = null, onClose 
         <${Text} bold color=${theme.accent}>${t("companion.title")}<//>
         <${Box} marginTop=${1}>
           <${Text}>${t("companion.yourDragon")}<//>
-          <${Text} bold color=${element ? ELEMENT_COLOR[element] : undefined}>${dragonName(current, element)}<//>
+          <${Text} bold color=${element ? readable(ELEMENT_COLOR[element]) : undefined}>${dragonName(current, element)}<//>
         <//>
         <${Text} dimColor>${element ? `${t("companion.element", { element: elementName(element) })}${roll ? t("companion.rolled", { face: roll.face, day: roll.on }) : ""}` : t("companion.noElement")}<//>
         <${Box} marginTop=${1}><${Text} dimColor>${t("companion.evolves", { count: best })}<//><//>

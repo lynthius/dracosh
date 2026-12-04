@@ -2,7 +2,7 @@ import { t } from "../i18n.js";
 import { useEffect, useState } from "react";
 import { Box } from "ink";
 import { badgeColor } from "./icons.js";
-import { html, Text, theme } from "./kit.js";
+import { html, readable, Text, theme } from "./kit.js";
 
 const FRAME_MS = 90;
 const FLASH_FRAMES = [5, 7]; // flash frames before the name lights up in its rank color
@@ -34,7 +34,7 @@ export function BadgeUnlock({ id, name, desc, delay = 0, sound = badgeSound(0), 
   }, []);
 
   if (frame < 0) return null;
-  const color = FLASH_FRAMES.includes(frame) ? theme.flash : frame >= COLOR_FROM ? badgeColor(id) : theme.locked;
+  const color = FLASH_FRAMES.includes(frame) ? theme.flash : frame >= COLOR_FROM ? readable(badgeColor(id)) : theme.locked;
   const sparks = frame < SPARKS_UNTIL ? `  ${Array.from({ length: 3 }, (_, i) => SPARKS[(frame + i) % SPARKS.length]).join(" ")}` : "";
 
   return html`

@@ -75,3 +75,24 @@ test("screens write no colors of their own: they take them from the theme, so sw
     assert.equal(colors, null, `${file}: ${colors}`);
   }
 });
+
+test("a badge's rank and the dragon's element, written as words, read on white too; on dark they stay as they are", async () => {
+  const { readable } = await import("../src/ui/kit.js");
+  const { badgeColor } = await import("../src/ui/icons.js");
+  const { ELEMENT_COLOR } = await import("../src/ui/Mascot.js");
+  const { RING } = await import("../src/ui/icons.js");
+  const { BADGES } = await import("../src/progress.js");
+  const colors = [...new Set([...BADGES.map((badge) => badgeColor(badge.id)), ...Object.values(ELEMENT_COLOR), RING.palette.G])];
+  try {
+    applyTheme("light");
+    for (const color of colors) {
+      const rgb = channels(readable(color));
+      assert.ok(contrast(rgb, WHITE) >= 4.5 && contrast(in256(rgb), WHITE) >= 4.5, `${color} → ${readable(color)}`);
+    }
+    assert.equal(readable(ELEMENT_COLOR.water), readable(ELEMENT_COLOR.water), "the same color every time");
+    applyTheme("dark");
+    for (const color of colors) assert.equal(readable(color), color);
+  } finally {
+    applyTheme("dark");
+  }
+});

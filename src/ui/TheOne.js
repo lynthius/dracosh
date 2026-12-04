@@ -2,7 +2,7 @@ import { t } from "../i18n.js";
 import React, { Fragment, useEffect, useState } from "react";
 import { Box, useInput } from "ink";
 import { RING } from "./icons.js";
-import { html, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
+import { html, KeyHints, readable, Text, theme, usePanelWidth } from "./kit.js";
 
 const FRAME_MS = 110;
 const WIDTH = 16; // pixels; each is drawn two characters wide
@@ -109,7 +109,7 @@ export function TheOne({ onClose, play = () => {} }) {
           ${revealed
             ? html`
                 <${Fragment}>
-                  <${Text} bold color=${RING.palette.G}>${t("theOne.title")}<//>
+                  <${Text} bold color=${readable(RING.palette.G)}>${t("theOne.title")}<//>
                   <${Text} dimColor>${t("theOne.line")}<//>
                 <//>
               `

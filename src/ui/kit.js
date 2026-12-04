@@ -91,10 +91,29 @@ export function setBackground(value) {
   background = value === "light" || value === "dark" ? value : null;
 }
 export const themeName = (choice) => (choice === "light" || choice === "dark" ? choice : background ?? "dark");
+let applied = "dark";
 export function applyTheme(choice) {
-  const name = themeName(choice);
-  Object.assign(theme, PALETTES[name]);
-  return name;
+  applied = themeName(choice);
+  Object.assign(theme, PALETTES[applied]);
+  return applied;
+}
+
+// A sprite's own color (a badge's rank, the dragon's element) used for words: as it is on dark; on
+// light, darkened in steps until it reads at 4.5:1 on white, in 24-bit color and in 256 (chalk's pick).
+const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const luminance = (rgb) => rgb.map((v) => v / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+const onWhite = (rgb) => 1.05 / (luminance(rgb) + 0.05);
+const STEPS = [0, 95, 135, 175, 215, 255];
+const in256 = ([r, g, b]) => (r === g && g === b ? [r, g, b].map(() => (r < 8 ? 0 : r > 248 ? 255 : 8 + Math.round(((r - 8) / 247) * 24) * 10)) : [r, g, b].map((v) => STEPS[Math.round((v / 255) * 5)]));
+const darkened = new Map();
+export function readable(color) {
+  if (!color || applied !== "light") return color;
+  if (!darkened.has(color)) {
+    let rgb = channels(color);
+    for (let scale = 1; scale > 0 && (onWhite(rgb) < 4.5 || onWhite(in256(rgb)) < 4.5); scale -= 0.02) rgb = channels(color).map((v) => Math.round(v * scale));
+    darkened.set(color, `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`);
+  }
+  return darkened.get(color);
 }
 
 // Text where `backticks` mark something to type: shown in the accent color on a faint violet
