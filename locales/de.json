@@ -104,6 +104,10 @@
         "label": "App-Sprache",
         "hint": "die Sprache von Dracosh; die Tour wechselt mit"
       },
+      "theme": {
+        "label": "Farbschema",
+        "hint": "„automatisch“ richtet sich nach dem Hintergrund deines Terminals; wähle dunkel oder hell, wenn es danebenliegt"
+      },
       "homeLanguage": {
         "label": "Deine Sprache",
         "hint": "die Sprache, die du sprichst: daran sieht Dracosh, welche Kartenseite für dich neu ist"
@@ -168,6 +172,11 @@
       "always": "immer",
       "sometimes": "manchmal (jedes 3. Warten)",
       "off": "aus"
+    },
+    "themes": {
+      "auto": "automatisch",
+      "dark": "dunkel",
+      "light": "hell"
     },
     "weekendsRest": "Ruhetage",
     "weekendsCount": "wie andere Tage",
@@ -1058,7 +1067,7 @@
   "preview": {
     "title": "Vorschau",
     "subtitle": "  erfundene Daten · nichts wird gespeichert",
-    "keys": "↑/↓ wählen · enter abspielen · esc beenden",
+    "keys": "↑/↓ wählen · enter abspielen · t Farbschema · esc beenden",
     "replay": "enter nochmal · esc zurück",
     "evolution": "Entwicklung → {name}",
     "evolutionHint": {

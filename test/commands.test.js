@@ -23,7 +23,7 @@ test("the menu only offers commands that make sense right now", () => {
 
 test("normalizeSettings falls back to defaults for invalid values", () => {
   const settings = normalizeSettings({ everyMs: "soon", sound: "yes", volume: 7, dailyGoal: 0 });
-  assert.deepEqual(settings, { everyMs: 600_000, rhythm: "minutes", sound: true, speak: false, volume: 0.5, dailyGoal: 20, tips: "sometimes", quiet: null, skipWeekends: true, deck: null, mix: null, homeLanguage: null, learningLanguage: null, ai: null, voice: null, language: systemLanguage() });
+  assert.deepEqual(settings, { everyMs: 600_000, rhythm: "minutes", sound: true, speak: false, volume: 0.5, dailyGoal: 20, tips: "sometimes", quiet: null, skipWeekends: true, deck: null, mix: null, homeLanguage: null, learningLanguage: null, ai: null, voice: null, theme: "auto", language: systemLanguage() });
   assert.equal(normalizeSettings({ everyMs: 300_000, sound: false, volume: 0.2, dailyGoal: 20 }).dailyGoal, 20);
   assert.equal(normalizeSettings({ rhythm: "session-10" }).rhythm, "session-10");
   assert.equal(normalizeSettings({ rhythm: "marathon" }).rhythm, "minutes");
@@ -33,6 +33,13 @@ test("the language is one Dracosh speaks, or the system's until one is picked", 
   assert.equal(normalizeSettings({ language: "pl" }).language, "pl");
   assert.equal(normalizeSettings({ language: "xx" }).language, systemLanguage());
   assert.equal(normalizeSettings({ language: "toString" }).language, systemLanguage());
+});
+
+test("the theme is auto, dark or light; anything else is auto", () => {
+  assert.equal(normalizeSettings({ theme: "light" }).theme, "light");
+  assert.equal(normalizeSettings({ theme: "dark" }).theme, "dark");
+  assert.equal(normalizeSettings({ theme: "solarized" }).theme, "auto");
+  assert.equal(normalizeSettings({}).theme, "auto");
 });
 
 test("tips setting: old booleans are migrated, unknown values fall back", () => {

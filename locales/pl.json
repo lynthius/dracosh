@@ -104,6 +104,10 @@
         "label": "Język aplikacji",
         "hint": "język Dracosha; samouczek też się przełączy"
       },
+      "theme": {
+        "label": "Motyw",
+        "hint": "automatyczny dopasowuje się do tła terminala; wybierz ciemny albo jasny, jeśli się pomyli"
+      },
       "homeLanguage": {
         "label": "Twój język",
         "hint": "język, którym mówisz: po nim widać, która strona karty jest dla ciebie nowa"
@@ -168,6 +172,11 @@
       "always": "zawsze",
       "sometimes": "czasem (co trzecie czekanie)",
       "off": "wył."
+    },
+    "themes": {
+      "auto": "automatyczny",
+      "dark": "ciemny",
+      "light": "jasny"
     },
     "weekendsRest": "dni wolne",
     "weekendsCount": "jak inne dni",
@@ -1145,7 +1154,7 @@
   "preview": {
     "title": "Podgląd",
     "subtitle": "  zmyślone dane · nic się nie zapisuje",
-    "keys": "↑/↓ wybierz · enter odtwórz · esc wyjdź",
+    "keys": "↑/↓ wybierz · enter odtwórz · t motyw · esc wyjdź",
     "replay": "enter jeszcze raz · esc wstecz",
     "evolution": "Ewolucja → {name}",
     "evolutionHint": {

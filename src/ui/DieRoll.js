@@ -26,9 +26,9 @@ const BOUNCE = [2, 1, 0, 0, 1, 2, 2, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0];
 
 function dieGrid(face, pipColor) {
   const last = SIZE - 1;
-  const grid = Array.from({ length: SIZE }, (_, r) => Array.from({ length: SIZE }, (_, c) => ((r === 0 || r === last) && (c === 0 || c === last) ? null : "#f4f4f5")));
-  for (let r = 1; r < last; r++) grid[r][last] = "#c7c9d1"; // a shaded edge
-  for (let c = 1; c < last; c++) grid[last][c] = "#c7c9d1";
+  const grid = Array.from({ length: SIZE }, (_, r) => Array.from({ length: SIZE }, (_, c) => ((r === 0 || r === last) && (c === 0 || c === last) ? null : theme.dieFace)));
+  for (let r = 1; r < last; r++) grid[r][last] = theme.dieEdge; // a shaded edge
+  for (let c = 1; c < last; c++) grid[last][c] = theme.dieEdge;
   for (const pip of FACES[face]) {
     const [r, c] = PIPS[pip];
     grid[r][c] = pipColor;
@@ -81,7 +81,7 @@ export function DieRoll({ element, stage = 0, onClose, play = () => {} }) {
         <${Text} bold color=${theme.warn}>${t("die.title")}<//>
         <${Box} marginTop=${1} alignItems="flex-end">
           <${Box} flexDirection="column" marginBottom=${bounce} marginRight=${4}>
-            <${BigGrid} grid=${dieGrid(face, landed ? color : "#2a2440")} />
+            <${BigGrid} grid=${dieGrid(face, landed ? color : theme.diePips)} />
           <//>
           <${Box} flexDirection="column">
             <${Mascot} stage=${stage} face=${revealed ? "happy" : "idle"} flash=${FLASH_FRAMES.includes(frame)} element=${revealed ? element : null} scale=${2} />

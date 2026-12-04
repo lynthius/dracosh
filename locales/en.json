@@ -104,6 +104,10 @@
         "label": "App language",
         "hint": "the language Dracosh speaks; the tour switches too"
       },
+      "theme": {
+        "label": "Theme",
+        "hint": "auto matches your terminal's background; pick dark or light if it guesses wrong"
+      },
       "homeLanguage": {
         "label": "Your language",
         "hint": "the language you speak: it tells which side of a card is new to you"
@@ -168,6 +172,11 @@
       "always": "always",
       "sometimes": "sometimes (1 in 3 waits)",
       "off": "off"
+    },
+    "themes": {
+      "auto": "auto",
+      "dark": "dark",
+      "light": "light"
     },
     "weekendsRest": "rest days",
     "weekendsCount": "count like other days",
@@ -1043,7 +1052,7 @@
   "preview": {
     "title": "Preview",
     "subtitle": "  made-up data · nothing is saved",
-    "keys": "↑/↓ choose · enter play · esc quit",
+    "keys": "↑/↓ choose · enter play · t theme · esc quit",
     "replay": "enter replay · esc back",
     "evolution": "Evolution → {name}",
     "evolutionHint": "reached at a {count}-day best streak",

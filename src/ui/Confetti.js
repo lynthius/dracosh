@@ -4,7 +4,7 @@ import { html, Text, theme } from "./kit.js";
 
 const ROWS = 4;
 const FRAME_MS = 100;
-const COLORS = [theme.accent, theme.good, theme.warn, "#7dd3fc", "#f0abfc"];
+const COLORS = ["accent", "good", "warn", "sky", "pink"]; // theme colors
 const GLYPHS = ["▪", "▘", "▝", "▖", "▗", "•"];
 
 // A short burst of falling pixels over the card, played once when the daily goal lands.
@@ -36,7 +36,7 @@ export function Confetti({ width, onDone }) {
     for (const p of here) {
       if (p.col < at) continue; // two particles on one cell: draw the first
       cells.push(html`<${Text} key=${`g${p.col}`}>${" ".repeat(p.col - at)}<//>`);
-      cells.push(html`<${Text} key=${`p${p.col}`} color=${p.color}>${p.glyph}<//>`);
+      cells.push(html`<${Text} key=${`p${p.col}`} color=${theme[p.color]}>${p.glyph}<//>`);
       at = p.col + 1;
     }
     return html`<${Text} key=${r}>${cells.length ? cells : " "}<//>`;

@@ -104,6 +104,10 @@
         "label": "Langue de l'appli",
         "hint": "la langue de Dracosh ; la visite change aussi"
       },
+      "theme": {
+        "label": "Thème",
+        "hint": "auto suit le fond de ton terminal ; choisis sombre ou clair s'il se trompe"
+      },
       "homeLanguage": {
         "label": "Ta langue",
         "hint": "la langue que tu parles : elle indique quel côté d'une carte est nouveau pour toi"
@@ -168,6 +172,11 @@
       "always": "toujours",
       "sometimes": "parfois (1 attente sur 3)",
       "off": "non"
+    },
+    "themes": {
+      "auto": "auto",
+      "dark": "sombre",
+      "light": "clair"
     },
     "weekendsRest": "jours de repos",
     "weekendsCount": "comme les autres jours",
@@ -1112,7 +1121,7 @@
   "preview": {
     "title": "Aperçu",
     "subtitle": "  données inventées · rien n'est enregistré",
-    "keys": "↑/↓ choisir · entrée lancer · échap quitter",
+    "keys": "↑/↓ choisir · entrée lancer · t thème · échap quitter",
     "replay": "entrée rejouer · échap retour",
     "evolution": "Évolution → {name}",
     "evolutionHint": {

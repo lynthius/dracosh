@@ -7,7 +7,7 @@ import { toSpeak } from "../session.js";
 import { AnswerInput } from "./AnswerInput.js";
 import { Header } from "./Header.js";
 import { setLanguage, t } from "../i18n.js";
-import { Bar, cellWidth, cutToWidth, html, KeyHints, Marked, Text, theme, Typewriter, usePanelWidth } from "./kit.js";
+import { applyTheme, Bar, cellWidth, cutToWidth, html, KeyHints, Marked, Text, theme, Typewriter, usePanelWidth } from "./kit.js";
 import { hintTarget, makeHint } from "../hint.js";
 import { formatClock, inQuietHours, quietEnd } from "../quiet.js";
 import { NEW_PER_DAY, startOfTomorrow } from "../scheduler.js";
@@ -223,6 +223,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
   const exit = onExit ?? exitApp; // the preview gallery runs the quiz as a scene and takes quitting back to its menu
   const { stdout } = useStdout();
   const [settings, setSettings] = useState(initialSettings);
+  applyTheme(settings.theme); // before anything below reads a color; a change in /settings repaints all
   const [deck, setDeck] = useState(initialDeck);
   const [mix, setMix] = useState(initialMix !== undefined ? initialMix : (initialSettings.mix ?? null)); // decks practised together: "all", or their names
   const [addNew, setAddNew] = useState(false); // /add opened from "+ New deck" in /decks
@@ -897,7 +898,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
                 html`
                   <${Text}>
                     <${Text} color=${theme.accent}>${frame} <//>
-                    <${Bar} value=${Math.max(0, nextAt - now)} max=${settings.everyMs} width=${14} color="#6b5e8a" />
+                    <${Bar} value=${Math.max(0, nextAt - now)} max=${settings.everyMs} width=${14} color=${theme.countdown} />
                     <${Text} dimColor>${t("quiz.nextCardIn", { time: clock(nextAt - now) })}<//>
                   <//>
                 `}

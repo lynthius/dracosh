@@ -4,6 +4,7 @@ import React from "react";
 import { parseArgs } from "node:util";
 import { createInterface } from "node:readline/promises";
 import { createAlerts } from "./alerts.js";
+import { detectBackground } from "./background.js";
 import { issueBody, issueUrl, openInBrowser } from "./bug.js";
 import { checkAll, report } from "./doctor.js";
 import { existsSync } from "node:fs";
@@ -18,6 +19,7 @@ import { seedLibrary } from "./starter.js";
 import { DATA_FILES, HOME, loadLibrary, loadSettingsRaw, loadState, patchSettings, saveLibrary } from "./store.js";
 import { App } from "./ui/App.js";
 import { Preview } from "./ui/Preview.js";
+import { setBackground } from "./ui/kit.js";
 import { ALREADY_RUNNING, acquireLock, runningPid } from "./lock.js";
 import * as manage from "./manage.js";
 import { findDeck } from "./library.js";
@@ -172,7 +174,8 @@ async function main() {
   if (values.preview) {
     if (!process.stdin.isTTY) throw new Error(t("cli.needsTerminal"));
     const alerts = createAlerts({ sound: settings.sound, volume: settings.volume, speak: settings.speak, voice: settings.voice });
-    return render(React.createElement(Preview, { alerts })).waitUntilExit();
+    if (settings.theme === "auto") setBackground(await detectBackground());
+    return render(React.createElement(Preview, { alerts, theme: settings.theme })).waitUntilExit();
   }
 
   const state = await loadState();
@@ -201,6 +204,9 @@ async function main() {
     current = { ...current, ...patch };
     await patchSettings(patch);
   };
+
+  // only for the auto theme: a picked one needs no question, and auto picked later in /settings is dark
+  if (settings.theme === "auto") setBackground(await detectBackground());
 
   // the session summary screen stays on screen after exit, so nothing more to print here
   const app = render(React.createElement(App, { session, deck: deck.name, initialSettings: settings, initialMix: mix, alerts, persistSettings, library: manage, onSwitchDeck: (name) => (active = name), onMix: (decks) => (mix = decks) }));

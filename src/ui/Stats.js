@@ -6,22 +6,12 @@ import { formatRange } from "../vacation.js";
 import { html, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
 
 // One shape for every day; only the color tells them apart, GitHub-contribution style.
-const TILE = {
-  goal: theme.good,
-  halfway: "#3f9d5e",
-  some: "#2f6b45",
-  none: "#3a3f47",
-  rest: "#2a2e35",
-  future: "#1c1f25",
-  today: theme.accent // today with nothing done yet
-};
-
 function tileColor(cell, goal) {
-  if (cell.goalMet) return TILE.goal;
-  if (cell.correct > 0) return cell.correct >= goal / 2 ? TILE.halfway : TILE.some;
-  if (cell.today) return TILE.today;
-  if (cell.future) return TILE.future;
-  return cell.rest ? TILE.rest : TILE.none;
+  if (cell.goalMet) return theme.good;
+  if (cell.correct > 0) return cell.correct >= goal / 2 ? theme.dayHalfway : theme.daySome;
+  if (cell.today) return theme.accent; // today with nothing done yet
+  if (cell.future) return theme.dayFuture;
+  return cell.rest ? theme.dayRest : theme.dayNone;
 }
 
 // A plain full-month grid: weeks as rows under one-letter day headers.
@@ -48,12 +38,12 @@ function Calendar({ month, goal }) {
 
 function Legend({ goal }) {
   const items = [
-    [TILE.goal, t("stats.legend.goal", { goal })],
-    [TILE.halfway, t("stats.legend.halfway")],
-    [TILE.some, t("stats.legend.some")],
-    [TILE.none, t("stats.legend.none")],
-    [TILE.rest, t("stats.legend.rest")],
-    [TILE.today, t("stats.legend.today")]
+    [theme.good, t("stats.legend.goal", { goal })],
+    [theme.dayHalfway, t("stats.legend.halfway")],
+    [theme.daySome, t("stats.legend.some")],
+    [theme.dayNone, t("stats.legend.none")],
+    [theme.dayRest, t("stats.legend.rest")],
+    [theme.accent, t("stats.legend.today")]
   ];
   // a box per item, so a longer language wraps whole items instead of splitting one
   return html`

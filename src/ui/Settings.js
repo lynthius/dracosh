@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import { Box, useInput } from "ink";
 import { language, LANGUAGES, t } from "../i18n.js";
-import { GOALS, INTERVALS, QUIET_PRESETS, RHYTHMS, TIP_MODES, VOLUMES, formatInterval } from "../settings.js";
+import { GOALS, INTERVALS, QUIET_PRESETS, RHYTHMS, THEMES, TIP_MODES, VOLUMES, formatInterval } from "../settings.js";
 import { formatQuiet } from "../quiet.js";
 import { aiCostLabel } from "../ai.js";
 import { PLAYS_SOUNDS } from "../player.js";
@@ -17,6 +17,7 @@ function VolumeValue({ value }) {
 // label and hint come from settings.rows.<key> in the locale
 const ALL_ROWS = [
   { key: "language", options: Object.keys(LANGUAGES), format: (code) => LANGUAGES[code] },
+  { key: "theme", options: THEMES, format: (v) => t(`settings.themes.${v}`) },
   { key: "homeLanguage", action: true, format: (code) => languageName(code) ?? t("settings.notSet") },
   { key: "ai", action: true, format: aiCostLabel },
   { key: "rhythm", options: RHYTHMS, format: (v) => t(`settings.rhythms.${v}`) },

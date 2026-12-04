@@ -28,16 +28,74 @@ export function Text(props) {
   return React.createElement(InsideText.Provider, { value: true }, React.createElement(Transform, { transform: unspill }, text));
 }
 
-// Dracosh palette: soft violet accents and a green dragon on dark, gold for fire and glory
-export const theme = {
-  accent: "#9d7cd8",
-  good: "#4ade80",
-  bad: "#f87171",
-  warn: "#fbbf24",
-  text: "#c9ccd3",
-  hint: "#8b919c", // the words in key hints: quieter than text, easier to read than dim
-  track: "#3a3f47"
+// Dracosh palettes: soft violet accents and gold for fire and glory. Dark is the original look; light
+// keeps the same hues, darkened until text reads at 4.5:1 or more on white, in 24-bit color and after
+// the step down to 256 colors (Terminal.app). The dragon and the badge art keep their colors in both.
+export const PALETTES = {
+  dark: {
+    accent: "#9d7cd8",
+    good: "#4ade80",
+    bad: "#f87171",
+    warn: "#fbbf24",
+    text: "#c9ccd3",
+    hint: "#8b919c", // the words in key hints: quieter than text, easier to read than dim
+    track: "#3a3f47",
+    separator: "#5a606b", // the dots between key hints
+    mark: "#2a2440", // behind `something to type`
+    countdown: "#6b5e8a", // the bar until the next card
+    locked: "#4a5058", // a badge not won yet
+    flash: "#ffffff", // a badge lighting up
+    sky: "#7dd3fc",
+    pink: "#f0abfc",
+    dayHalfway: "#3f9d5e",
+    daySome: "#2f6b45",
+    dayNone: "#3a3f47",
+    dayRest: "#2a2e35",
+    dayFuture: "#1c1f25",
+    dieFace: "#f4f4f5",
+    dieEdge: "#c7c9d1",
+    diePips: "#2a2440"
+  },
+  light: {
+    accent: "#7b4cca",
+    good: "#117f3a",
+    bad: "#b01212",
+    warn: "#9c4a00",
+    text: "#303030",
+    hint: "#626262",
+    track: "#dadada",
+    separator: "#a8a8a8",
+    mark: "#ece4fa",
+    countdown: "#a08ad6",
+    locked: "#c6c6c6",
+    flash: "#000000",
+    sky: "#027fbf",
+    pink: "#b0179e",
+    dayHalfway: "#5fbf7f",
+    daySome: "#a6dcaa",
+    dayNone: "#dadada",
+    dayRest: "#e8e8e8",
+    dayFuture: "#f4f4f4",
+    dieFace: "#e4e4e4",
+    dieEdge: "#a8a8b0",
+    diePips: "#2a2440"
+  }
 };
+
+// The colors in use. Screens read them while they render, so switching the theme repaints everything.
+export const theme = { ...PALETTES.dark };
+
+// what the terminal said its background is ("light" or "dark"), for the auto theme; unknown: dark
+let background = null;
+export function setBackground(value) {
+  background = value === "light" || value === "dark" ? value : null;
+}
+export const themeName = (choice) => (choice === "light" || choice === "dark" ? choice : background ?? "dark");
+export function applyTheme(choice) {
+  const name = themeName(choice);
+  Object.assign(theme, PALETTES[name]);
+  return name;
+}
 
 // Text where `backticks` mark something to type: shown in the accent color on a faint violet
 // background, like code in docs. Used for the tour's cards; `plain` shows the text as it is.
@@ -47,7 +105,7 @@ export function Marked({ text, plain = false, ...props }) {
   return React.createElement(
     Text,
     props,
-    ...parts.map((part, i) => (i % 2 ? React.createElement(Text, { key: i, color: theme.accent, backgroundColor: "#2a2440", bold: true }, part) : part))
+    ...parts.map((part, i) => (i % 2 ? React.createElement(Text, { key: i, color: theme.accent, backgroundColor: theme.mark, bold: true }, part) : part))
   );
 }
 
@@ -69,7 +127,7 @@ export function KeyHints({ text }) {
       const key = KEY.exec(part)?.[0];
       const rest = key ? part.slice(key.length) : part;
       return [
-        i > 0 && React.createElement(Text, { key: `s${i}`, color: "#5a606b" }, " · "),
+        i > 0 && React.createElement(Text, { key: `s${i}`, color: theme.separator }, " · "),
         key && React.createElement(Text, { key: `k${i}`, color: theme.text }, key),
         React.createElement(Text, { key: `r${i}`, color: theme.hint }, rest)
       ].filter(Boolean);

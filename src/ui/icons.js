@@ -1,5 +1,5 @@
 import { BADGES } from "../progress.js";
-import { html, Text } from "./kit.js";
+import { html, Text, theme } from "./kit.js";
 import { PixelGrid } from "./Mascot.js";
 
 // 8×8 pixel icons for the badge groups, drawn with the same half-block technique as the mascot.
@@ -237,8 +237,6 @@ const ICON_FOR = {
   "dragons-die": "die"
 };
 
-const LOCKED_COLOR = "#4a5058";
-
 // Rank colors for the badge groups that climb (more answers, longer streaks…): the higher, the rarer.
 const TIERS = [
   { name: "bronze", main: "#d08a4e", shade: "#8a4f1c", light: "#f3c9a0" },
@@ -326,7 +324,7 @@ export function BadgeIcon({ id, locked = false, flash = false, secret = false })
   if (secret) return html`<${PixelGrid} grid=${ICONS.secret.grid.map((row) => [...row])} palette=${ICONS.secret.palette} />`;
   const icon = ICONS[ICON_FOR[id]] ?? ICONS.star;
   const flat = (color) => Object.fromEntries(Object.keys(icon.palette).map((k) => [k, color]));
-  const palette = flash ? flat("#ffffff") : locked ? flat(LOCKED_COLOR) : paletteFor(id, icon);
+  const palette = flash ? flat(theme.flash) : locked ? flat(theme.locked) : paletteFor(id, icon);
   // a locked ring is drawn filled in, so its silhouette doesn't give away what it is
   const own = OWN_GRIDS[id] ?? icon.grid;
   const grid = locked && !flash && id === "one-ring" ? own.map(fillIn) : own;

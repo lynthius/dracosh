@@ -18,7 +18,7 @@ import { Evolution } from "./Evolution.js";
 import { Hatch } from "./Hatch.js";
 import { Welcome } from "./Welcome.js";
 import { Header, Snore, useBlink, useMove } from "./Header.js";
-import { html, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
+import { applyTheme, html, KeyHints, Text, theme, themeName, usePanelWidth } from "./kit.js";
 import { Mascot } from "./Mascot.js";
 import { Stats } from "./Stats.js";
 import { Summary } from "./Summary.js";
@@ -210,13 +210,14 @@ const SCENES = [
   ...["mascot", "quiz", "add", "reveal", "cloze", "quiz-look", "unlock", "the-one", "die", "confetti", "stats", "badges", "summary"].map((id) => scene(id))
 ];
 
-function Menu({ selected, onMove, onPick, onQuit }) {
+function Menu({ selected, onMove, onPick, onTheme, onQuit }) {
   const panel = usePanelWidth();
   useInput((input, key) => {
     if (key.escape || input === "q") return onQuit();
     if (key.upArrow) return onMove(-1);
     if (key.downArrow) return onMove(1);
     if (key.return) onPick();
+    if (input === "t") onTheme();
   });
   return html`
     <${Fragment}>
@@ -241,11 +242,13 @@ function Menu({ selected, onMove, onPick, onQuit }) {
 }
 
 // `dracosh --preview`: a gallery of every scene and animation, to look at without playing for weeks.
-export function Preview({ alerts }) {
+export function Preview({ alerts, theme: saved }) {
   const { exit } = useApp();
   const [selected, setSelected] = useState(0);
   const [scene, setScene] = useState(null);
   const [run, setRun] = useState(0); // a fresh key per play, so every scene starts from its first frame
+  const [look, setLook] = useState(() => themeName(saved)); // t flips between dark and light
+  applyTheme(look);
   const back = () => setScene(null);
   const history = useMemo(() => fakeSession({ progress: true }), []);
   const quizSession = useMemo(() => fakeSession(), [run]); // every quiz run starts from zero
@@ -261,7 +264,7 @@ export function Preview({ alerts }) {
   }
 
   if (!scene) {
-    return wrap(html`<${Menu} selected=${selected} onMove=${(d) => setSelected((s) => (s + d + SCENES.length) % SCENES.length)} onPick=${pick} onQuit=${exit} />`);
+    return wrap(html`<${Menu} selected=${selected} onMove=${(d) => setSelected((s) => (s + d + SCENES.length) % SCENES.length)} onPick=${pick} onTheme=${() => setLook((name) => (name === "dark" ? "light" : "dark"))} onQuit=${exit} />`);
   }
   if (scene === "hatch") return wrap(html`<${Hatch} key=${run} play=${alerts.play} onDone=${back} />`);
   if (scene.startsWith("evolve-")) {
@@ -287,10 +290,10 @@ export function Preview({ alerts }) {
   if (scene === "reveal" || scene === "cloze") {
     const words = scene === "reveal" ? DEMO_SENTENCES : DEMO_CLOZE;
     const session = fakeSession({ words, deck: { name: "Demo", directions: "forward" } });
-    return html`<${App} key=${run} session=${session} deck="Demo" initialSettings=${{ ...DEFAULTS, dailyGoal: 5, everyMs: 6000, tips: "off", rhythm: "session" }} alerts=${alerts} persistSettings=${async () => {}} onExit=${back} />`;
+    return html`<${App} key=${run} session=${session} deck="Demo" initialSettings=${{ ...DEFAULTS, dailyGoal: 5, everyMs: 6000, tips: "off", rhythm: "session", theme: look }} alerts=${alerts} persistSettings=${async () => {}} onExit=${back} />`;
   }
   if (scene === "quiz") {
-    return html`<${App} key=${run} session=${quizSession} deck="Demo" initialSettings=${{ ...DEFAULTS, dailyGoal: 5, everyMs: 6000, tips: "always" }} alerts=${alerts} persistSettings=${async () => {}} onExit=${back} />`;
+    return html`<${App} key=${run} session=${quizSession} deck="Demo" initialSettings=${{ ...DEFAULTS, dailyGoal: 5, everyMs: 6000, tips: "always", theme: look }} alerts=${alerts} persistSettings=${async () => {}} onExit=${back} />`;
   }
   return null;
 }
