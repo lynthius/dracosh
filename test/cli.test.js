@@ -12,7 +12,7 @@ const run = (home, ...args) => execFileSync(process.execPath, [CLI, ...args], { 
 test("--data shows where everything lives, and creates nothing", () => {
   const home = mkdtempSync(join(tmpdir(), "dracosh-"));
   const out = run(home, "--data");
-  assert.match(out, new RegExp(`keeps everything in ${home}`));
+  assert.ok(out.includes(`keeps everything in ${home}`), out);
   assert.match(out, /library\.json.*not created yet/);
   assert.match(out, /backups\/\s+none yet/);
   assert.equal(existsSync(join(home, "library.json")), false, "just looking never writes");

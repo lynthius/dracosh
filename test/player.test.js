@@ -83,7 +83,7 @@ test("Windows gets the quieter copy's path through the environment, never inside
   assert.equal(command, "powershell.exe");
   assert.deepEqual(args, ["-NoProfile", "-NonInteractive", "-Command", "(New-Object Media.SoundPlayer $env:DRACOSH_SOUND).PlaySync()"]);
   assert.match(env.DRACOSH_SOUND, /O’Brien's[/\\]20[/\\]ask-[0-9a-f]{8}\.wav$/);
-  assert.equal(env.PATH, process.env.PATH, "the rest of the environment comes along");
+  assert.ok(Object.entries(process.env).every(([key, value]) => env[key] === value), "the rest of the environment comes along");
 });
 
 // a stand-in for execFile: notes each run and fails the players listed in `broken`
