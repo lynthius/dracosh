@@ -10,14 +10,14 @@ const { createAlerts } = await import("../src/alerts.js");
 
 const only = (...names) => (name) => names.includes(name);
 
-test("macOS plays with afplay, Linux with paplay, aplay or ffplay, Windows through PowerShell", () => {
+test("macOS plays with afplay, Linux with paplay, aplay or ffplay, Windows not at all", () => {
   assert.deepEqual(findPlayers({ platform: "darwin", has: only("afplay", "paplay") }), ["afplay"]);
   assert.deepEqual(findPlayers({ platform: "darwin", has: only() }), []);
   assert.deepEqual(findPlayers({ platform: "linux", has: only("ffplay", "aplay", "paplay") }), ["paplay", "aplay", "ffplay"]);
   assert.deepEqual(findPlayers({ platform: "linux", has: only("ffplay") }), ["ffplay"]);
   assert.deepEqual(findPlayers({ platform: "linux", has: only() }), []);
   assert.deepEqual(findPlayers({ platform: "freebsd", has: only("aplay") }), ["aplay"], "other Unixes look the same way");
-  assert.deepEqual(findPlayers({ platform: "win32", has: only() }), ["powershell.exe"]);
+  assert.deepEqual(findPlayers({ platform: "win32", has: only("ffplay") }), [], "a sound a third of a second late is worse than none");
 });
 
 test("players with a volume control get the level, in their own scale", () => {
@@ -25,7 +25,6 @@ test("players with a volume control get the level, in their own scale", () => {
   assert.deepEqual(playCommand("paplay", "/s/a.wav", 0.5).args, ["--volume=52016", "/s/a.wav"], "PulseAudio's cubic scale");
   assert.deepEqual(playCommand("paplay", "/s/a.wav", 1).args, ["--volume=65536", "/s/a.wav"]);
   assert.deepEqual(playCommand("ffplay", "/s/a.wav", 0.3).args, ["-nodisp", "-autoexit", "-loglevel", "quiet", "-volume", "30", "/s/a.wav"]);
-  assert.equal(playCommand("afplay", "/s/a.wav", 0.5).env, undefined, "the app's own environment");
 });
 
 // a tiny 16-bit mono wav: a 44-byte header and the given samples
@@ -75,21 +74,10 @@ test("a new version of a sound gets a new quieter copy, not last version's", () 
   assert.equal(readFileSync(fresh).readInt16LE(44), 1000);
 });
 
-test("Windows gets the quieter copy's path through the environment, never inside the command", () => {
-  const dir = mkdtempSync(join(tmpdir(), "dracosh-wav-"));
-  const file = join(dir, "ask.wav");
-  writeFileSync(file, wav([1000]));
-  const { command, args, env } = playCommand("powershell.exe", file, 0.2, join(dir, "O’Brien's"));
-  assert.equal(command, "powershell.exe");
-  assert.deepEqual(args, ["-NoProfile", "-NonInteractive", "-Command", "(New-Object Media.SoundPlayer $env:DRACOSH_SOUND).PlaySync()"]);
-  assert.match(env.DRACOSH_SOUND, /O’Brien's[/\\]20[/\\]ask-[0-9a-f]{8}\.wav$/);
-  assert.ok(Object.entries(process.env).every(([key, value]) => env[key] === value), "the rest of the environment comes along");
-});
-
 // a stand-in for execFile: notes each run and fails the players listed in `broken`
 const fakeRun = (broken = []) => {
   const runs = [];
-  const run = (command, args, options, done) => {
+  const run = (command, args, done) => {
     runs.push(command);
     setImmediate(() => done(broken.includes(command) ? Object.assign(new Error("failed"), { code: 1, killed: false, signal: null }) : null));
   };
@@ -106,6 +94,7 @@ test("a player that fails hands the sound to the next one, and is left out for t
   player.play("/s/a.wav", 1);
   await settle();
   assert.deepEqual(runs, ["paplay", "aplay", "aplay"]);
+  assert.equal(player.silent, false);
 });
 
 test("with no player that works, sounds stay silent", async () => {
@@ -116,7 +105,9 @@ test("with no player that works, sounds stay silent", async () => {
   player.play("/s/a.wav", 1);
   await settle();
   assert.deepEqual(runs, ["paplay", "aplay"]);
+  assert.equal(player.silent, true);
   assert.doesNotThrow(() => createPlayer({ players: [], run }).play("/s/a.wav", 1));
+  assert.equal(createPlayer({ players: [], run }).silent, true);
 });
 
 test("alerts send their sounds to the player, at the set volume, and none when sound is off", () => {

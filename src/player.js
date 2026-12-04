@@ -4,8 +4,9 @@ import { accessSync, constants, existsSync, mkdirSync, readFileSync, renameSync,
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-// The program that plays a .wav on this system: afplay on macOS, paplay, aplay or ffplay on Linux,
-// PowerShell's SoundPlayer on Windows. With none that works, sounds stay silent.
+// The program that plays a .wav on this system: afplay on macOS, paplay, aplay or ffplay on Linux.
+// Windows has none: PowerShell, its only built-in way, takes a third of a second to start for each
+// sound, so the chime would come late after every answer. With none that works, sounds stay silent.
 
 export const onPath = (name, env = process.env) =>
   (env.PATH ?? "").split(path.delimiter).some((dir) => {
@@ -18,46 +19,49 @@ export const onPath = (name, env = process.env) =>
     }
   });
 
-// volume: whether the player takes a level; one that doesn't gets a quieter copy of the sound.
-// PowerShell reads the path from the environment: no quoting can go wrong (it takes ‘ ’ as quotes too).
+// volume: whether the player takes a level; one that doesn't gets a quieter copy of the sound
 const PLAYERS = {
   afplay: { volume: true, args: (file, volume) => ["-v", String(volume), file] },
   // PulseAudio's volume is cubic: the cube root gives the same loudness as afplay's linear level
   paplay: { volume: true, args: (file, volume) => [`--volume=${Math.round(Math.cbrt(volume) * 65536)}`, file] },
   aplay: { volume: false, args: (file) => ["-q", file] },
-  ffplay: { volume: true, args: (file, volume) => ["-nodisp", "-autoexit", "-loglevel", "quiet", "-volume", String(Math.round(volume * 100)), file] },
-  "powershell.exe": { volume: false, env: "DRACOSH_SOUND", args: () => ["-NoProfile", "-NonInteractive", "-Command", "(New-Object Media.SoundPlayer $env:DRACOSH_SOUND).PlaySync()"] }
+  ffplay: { volume: true, args: (file, volume) => ["-nodisp", "-autoexit", "-loglevel", "quiet", "-volume", String(Math.round(volume * 100)), file] }
 };
 const LINUX = ["paplay", "aplay", "ffplay"];
 
-// The players to try, best first: on Windows PowerShell is always there; elsewhere the ones on PATH.
+// The players on PATH to try, best first
 export function findPlayers({ platform = process.platform, has = onPath } = {}) {
-  if (platform === "win32") return ["powershell.exe"];
+  if (platform === "win32") return [];
   return (platform === "darwin" ? ["afplay"] : LINUX).filter((name) => has(name));
 }
 
-// How to run a player for a file at a volume: { command, args, env }
+// How to run a player for a file at a volume: { command, args }
 export function playCommand(name, file, volume, dir) {
   const player = PLAYERS[name];
-  const sound = player.volume ? file : scaledWav(file, volume, dir);
-  return { command: name, args: player.args(sound, volume), env: player.env ? { ...process.env, [player.env]: sound } : undefined };
+  return { command: name, args: player.args(player.volume ? file : scaledWav(file, volume, dir), volume) };
 }
 
-// play(file, volume). A player that fails (paplay with no sound server, aplay with no sound card) is
-// dropped for the rest of the run and the sound goes to the next one. dir: where quieter copies go.
+// play(file, volume); silent: no player left that works. A player that fails (paplay with no sound
+// server, aplay with no sound card) is dropped for the rest of the run and the sound goes to the next
+// one. dir: where quieter copies go.
 export function createPlayer({ players = findPlayers(), run = execFile, dir } = {}) {
   const left = [...players];
   const play = (file, volume) => {
     const name = left[0];
     if (!name) return;
-    const { command, args, env } = playCommand(name, file, volume, dir);
-    run(command, args, { windowsHide: true, env }, (err) => {
+    const { command, args } = playCommand(name, file, volume, dir);
+    run(command, args, (err) => {
       if (!err || err.killed || err.signal || left[0] !== name) return;
       left.shift();
       play(file, volume);
     });
   };
-  return { play };
+  return {
+    play,
+    get silent() {
+      return left.length === 0;
+    }
+  };
 }
 
 // A 16-bit PCM .wav (what scripts/make-sounds.js writes) at a lower volume, made once per level in the

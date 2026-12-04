@@ -106,10 +106,10 @@ export function createAlerts({ player = createPlayer(), notifier = createNotifie
       playVoice(file);
     },
     // a new question while you're in another window: sound plus a notification (the terminal's bell
-    // only stands in for the sound when it's off, so the two don't ring together)
+    // only stands in for the sound when none plays, so the two don't ring together)
     ask() {
       play("ask");
-      notifier.notify(t("alerts.newCard"), { bell: !config.sound });
+      notifier.notify(t("alerts.newCard"), { bell: !config.sound || Boolean(player.silent) });
     },
     // a word read aloud in its language (/settings → Pronunciation), after the answer's chime, not over
     // it: in the natural voice when one is set and speaks the language, else in the system's (nothing

@@ -29,16 +29,3 @@ jobs:
       - run: npm ci
       - run: npm test
 
-  # How long a sound waits for PowerShell on Windows: each one starts a new PowerShell process.
-  windows-sound-delay:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Time PowerShell starts
-        shell: pwsh
-        run: |
-          $env:DRACOSH_SOUND = "$PWD\assets\sounds\ask.wav"
-          foreach ($i in 1..5) {
-            $time = Measure-Command { powershell.exe -NoProfile -NonInteractive -Command "(New-Object Media.SoundPlayer `$env:DRACOSH_SOUND).Load()" }
-            "start $i`: $([int]$time.TotalMilliseconds) ms"
-          }

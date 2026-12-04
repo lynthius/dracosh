@@ -93,3 +93,9 @@ test("a new card plays its sound and sends the notification in the app's languag
   assert.equal(played.length, 1);
   assert.match(played[0], /ask\.wav$/);
 });
+
+test("with no sound that can play (Windows, or no player that works), the bell rings even with sound on", () => {
+  const sent = [];
+  createAlerts({ player: { play: () => {}, silent: true }, notifier: { notify: (text, { bell }) => sent.push(bell) } }).ask();
+  assert.deepEqual(sent, [true]);
+});
