@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { readApkg, toApkg } from "../src/apkg.js";
 import { addCard, createDeck, emptyLibrary, setDirections } from "../src/library.js";
 import { loadSqlite } from "../src/sqlite.js";
@@ -135,7 +136,7 @@ test("an .apkg from Dracosh reads back as the same cards, with how each deck ask
 });
 
 // made by Anki itself: test/fixtures/make-anki-fixtures.py
-const FIXTURES = new URL("./fixtures/", import.meta.url).pathname;
+const FIXTURES = fileURLToPath(new URL("./fixtures/", import.meta.url));
 const FROM_ANKI = [
   ["Spanish", "forward", null, "el gato", ["the cat, the kitty"], "Mi gato duerme.", false],
   ["Spanish::Both ways", "both", null, "la casa", ["the house"], "", false],

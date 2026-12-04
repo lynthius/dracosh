@@ -125,7 +125,7 @@ test("keys are saved for you only, outside backups, and the environment wins", a
   await saveKey("anthropic", "  sk-ant-saved  ");
   assert.deepEqual(await findKey("anthropic"), { key: "sk-ant-saved", from: "saved" });
   const file = join(process.env.DRACOSH_HOME, "keys.json");
-  assert.equal(statSync(file).mode & 0o777, 0o600);
+  if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o777, 0o600); // Windows has no such modes: the profile folder is the user's own
   assert.ok(!Object.values(DATA_FILES).includes(file), "a backup never holds keys");
   process.env.ANTHROPIC_API_KEY = "sk-ant-env";
   assert.deepEqual(await findKey("anthropic"), { key: "sk-ant-env", from: "env", env: "ANTHROPIC_API_KEY" });
