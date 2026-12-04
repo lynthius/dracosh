@@ -182,7 +182,7 @@ Everything stays on your machine, in `~/.dracosh`; `dracosh --data` shows what's
 
 Uninstalling Dracosh (`npm uninstall -g dracosh`) leaves `~/.dracosh` as it is, so installing it again brings everything back. To remove your data too, delete that folder.
 
-Sounds currently play on macOS only.
+Sounds play on macOS, on Linux through `paplay`, `aplay` or `ffplay` (whichever is installed), and on Windows; with no player or sound device the quiz stays silent. Notifications and pronunciation are macOS only for now.
 
 ## Development
 
