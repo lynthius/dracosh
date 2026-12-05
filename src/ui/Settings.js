@@ -8,7 +8,7 @@ import { PLAYS_SOUNDS } from "../player.js";
 import { voiceLabel } from "../voice.js";
 import { languageName } from "../language.js";
 import { elementName } from "../progress.js";
-import { Bar, html, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
+import { Bar, CardTop, html, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
 
 function VolumeValue({ value }) {
   return html`<${Text}><${Bar} value=${value} max=${1} width=${10} />  ${Math.round(value * 100)}%<//>`;
@@ -76,9 +76,9 @@ export function Settings({ settings, element = null, sounds = PLAYS_SOUNDS, onCh
 
   return html`
     <${Fragment}>
-    <${Box} flexDirection="column" borderStyle="round" borderColor=${theme.accent} paddingX=${2} width=${panel}>
-      <${Text} bold color=${theme.accent}>${t("settings.title")}<//>
-      <${Box} flexDirection="column" marginTop=${1}>
+    <${CardTop} label=${t("settings.title")} width=${panel} color=${theme.accent} />
+    <${Box} flexDirection="column" borderStyle="round" borderTop=${false} borderColor=${theme.accent} paddingX=${2} width=${panel}>
+      <${Box} flexDirection="column">
         ${ROWS.map(
           (item, i) => html`
             <${Box} key=${item.key}>

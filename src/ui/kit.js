@@ -172,6 +172,22 @@ export function cutToWidth(text, cells) {
   return `${out}…`;
 }
 
+// A panel's top edge with a label set into its right corner, like a title on the border: the card's
+// direction ("EN → PL"), the deck's name, the settings' title
+export function CardTop({ label, width, color }) {
+  const tail = 2;
+  const room = Math.max(4, width - 2 - tail - 4); // a label too long for a narrow window is cut short
+  const tag = ` ${cutToWidth(label, room)} `;
+  const dashes = Math.max(0, width - 2 - cellWidth(tag) - tail);
+  return html`
+    <${Text}>
+      <${Text} color=${color}>╭${"─".repeat(dashes)}<//>
+      <${Text} dimColor>${tag}<//>
+      <${Text} color=${color}>${"─".repeat(tail)}╮<//>
+    <//>
+  `;
+}
+
 // the panel width for this terminal: PANEL_WIDTH, or less in a narrow window (some terminals report 0)
 export function usePanelWidth() {
   const { stdout } = useStdout();

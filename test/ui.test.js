@@ -103,3 +103,35 @@ test("where no sound plays (Windows), Settings leaves Sound, Read aloud, Voice a
   assert.doesNotMatch(without, /Sound\b|Volume|Read aloud|Voice/);
   assert.match(without, /Daily goal|Rhythm/i, "the other rows stay");
 });
+
+// In a window no taller than what's drawn, Ink redraws by clearing the terminal: in Terminal.app that
+// flickers and wipes the scrollback. These screens stay within 23 rows of a 24-row window (one taller
+// than the last counts as leaving full screen, which clears too), the app's blank line above included.
+const ROWS_LEFT = 23 - 1;
+test("settings fit a 24-row window in every language, whichever row's hint shows", async () => {
+  const { Settings } = await import("../src/ui/Settings.js");
+  const { DEFAULTS } = await import("../src/settings.js");
+  const { LANGUAGES, setLanguage } = await import("../src/i18n.js");
+  const stdin = () => Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
+  try {
+    for (const lang of Object.keys(LANGUAGES)) {
+      setLanguage(lang);
+      for (let row = 0; row < 16; row++) { // every row, the dragon's look included
+        const lines = await frame(React.createElement(Settings, { settings: DEFAULTS, element: "fire", sounds: true, startRow: row, onAction: () => {}, onChange: () => {}, onClose: () => {} }), { stdin: stdin() });
+        const height = lines.join("\n").trimEnd().split("\n").length;
+        assert.ok(height <= ROWS_LEFT, `${lang}, row ${row}: ${height} lines`);
+      }
+    }
+  } finally {
+    setLanguage("en");
+  }
+});
+
+test("the ring's ceremony fits a 24-row window while it moves", async () => {
+  const { TheOne } = await import("../src/ui/TheOne.js");
+  const stdin = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
+  setTimeout(() => stdin.write("x"), 10); // straight to the end, where the title and its line show
+  const lines = await frame(React.createElement(TheOne, { play: () => {}, onClose: () => {} }), { stdin });
+  assert.match(lines.join("\n"), /The One/);
+  assert.ok(lines.join("\n").trimEnd().split("\n").length <= ROWS_LEFT);
+});
