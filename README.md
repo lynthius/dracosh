@@ -183,6 +183,8 @@ Fix the lines it lists, and tell me the command to import it for real.
 
 Everything stays on your machine, in `~/.dracosh`; `dracosh --data` shows what's there. Progress is saved after every answer, so you can quit any time. One quiz runs at a time: a second window on the same data is refused, so the two can't overwrite each other's progress. The first start of each day also saves a backup of your cards, progress and settings to `~/.dracosh/backups` (the last 7 are kept); `dracosh restore` brings one back, and backs up what you have first, so a restore can be undone too. To start over, `/settings` → Reset clears your progress only (badges, streak, the dragon) or everything; a backup is made first. Decks and cards you delete wait in `/trash` for 30 days, with their progress. API keys for AI help and natural voices are kept in `~/.dracosh/keys.json`, readable by you only, and never go into a backup or an export; a key in `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY` or `ELEVENLABS_API_KEY` is used instead when it's set. Audio from a natural voice is kept in `~/.dracosh/audio`; it isn't backed up, and deleting the folder only means words are fetched again. To move to another computer, `dracosh export everything.json` there and `dracosh import everything.json` here; to use Dracosh on two computers at once, put that folder somewhere synced and point `DRACOSH_HOME` at it.
 
+From 1.0 on, an update never breaks what you have. Your data in `~/.dracosh`, the `.json` backups, the `dracosh` commands and flags and the `/` commands only change in ways that keep working with what came before; anything that can't goes into a new major version (2.0). When a new version stores your data differently, it upgrades it for you, after a backup.
+
 At most once a day, when a quiz starts, Dracosh asks npm for its latest version; when there's a newer one, the next start says so in one quiet line. It's the only request Dracosh makes on its own, and it carries nothing about you or your cards. To turn it off, set `NO_UPDATE_NOTIFIER=1` or put `"updateCheck": false` in `~/.dracosh/settings.json`.
 
 Uninstalling Dracosh (`npm uninstall -g dracosh`) leaves `~/.dracosh` as it is, so installing it again brings everything back. To remove your data too, delete that folder.
@@ -209,7 +211,7 @@ The other languages live next to it in `locales/`, the tour included. `npm test`
 
 Coming next, roughly in this order:
 
-- 1.0: a stability promise for your data.
+- 1.1: `dracosh add`, to add a word without opening the quiz, with its translation from AI help; also from text you select anywhere on macOS.
 
 ## License
 
