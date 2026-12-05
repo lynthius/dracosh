@@ -18,11 +18,11 @@ const { setLanguage } = await import("../src/i18n.js");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // the whole app on a fake terminal, in memory; `writes` counts every frame it draws
-async function app(settings = {}) {
+async function app(settings = {}, { columns = 80, rows = 24 } = {}) {
   const state = { items: {}, newToday: { date: "", count: 0 }, hatched: true };
   const all = { ...DEFAULTS, sound: false, tips: "off", ...settings };
   const session = createSession({ loadWords: async () => ({ words: DEMO_WORDS }), state, getSettings: () => all, save: async () => {} });
-  const stdout = Object.assign(new PassThrough(), { columns: 80, rows: 24, isTTY: true });
+  const stdout = Object.assign(new PassThrough(), { columns, rows, isTTY: true });
   const stdin = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
   const counter = { writes: 0, tallest: 0, last: "" };
   stdout.on("data", (chunk) => {
@@ -43,7 +43,7 @@ async function app(settings = {}) {
       await wait(10);
     }
   };
-  return { counter, asked, type, stdin, unmount: () => ink.unmount() };
+  return { counter, asked, type, stdin, stdout, unmount: () => ink.unmount() };
 }
 
 test("a screen with no clock on it isn't redrawn while it waits, so a short window keeps its scrollback", async () => {
@@ -105,6 +105,87 @@ test("the compact look keeps the header's lines and leaves the dragon out", asyn
     assert.match(screen, /no streak yet/);
     assert.match(screen, /today .*0\/20/);
     assert.doesNotMatch(screen, /▄▄▄▄/, "no dragon");
+  } finally {
+    unmount();
+  }
+});
+
+// the screen once it shows `pattern`, however slow the machine
+async function shown(counter, pattern) {
+  for (let tries = 0; tries < 100 && !pattern.test(counter.last); tries++) await wait(50);
+  return counter.last;
+}
+
+test("in a window too short or too narrow for the dragon, the quiz leaves it out and keeps the header's lines", async () => {
+  for (const size of [{ rows: 20 }, { columns: 40 }]) {
+    const { counter, unmount } = await app({}, size);
+    try {
+      const screen = counter.last;
+      assert.match(screen, /Dracosh +Demo/, JSON.stringify(size));
+      assert.match(screen, /today .*0\/20/);
+      assert.doesNotMatch(screen, /▄▄▄▄/, `no dragon in ${JSON.stringify(size)}`);
+    } finally {
+      unmount();
+    }
+  }
+});
+
+test("the dragon comes back when the window grows", async () => {
+  const { counter, stdout, unmount } = await app({}, { rows: 20 });
+  try {
+    assert.doesNotMatch(counter.last, /▄▄▄▄/);
+    stdout.rows = 30;
+    stdout.emit("resize");
+    assert.match(await shown(counter, /▄▄▄▄/), /▄▄▄▄/);
+  } finally {
+    unmount();
+  }
+});
+
+test("in a narrow window the countdown keeps its time on the same line", async () => {
+  for (const columns of [36, 30]) {
+    const { counter, type, stdin, unmount } = await app({}, { columns });
+    try {
+      await type("zzz");
+      stdin.write("\r");
+      const screen = await shown(counter, /next card in/);
+      assert.match(screen, /next card in \d+:\d\d/, `${columns} columns`);
+    } finally {
+      unmount();
+    }
+  }
+});
+
+test("in a narrow, tall window /badges has two columns and /stats wraps a value under itself", async () => {
+  const { counter, type, stdin, unmount } = await app({}, { columns: 46, rows: 40 });
+  try {
+    await type("/badges");
+    stdin.write("\r");
+    const badges = await shown(counter, /Hello!/);
+    assert.match(badges, /Hello! +○ /, "a second column beside the first");
+    assert.match(badges, /First steps/, "a short name isn't cut");
+    stdin.write("\x1b");
+    await wait(200);
+    await type("/stats");
+    stdin.write("\r");
+    const stats = await shown(counter, /Stats/);
+    const lines = stats.split("\n");
+    const cards = lines.findIndex((line) => /│  cards  /.test(line));
+    assert.ok(cards >= 0, stats);
+    assert.match(lines[cards + 1], /│ {13}\S/, "the value's second line starts under the value");
+  } finally {
+    unmount();
+  }
+});
+
+test("in a narrow, short window /badges keeps three columns, so it still fits", async () => {
+  const { counter, type, stdin, unmount } = await app({}, { columns: 46, rows: 24 });
+  try {
+    await type("/badges");
+    stdin.write("\r");
+    await shown(counter, /Hello!/);
+    await wait(200);
+    assert.ok(counter.last.replace(/\n+$/, "").split("\n").length <= 23, counter.last);
   } finally {
     unmount();
   }

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { t } from "../i18n.js";
-import { Box, useStdout } from "ink";
+import { Box } from "ink";
 import { formatInterval } from "../settings.js";
 import { formatDay } from "../vacation.js";
-import { AnimatedBar, cellWidth, cutToWidth, html, Text, theme } from "./kit.js";
+import { AnimatedBar, cellWidth, cutToWidth, html, Text, theme, useWindow } from "./kit.js";
 import { Flame } from "./icons.js";
 import { Mascot, MASCOT_WIDTH } from "./Mascot.js";
 
@@ -103,10 +103,11 @@ const BAR_WIDTH = 12;
 const MIN_BAR_WIDTH = 4;
 
 // The quiz screen's top: the dragon, and beside it the deck, the streak and today's progress.
-// `compact` (/settings → Look) leaves the dragon out and keeps the same three lines.
+// `compact` (/settings → Look, or a window too small for the dragon) leaves the dragon out and keeps
+// the same three lines.
 export function Header({ deck, everyMs, rhythm = "minutes", wordCount, stats, combo, face, event, tick = 0, asleep = false, compact = false }) {
-  const { stdout } = useStdout();
-  const rowRoom = (stdout?.columns || 80) - (compact ? 0 : MASCOT_WIDTH + 3) - 2;
+  const { columns } = useWindow();
+  const rowRoom = (columns || 80) - (compact ? 0 : MASCOT_WIDTH + 3) - 2;
   const room = rowRoom - "Dracosh".length;
   const pace = rhythm === "minutes" ? formatInterval(everyMs) : null;
   const { streak, today, goal, companion } = stats;

@@ -7,7 +7,7 @@ import { toSpeak } from "../session.js";
 import { AnswerInput } from "./AnswerInput.js";
 import { Header } from "./Header.js";
 import { setLanguage, t } from "../i18n.js";
-import { applyTheme, Bar, CardTop, cellWidth, cutToWidth, html, KeyHints, Marked, Text, theme, Typewriter, usePanelWidth } from "./kit.js";
+import { applyTheme, Bar, CardTop, cellWidth, cutToWidth, html, KeyHints, Marked, Text, theme, Typewriter, usePanelWidth, useRoomForDragon } from "./kit.js";
 import { hintTarget, makeHint } from "../hint.js";
 import { formatClock, inQuietHours, quietEnd } from "../quiet.js";
 import { NEW_PER_DAY, startOfTomorrow } from "../scheduler.js";
@@ -200,6 +200,22 @@ function DragonLook({ element, problem = "", onConfirm, onClose }) {
         ${problem && html`<${Text} color=${theme.bad}>${problem}<//>`}
       <//>
       <${Box} paddingX=${1}><${KeyHints} text=${choiceHints("cancel")} /><//>
+    <//>
+  `;
+}
+
+const COUNTDOWN_BAR = 14;
+const MIN_COUNTDOWN_BAR = 4;
+
+// "⠋ ━━━━━━  next card in 9:59" on one line: in a narrow window the bar gets shorter, then goes
+function Countdown({ frame, left, of, width }) {
+  const text = t("quiz.nextCardIn", { time: clock(left) });
+  const bar = Math.min(COUNTDOWN_BAR, width - 2 - cellWidth(text));
+  return html`
+    <${Text}>
+      <${Text} color=${theme.accent}>${frame} <//>
+      ${bar >= MIN_COUNTDOWN_BAR && html`<${Bar} value=${left} max=${of} width=${bar} color=${theme.countdown} />`}
+      <${Text} dimColor>${bar >= MIN_COUNTDOWN_BAR ? text : text.trimStart()}<//>
     <//>
   `;
 }
@@ -820,6 +836,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
   }
 
   const width = usePanelWidth();
+  const roomForDragon = useRoomForDragon();
   const border = !outcome ? theme.accent : outcome.result === "wrong" ? theme.bad : theme.good;
   const pausedUntil = pauseEnd(now);
   const tick = Math.floor(now / TICK_MS);
@@ -861,7 +878,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
 
   return html`
     <${Box} flexDirection="column" marginTop=${1}>
-      ${!SETTINGS_SCREENS.includes(screen) && html`<${Header} compact=${settings.look === "compact"} deck=${deckLabel} everyMs=${settings.everyMs} rhythm=${settings.rhythm} wordCount=${question?.wordCount ?? empty?.count} stats=${stats} combo=${session.totals.combo} face=${face} event=${petEvent} tick=${tick} asleep=${asleep} />`}
+      ${!SETTINGS_SCREENS.includes(screen) && html`<${Header} compact=${settings.look === "compact" || !roomForDragon} deck=${deckLabel} everyMs=${settings.everyMs} rhythm=${settings.rhythm} wordCount=${question?.wordCount ?? empty?.count} stats=${stats} combo=${session.totals.combo} face=${face} event=${petEvent} tick=${tick} asleep=${asleep} />`}
       <${Box} marginTop=${SETTINGS_SCREENS.includes(screen) ? 0 : 1} flexDirection="column">
         ${screen === "settings" && html`<${Settings} settings=${settings} startRow=${settingsRow.current} onRow=${(row) => (settingsRow.current = row)} onChange=${changeSettings} onClose=${() => setScreen("quiz")} onAction=${library ? (row) => setScreen({ reset: "reset", homeLanguage: "home-language", ai: "ai", voice: "voice" }[row]) : null} />`}
         ${screen === "dragon-look" && html`<${DragonLook} element=${stats.companion.element} problem=${problem} onConfirm=${() => { setProblem(""); session.defaultLook().then(() => setScreen("companion")).catch((err) => setProblem(t("quiz.saveFailed", { error: err.message }))); }} onClose=${() => { setProblem(""); setScreen("companion"); }} />`}
@@ -914,13 +931,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
                 !paused &&
                 !sessionWait &&
                 !(restUntil && nextAt - now > settings.everyMs) &&
-                html`
-                  <${Text}>
-                    <${Text} color=${theme.accent}>${frame} <//>
-                    <${Bar} value=${Math.max(0, nextAt - now)} max=${settings.everyMs} width=${14} color=${theme.countdown} />
-                    <${Text} dimColor>${t("quiz.nextCardIn", { time: clock(nextAt - now) })}<//>
-                  <//>
-                `}
+                html`<${Countdown} frame=${frame} left=${Math.max(0, nextAt - now)} of=${settings.everyMs} width=${width - 2} />`}
                 ${(phase === "waiting" || phase === "empty") && commandMode && html`<${AnswerInput} commandOnly initial="/" commands=${commandsFor({ phase: "waiting", canOverrule: session.canOverrule() })} onCommand=${runCommand} onCancel=${() => setCommandMode(false)} onEdit=${clearProblem} />`}
                 ${phase !== "loading" && !commandMode && html`<${KeyHints} text=${confirming ? t("keyHints.confirm", { yes: t("choice.yesKey").split("|")[0], no: t("choice.noKey").split("|")[0] }) : phase === "grading" ? t("keyHints.grading") : phase === "asking" ? t("keyHints.asking") : phase === "empty" ? t("keyHints.empty") : session.canOverrule() ? t("keyHints.correctFirst", { rest: t(sessionWait ? "keyHints.sessionWaiting" : "keyHints.waiting") }) : t(sessionWait ? "keyHints.sessionWaiting" : "keyHints.waiting")} />`}
               <//>

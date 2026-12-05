@@ -80,7 +80,7 @@ Type the answer and press Enter. Not sure, or the answer is a whole sentence? Pr
 | `/trash` | decks and cards you deleted, kept for 30 days with their progress: Enter brings one back |
 | `/hint` | reveal one more letter |
 | `/correct` | your answer was right after all; after a yes it's accepted from now on |
-| `/settings` | the app's language, the theme (dark, light or matching your terminal), the look (with the dragon, or compact without it), the language you speak, AI help (optional), rhythm (a card every few minutes, or a study session), interval, daily goal, sound, pronunciation and its voice, quiet hours, weekends, tips and a reset |
+| `/settings` | the app's language, the theme (dark, light or matching your terminal), the look (with the dragon, or compact without it; a small window leaves the dragon out on its own), the language you speak, AI help (optional), rhythm (a card every few minutes, or a study session), interval, daily goal, sound, pronunciation and its voice, quiet hours, weekends, tips and a reset |
 | `/stats` | streak and a calendar of your month |
 | `/badges` | all badges and how to get them |
 | `/companion` | your dragon, its element and the forms ahead; here you can also drop the element for good and go back to the green dragon |
@@ -205,7 +205,7 @@ The other languages live next to it in `locales/`, the tour included. `npm test`
 
 Coming next, roughly in this order:
 
-- 1.0: a stability promise for your data, narrow terminals, a colorblind-friendly mode and a quiet notice when a new version is out.
+- 1.0: a stability promise for your data, a colorblind-friendly mode and a quiet notice when a new version is out.
 
 ## License
 

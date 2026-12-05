@@ -3,7 +3,7 @@ import { Fragment, useState } from "react";
 import { Box, useInput } from "ink";
 import { dragonName } from "../progress.js";
 import { formatRange } from "../vacation.js";
-import { html, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
+import { html, keepPhrases, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
 
 // One shape for every day; only the color tells them apart, GitHub-contribution style.
 function tileColor(cell, goal) {
@@ -53,6 +53,18 @@ function Legend({ goal }) {
   `;
 }
 
+// "cards      12 mastered · …": the label and its padding come with the text; in a narrow window the
+// value wraps under itself, not under the label
+function Labeled({ text }) {
+  const [, label = "", value = text] = text.match(/^(\S.*?\s{2,})(\S.*)$/s) ?? [];
+  return html`
+    <${Box}>
+      <${Box} flexShrink=${0}><${Text} dimColor>${label}<//><//>
+      <${Text} dimColor>${keepPhrases(value)}<//>
+    <//>
+  `;
+}
+
 export function Stats({ stats, getMonth, onClose }) {
   const panel = usePanelWidth();
   const [offset, setOffset] = useState(0);
@@ -77,12 +89,12 @@ export function Stats({ stats, getMonth, onClose }) {
         <${Box} marginTop=${1} flexDirection="column">
           <${Text}>
             ${streak.days > 0 ? html`<${Text} color=${theme.warn} bold>${t("stats.streak", { count: streak.days })}<//>` : html`<${Text} dimColor>${t("stats.noStreak")}<//>`}
-            <${Text} dimColor>${t("stats.bestAndFreezes", { best: streak.best, count: streak.freezes })}<//>
+            <${Text} dimColor>${keepPhrases(t("stats.bestAndFreezes", { best: streak.best, count: streak.freezes }))}<//>
           <//>
-          <${Text} dimColor>${t("stats.today", { correct: today.correct, goal, accuracy: accuracy === null ? "" : t("stats.accuracy", { percent: accuracy }) })}<//>
-          <${Text} dimColor>${t("stats.cards", { mastered: stats.mastered, practised: stats.practiced, total: stats.totalCorrect })}<//>
-          <${Text} dimColor>${t("stats.companion", { name: title, stage: companion.index + 1, next })}<//>
-          <${Text} dimColor>${t("stats.restDays", { weekends: t(stats.skipWeekends ? "stats.weekends" : "stats.noWeekends"), daysOff: stats.vacation.upcoming.length ? t("stats.daysOff", { ranges: stats.vacation.upcoming.map((v) => formatRange(v.from, v.to)).join(", ") }) : "" })}<//>
+          <${Labeled} text=${t("stats.today", { correct: today.correct, goal, accuracy: accuracy === null ? "" : t("stats.accuracy", { percent: accuracy }) })} />
+          <${Labeled} text=${t("stats.cards", { mastered: stats.mastered, practised: stats.practiced, total: stats.totalCorrect })} />
+          <${Labeled} text=${t("stats.companion", { name: title, stage: companion.index + 1, next })} />
+          <${Labeled} text=${t("stats.restDays", { weekends: t(stats.skipWeekends ? "stats.weekends" : "stats.noWeekends"), daysOff: stats.vacation.upcoming.length ? t("stats.daysOff", { ranges: stats.vacation.upcoming.map((v) => formatRange(v.from, v.to)).join(", ") }) : "" })} />
         <//>
 
         <${Box} marginTop=${1} flexDirection="column">
@@ -94,7 +106,7 @@ export function Stats({ stats, getMonth, onClose }) {
           <//>
         <//>
 
-        <${Box} marginTop=${1}><${Text} dimColor>${t("stats.badgesLine", { unlocked, total: stats.badges.length })}<//><//>
+        <${Box} marginTop=${1}><${Text} dimColor>${keepPhrases(t("stats.badgesLine", { unlocked, total: stats.badges.length }))}<//><//>
       <//>
       <${Box} paddingX=${1}><${KeyHints} text=${t("keyHints.stats")} /><//>
     <//>

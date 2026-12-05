@@ -169,7 +169,7 @@ export function cutToWidth(text, cells) {
     if (cellWidth(out + ch) > cells - 1) break;
     out += ch;
   }
-  return `${out}…`;
+  return `${out.trimEnd()}…`; // "Übers Ziel…", not "Übers Ziel …"
 }
 
 // A panel's top edge with a label set into its right corner, like a title on the border: the card's
@@ -188,10 +188,39 @@ export function CardTop({ label, width, color }) {
   `;
 }
 
-// the panel width for this terminal: PANEL_WIDTH, or less in a narrow window (some terminals report 0)
-export function usePanelWidth() {
+// "2 Freezes auf Vorrat · Rekord 0": a narrow window wraps it only at the " · " between phrases, so a
+// count never ends one line with its noun on the next. A phrase longer than the line still breaks.
+export const keepPhrases = (text) => text.split(" · ").map((phrase) => phrase.replace(/ /g, "\u00a0")).join(" · ");
+
+// The terminal's size, redrawn on every resize. A size the terminal doesn't report (0, or no TTY)
+// stays 0: callers treat it as "room enough".
+export function useWindow() {
   const { stdout } = useStdout();
-  return Math.max(MIN_PANEL_WIDTH, Math.min((stdout?.columns || PANEL_WIDTH + 2) - 2, PANEL_WIDTH));
+  const read = () => ({ columns: stdout?.columns || 0, rows: stdout?.rows || 0 });
+  const [size, setSize] = useState(read);
+  useEffect(() => {
+    if (!stdout?.on) return undefined;
+    const onResize = () => setSize(read());
+    stdout.on("resize", onResize);
+    return () => stdout.off("resize", onResize);
+  }, [stdout]);
+  return size;
+}
+
+// the panel width for this terminal: PANEL_WIDTH, or less in a narrow window
+export function usePanelWidth() {
+  const { columns } = useWindow();
+  return Math.max(MIN_PANEL_WIDTH, Math.min((columns || PANEL_WIDTH + 2) - 2, PANEL_WIDTH));
+}
+
+// Below this the quiz leaves the dragon out on its own, whatever the look: in a shorter window the
+// moving screen would be taller than the window (and Ink redraws such a frame by clearing the
+// terminal), in a narrower one the dragon leaves the header's lines no room
+export const ROWS_FOR_DRAGON = 24;
+export const COLUMNS_FOR_DRAGON = 60; // below this the dragon also pushes the quiz past 24 rows in German and French
+export function useRoomForDragon() {
+  const { columns, rows } = useWindow();
+  return (!rows || rows >= ROWS_FOR_DRAGON) && (!columns || columns >= COLUMNS_FOR_DRAGON);
 }
 
 // A thin line: the filled part in `color`, the rest as a dim track. Plain box-drawing characters render
