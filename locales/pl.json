@@ -1016,6 +1016,7 @@
       "noSpeech": "brak głosu systemowego: zainstaluj espeak-ng",
       "noMp3Player": "{voice} potrzebuje odtwarzacza do swoich plików: zainstaluj ffplay (ffmpeg) albo paplay",
       "aiNoModel": "{label}: serwer nie ma modelu {model}, wybierz inny w /settings → Pomoc AI",
+      "update": "jest już {latest}, masz {current}: {how}",
       "allGood": "Wszystko w porządku.",
       "problems": {
         "one": "{count} rzecz do naprawy.",
@@ -1881,5 +1882,8 @@
       "failed": "ElevenLabs odrzucił zapytanie ({status}): {detail}",
       "empty": "nagranie przyszło puste"
     }
+  },
+  "update": {
+    "available": "Jest już Dracosh {latest} (masz {current}): {how}"
   }
 }

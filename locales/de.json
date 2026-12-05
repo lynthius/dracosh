@@ -931,6 +931,7 @@
       "noSpeech": "keine Systemstimme gefunden: installier espeak-ng",
       "noMp3Player": "{voice} braucht einen Player für die Audiodateien: installier ffplay (ffmpeg) oder paplay",
       "aiNoModel": "{label}: der Server bietet {model} nicht an, wähl in /settings → KI-Hilfe ein anderes",
+      "update": "{latest} ist da, du hast {current}: {how}",
       "allGood": "Alles in Ordnung.",
       "problems": {
         "one": "{count} Sache zu beheben.",
@@ -1726,5 +1727,8 @@
       "failed": "ElevenLabs hat die Anfrage abgelehnt ({status}): {detail}",
       "empty": "die Aufnahme kam leer zurück"
     }
+  },
+  "update": {
+    "available": "Dracosh {latest} ist da (du hast {current}): {how}"
   }
 }

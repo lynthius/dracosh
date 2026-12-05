@@ -984,6 +984,7 @@
       "noSpeech": "aucune voix du système trouvée : installe espeak-ng",
       "noMp3Player": "{voice} a besoin d'un lecteur pour ses fichiers : installe ffplay (ffmpeg) ou paplay",
       "aiNoModel": "{label} : le serveur ne propose pas {model}, choisis-en un autre dans /settings → Aide IA",
+      "update": "la {latest} est sortie, tu as {current} : {how}",
       "allGood": "Tout va bien.",
       "problems": {
         "one": "{count} chose à corriger.",
@@ -1816,5 +1817,8 @@
       "failed": "ElevenLabs a refusé la requête ({status}) : {detail}",
       "empty": "l'audio est revenu vide"
     }
+  },
+  "update": {
+    "available": "Dracosh {latest} est sorti (tu as {current}) : {how}"
   }
 }

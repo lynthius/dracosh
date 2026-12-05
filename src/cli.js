@@ -19,6 +19,7 @@ import { seedLibrary } from "./starter.js";
 import { DATA_FILES, HOME, loadLibrary, loadSettingsRaw, loadState, patchSettings, saveLibrary } from "./store.js";
 import { App } from "./ui/App.js";
 import { Preview } from "./ui/Preview.js";
+import { checksForUpdates, knownUpdate, refreshUpdate, updateLine } from "./update.js";
 import { setBackground } from "./ui/kit.js";
 import { ALREADY_RUNNING, acquireLock, runningPid } from "./lock.js";
 import * as manage from "./manage.js";
@@ -208,9 +209,19 @@ async function main() {
   // only for the auto theme: a picked one needs no question, and auto picked later in /settings is dark
   if (settings.theme === "auto") setBackground(await detectBackground());
 
+  // a newer version on npm: one quiet line above the quiz, from the last check; the next one runs meanwhile
+  const checking = checksForUpdates(settings) ? new AbortController() : null;
+  if (checking) {
+    const latest = await knownUpdate();
+    const dim = settings.colors !== "contrast" && !process.env.NO_COLOR; // high contrast has no dim text
+    if (latest) console.log(dim ? `\x1b[2m${updateLine(latest)}\x1b[22m` : updateLine(latest));
+    refreshUpdate({ signal: checking.signal }).catch(() => {});
+  }
+
   // the session summary screen stays on screen after exit, so nothing more to print here
   const app = render(React.createElement(App, { session, deck: deck.name, initialSettings: settings, initialMix: mix, alerts, persistSettings, library: manage, onSwitchDeck: (name) => (active = name), onMix: (decks) => (mix = decks) }));
   await app.waitUntilExit();
+  checking?.abort(); // a slow npm doesn't keep the closed quiz waiting
 }
 
 main().catch((err) => {

@@ -1016,6 +1016,7 @@
       "noSpeech": "системний голос не знайдено: встанови espeak-ng",
       "noMp3Player": "{voice} потребує програвача для аудіофайлів: встанови ffplay (ffmpeg) або paplay",
       "aiNoModel": "{label}: сервер не пропонує {model}, вибери інший у /settings → Допомога ШІ",
+      "update": "вийшла версія {latest}, у тебе {current}: {how}",
       "allGood": "Усе гаразд.",
       "problems": {
         "one": "{count} річ треба виправити.",
@@ -1882,5 +1883,8 @@
       "failed": "ElevenLabs відхилив запит ({status}): {detail}",
       "empty": "аудіо прийшло порожнім"
     }
+  },
+  "update": {
+    "available": "Вийшов Dracosh {latest} (у тебе {current}): {how}"
   }
 }
