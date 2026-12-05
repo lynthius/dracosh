@@ -187,8 +187,8 @@ function EmptyDeck({ deck, tour, count, nextDue, dayDone, heldNew = 0, now, widt
   `;
 }
 
-// /settings → the default look: asked first, since the element can't come back
-function DragonLook({ element, onConfirm, onClose }) {
+// /companion → the default look: asked first, since the element can't come back; `problem` is a failed save
+function DragonLook({ element, problem = "", onConfirm, onClose }) {
   const width = usePanelWidth();
   const [selected, setSelected] = useState(1);
   return html`
@@ -197,6 +197,7 @@ function DragonLook({ element, onConfirm, onClose }) {
         <${Text} bold color=${theme.bad}>${t("settings.lookQuestion")}<//>
         <${Text} dimColor>${t("settings.lookNote", { element: elementName(element) })}<//>
         <${Box} marginTop=${1}><${Choice} options=${[{ label: t("settings.lookYes"), danger: true }, { label: t("settings.lookNo") }]} selected=${selected} onMove=${setSelected} onPick=${(i) => (i === 0 ? onConfirm() : onClose())} onCancel=${onClose} /><//>
+        ${problem && html`<${Text} color=${theme.bad}>${problem}<//>`}
       <//>
       <${Box} paddingX=${1}><${KeyHints} text=${choiceHints("cancel")} /><//>
     <//>
@@ -853,17 +854,17 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
     return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${DieRoll} element=${stats.companion.element} stage=${stats.companion.index} play=${alerts.play} onClose=${nextCeremony} /><//>`;
   if (screen === "the-one") return html`<${Box} flexDirection="column" marginTop=${1}><${TheOne} play=${alerts.play} onClose=${nextCeremony} /><//>`;
   if (screen === "stats") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Stats} stats=${stats} getMonth=${session.month} onClose=${() => setScreen("quiz")} /><//>`;
-  if (screen === "companion") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Companion} current=${stats.companion.index} best=${stats.streak.best} element=${stats.companion.element} roll=${stats.companion.roll} onClose=${() => setScreen("quiz")} /><//>`;
+  if (screen === "companion") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Companion} current=${stats.companion.index} best=${stats.streak.best} element=${stats.companion.element} roll=${stats.companion.roll} onDefaultLook=${library ? () => setScreen("dragon-look") : null} onClose=${() => setScreen("quiz")} /><//>`;
   if (screen === "help") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Help} onClose=${() => setScreen("quiz")} /><//>`;
   if (screen === "missed") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Missed} getMissed=${session.missed} onClose=${() => setScreen("quiz")} /><//>`;
   if (screen === "badges") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Badges} badges=${stats.badges} fresh=${freshBadges} onClose=${() => setScreen("quiz")} /><//>`;
 
   return html`
     <${Box} flexDirection="column" marginTop=${1}>
-      ${!SETTINGS_SCREENS.includes(screen) && html`<${Header} deck=${deckLabel} everyMs=${settings.everyMs} rhythm=${settings.rhythm} wordCount=${question?.wordCount ?? empty?.count} stats=${stats} combo=${session.totals.combo} face=${face} event=${petEvent} tick=${tick} asleep=${asleep} />`}
+      ${!SETTINGS_SCREENS.includes(screen) && html`<${Header} compact=${settings.look === "compact"} deck=${deckLabel} everyMs=${settings.everyMs} rhythm=${settings.rhythm} wordCount=${question?.wordCount ?? empty?.count} stats=${stats} combo=${session.totals.combo} face=${face} event=${petEvent} tick=${tick} asleep=${asleep} />`}
       <${Box} marginTop=${SETTINGS_SCREENS.includes(screen) ? 0 : 1} flexDirection="column">
-        ${screen === "settings" && html`<${Settings} settings=${settings} element=${stats.companion.element} startRow=${settingsRow.current} onRow=${(row) => (settingsRow.current = row)} onChange=${changeSettings} onClose=${() => setScreen("quiz")} onAction=${library ? (row) => setScreen({ reset: "reset", homeLanguage: "home-language", dragonLook: "dragon-look", ai: "ai", voice: "voice" }[row]) : null} />`}
-        ${screen === "dragon-look" && html`<${DragonLook} element=${stats.companion.element} onConfirm=${() => session.defaultLook().then(() => (setScreen("settings"), setNotice(t("settings.lookDropped")))).catch((err) => setProblem(err.message))} onClose=${() => setScreen("settings")} />`}
+        ${screen === "settings" && html`<${Settings} settings=${settings} startRow=${settingsRow.current} onRow=${(row) => (settingsRow.current = row)} onChange=${changeSettings} onClose=${() => setScreen("quiz")} onAction=${library ? (row) => setScreen({ reset: "reset", homeLanguage: "home-language", ai: "ai", voice: "voice" }[row]) : null} />`}
+        ${screen === "dragon-look" && html`<${DragonLook} element=${stats.companion.element} problem=${problem} onConfirm=${() => { setProblem(""); session.defaultLook().then(() => setScreen("companion")).catch((err) => setProblem(t("quiz.saveFailed", { error: err.message }))); }} onClose=${() => { setProblem(""); setScreen("companion"); }} />`}
         ${screen === "home-language" && html`<${LanguageSearch} title=${t("settings.homeTitle")} note=${t("welcome.homeNote")} current=${settings.homeLanguage ?? settings.language} currentNote=${settings.homeLanguage ? t("languages.current") : t("welcome.suggested")} onBack=${() => setScreen("settings")} onPick=${(code) => (changeSettings({ homeLanguage: code }), setScreen("settings"))} />`}
         ${screen === "ai" && html`<${AiSetup} current=${settings.ai} onSave=${(ai) => changeSettings({ ai })} onClose=${aiClosed} note=${aiFrom === "welcome" ? t("ai.noteWelcome") : undefined} />`}
         ${screen === "voice" && html`<${VoiceSetup} current=${settings.voice} speakOn=${settings.speak} play=${alerts.playFile} onSave=${(voice) => changeSettings(voice && !settingsRef.current.speak ? { voice, speak: true } : { voice })} onClose=${(said) => (setScreen("settings"), said && setNotice(said))} />`}

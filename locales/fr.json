@@ -55,6 +55,7 @@
   },
   "keyHints": {
     "back": "échap retour",
+    "companionLook": "{key} apparence par défaut · échap retour",
     "settings": "↑/↓ choisir · ←/→ changer · échap retour",
     "choiceBack": "{choose} · échap retour",
     "choiceCancel": "{choose} · échap annuler",
@@ -108,6 +109,10 @@
         "label": "Thème",
         "hint": "auto suit le fond de ton terminal ; choisis sombre ou clair s'il se trompe"
       },
+      "look": {
+        "label": "Affichage",
+        "hint": "compact masque le dragon du quiz ; il grandit encore dans /companion"
+      },
       "homeLanguage": {
         "label": "Ta langue",
         "hint": "la langue que tu parles : elle indique quel côté d'une carte est nouveau pour toi"
@@ -156,10 +161,6 @@
         "label": "Heures calmes",
         "hint": "ni questions, ni sons, ni notifications pendant ces heures"
       },
-      "dragonLook": {
-        "label": "Apparence du dragon",
-        "hint": "son élément, tiré au dé ; Entrée revient au dragon vert par défaut"
-      },
       "reset": {
         "label": "Réinitialiser",
         "hint": "repartir de zéro : ta progression seulement, ou tout (une sauvegarde est faite avant)"
@@ -178,6 +179,10 @@
       "dark": "sombre",
       "light": "clair"
     },
+    "looks": {
+      "dragon": "avec le dragon",
+      "compact": "compact"
+    },
     "weekendsRest": "jours de repos",
     "weekendsCount": "comme les autres jours",
     "pressEnter": "appuie sur entrée",
@@ -192,8 +197,7 @@
     "lookQuestion": "Revenir au dragon vert par défaut ?",
     "lookNote": "Son élément ({element}) disparaît pour de bon : le dé ne roulera plus jamais.",
     "lookYes": "Apparence par défaut",
-    "lookNo": "Garder l'élément",
-    "lookDropped": "Ton dragon a retrouvé son apparence par défaut."
+    "lookNo": "Garder l'élément"
   },
   "count": {
     "cards": {
@@ -773,7 +777,8 @@
       "other": "{count} jours"
     },
     "now": "  ← actuel",
-    "unknown": "???"
+    "unknown": "???",
+    "lookKey": "d"
   },
   "missed": {
     "title": "Ratées",
@@ -1196,7 +1201,7 @@
     "noElement": "pas d'élément",
     "glow": " · lueur du combo",
     "mascotKeys": "←/→ forme · ↑/↓ visage · e élément · j saut · s secoue · h lueur · échap retour",
-    "lookKeys": "{stage} · {element} · ←/→ forme · e élément · c combo · échap retour",
+    "lookKeys": "{stage} · {element} · ←/→ forme · e élément · c combo · k compact · échap retour",
     "faces": {
       "idle": "calme",
       "smile": "sourire",

@@ -55,6 +55,7 @@
   },
   "keyHints": {
     "back": "esc wstecz",
+    "companionLook": "{key} domyślny wygląd · esc wstecz",
     "settings": "↑/↓ wybierz · ←/→ zmień · esc wstecz",
     "choiceBack": "{choose} · esc wstecz",
     "choiceCancel": "{choose} · esc anuluj",
@@ -108,6 +109,10 @@
         "label": "Motyw",
         "hint": "automatyczny dopasowuje się do tła terminala; wybierz ciemny albo jasny, jeśli się pomyli"
       },
+      "look": {
+        "label": "Wygląd",
+        "hint": "kompaktowy ukrywa smoka w quizie; smok dalej rośnie w /companion"
+      },
       "homeLanguage": {
         "label": "Twój język",
         "hint": "język, którym mówisz: po nim widać, która strona karty jest dla ciebie nowa"
@@ -156,10 +161,6 @@
         "label": "Godziny ciszy",
         "hint": "w tych godzinach żadnych pytań, dźwięków ani powiadomień"
       },
-      "dragonLook": {
-        "label": "Wygląd smoka",
-        "hint": "jego żywioł, wylosowany kostką; Enter przywraca domyślnego zielonego smoka"
-      },
       "reset": {
         "label": "Reset",
         "hint": "zacznij od nowa: tylko postępy albo wszystko (najpierw powstaje kopia zapasowa)"
@@ -178,6 +179,10 @@
       "dark": "ciemny",
       "light": "jasny"
     },
+    "looks": {
+      "dragon": "ze smokiem",
+      "compact": "kompaktowy"
+    },
     "weekendsRest": "dni wolne",
     "weekendsCount": "jak inne dni",
     "pressEnter": "naciśnij enter",
@@ -192,8 +197,7 @@
     "lookQuestion": "Wrócić do domyślnego zielonego smoka?",
     "lookNote": "Żywioł ({element}) zniknie na dobre: kostka już nigdy się nie potoczy.",
     "lookYes": "Domyślny wygląd",
-    "lookNo": "Zostaw żywioł",
-    "lookDropped": "Twój smok znów ma domyślny wygląd."
+    "lookNo": "Zostaw żywioł"
   },
   "count": {
     "cards": {
@@ -801,7 +805,8 @@
       "other": "{count} dnia"
     },
     "now": "  ← teraz",
-    "unknown": "???"
+    "unknown": "???",
+    "lookKey": "d"
   },
   "missed": {
     "title": "Błędy",
@@ -1230,7 +1235,7 @@
     "noElement": "bez żywiołu",
     "glow": " · poświata kombo",
     "mascotKeys": "←/→ forma · ↑/↓ mina · e żywioł · j skok · s drżenie · h poświata · esc wstecz",
-    "lookKeys": "{stage} · {element} · ←/→ forma · e żywioł · c kombo · esc wstecz",
+    "lookKeys": "{stage} · {element} · ←/→ forma · e żywioł · c kombo · k kompaktowy · esc wstecz",
     "faces": {
       "idle": "spokój",
       "smile": "uśmiech",

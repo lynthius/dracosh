@@ -102,9 +102,11 @@ function fitting(base, extras, room) {
 const BAR_WIDTH = 12;
 const MIN_BAR_WIDTH = 4;
 
-export function Header({ deck, everyMs, rhythm = "minutes", wordCount, stats, combo, face, event, tick = 0, asleep = false }) {
+// The quiz screen's top: the dragon, and beside it the deck, the streak and today's progress.
+// `compact` (/settings → Look) leaves the dragon out and keeps the same three lines.
+export function Header({ deck, everyMs, rhythm = "minutes", wordCount, stats, combo, face, event, tick = 0, asleep = false, compact = false }) {
   const { stdout } = useStdout();
-  const rowRoom = (stdout?.columns || 80) - MASCOT_WIDTH - 3 - 2;
+  const rowRoom = (stdout?.columns || 80) - (compact ? 0 : MASCOT_WIDTH + 3) - 2;
   const room = rowRoom - "Dracosh".length;
   const pace = rhythm === "minutes" ? formatInterval(everyMs) : null;
   const { streak, today, goal, companion } = stats;
@@ -127,12 +129,13 @@ export function Header({ deck, everyMs, rhythm = "minutes", wordCount, stats, co
   const shown = asleep ? "sleep" : blinking && BLINKABLE.has(face) ? "blink" : face;
   return html`
     <${Box} paddingX=${1}>
-      <${Box} width=${MASCOT_WIDTH + 3} flexShrink=${0}>
+      ${!compact &&
+      html`<${Box} width=${MASCOT_WIDTH + 3} flexShrink=${0}>
         <${Box} flexDirection="column" width=${MASCOT_WIDTH}>
           <${Mascot} face=${shown} hot=${hot} flicker=${hot && tick % 2 === 0} stage=${companion.index} element=${companion.element} dx=${move.dx ?? 0} dy=${move.dy ?? 0} />
         <//>
         ${asleep && html`<${Snore} tick=${tick} />`}
-      <//>
+      <//>`}
       <${Box} flexDirection="column" justifyContent="center">
         <${Box}>
           <${Box} flexShrink=${0}><${Text} bold color=${theme.accent}>Dracosh<//><//>

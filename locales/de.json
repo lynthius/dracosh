@@ -55,6 +55,7 @@
   },
   "keyHints": {
     "back": "esc zurück",
+    "companionLook": "{key} Standardaussehen · esc zurück",
     "settings": "↑/↓ wählen · ←/→ ändern · esc zurück",
     "choiceBack": "{choose} · esc zurück",
     "choiceCancel": "{choose} · esc abbrechen",
@@ -108,6 +109,10 @@
         "label": "Farbschema",
         "hint": "„automatisch“ richtet sich nach dem Hintergrund deines Terminals; wähle dunkel oder hell, wenn es danebenliegt"
       },
+      "look": {
+        "label": "Ansicht",
+        "hint": "„kompakt“ blendet den Drachen im Quiz aus; er wächst in /companion weiter"
+      },
       "homeLanguage": {
         "label": "Deine Sprache",
         "hint": "die Sprache, die du sprichst: daran sieht Dracosh, welche Kartenseite für dich neu ist"
@@ -156,10 +161,6 @@
         "label": "Ruhezeiten",
         "hint": "in diesen Stunden keine Fragen, Töne oder Hinweise"
       },
-      "dragonLook": {
-        "label": "Aussehen des Drachen",
-        "hint": "sein Element vom Würfel; Enter holt den grünen Standarddrachen zurück"
-      },
       "reset": {
         "label": "Zurücksetzen",
         "hint": "neu anfangen: nur der Fortschritt oder alles (vorher wird gesichert)"
@@ -178,6 +179,10 @@
       "dark": "dunkel",
       "light": "hell"
     },
+    "looks": {
+      "dragon": "mit Drachen",
+      "compact": "kompakt"
+    },
     "weekendsRest": "Ruhetage",
     "weekendsCount": "wie andere Tage",
     "pressEnter": "Enter drücken",
@@ -192,8 +197,7 @@
     "lookQuestion": "Zurück zum grünen Standarddrachen?",
     "lookNote": "Sein Element ({element}) ist dann für immer weg: Der Würfel rollt nie wieder.",
     "lookYes": "Standardaussehen",
-    "lookNo": "Element behalten",
-    "lookDropped": "Dein Drache sieht wieder aus wie am Anfang."
+    "lookNo": "Element behalten"
   },
   "count": {
     "cards": {
@@ -727,7 +731,8 @@
       "other": "{count} Tage"
     },
     "now": "  ← jetzt",
-    "unknown": "???"
+    "unknown": "???",
+    "lookKey": "s|d"
   },
   "missed": {
     "title": "Fehler",
@@ -1141,7 +1146,7 @@
     "noElement": "kein Element",
     "glow": " · Combo-Leuchten",
     "mascotKeys": "←/→ Form · ↑/↓ Miene · e Element · j Sprung · s Wackeln · h Leuchten · esc zurück",
-    "lookKeys": "{stage} · {element} · ←/→ Form · e Element · c Combo · esc zurück",
+    "lookKeys": "{stage} · {element} · ←/→ Form · e Element · c Combo · k kompakt · esc zurück",
     "faces": {
       "idle": "ruhig",
       "smile": "Lächeln",

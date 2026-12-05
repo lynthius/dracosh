@@ -80,10 +80,10 @@ Type the answer and press Enter. Not sure, or the answer is a whole sentence? Pr
 | `/trash` | decks and cards you deleted, kept for 30 days with their progress: Enter brings one back |
 | `/hint` | reveal one more letter |
 | `/correct` | your answer was right after all; after a yes it's accepted from now on |
-| `/settings` | the app's language, the theme (dark, light or matching your terminal), the language you speak, AI help (optional), rhythm (a card every few minutes, or a study session), interval, daily goal, sound, pronunciation and its voice, quiet hours, weekends, tips, the dragon's look once the die gave it an element, and a reset |
+| `/settings` | the app's language, the theme (dark, light or matching your terminal), the look (with the dragon, or compact without it), the language you speak, AI help (optional), rhythm (a card every few minutes, or a study session), interval, daily goal, sound, pronunciation and its voice, quiet hours, weekends, tips and a reset |
 | `/stats` | streak and a calendar of your month |
 | `/badges` | all badges and how to get them |
-| `/companion` | your dragon, its element and the forms ahead |
+| `/companion` | your dragon, its element and the forms ahead; here you can also drop the element for good and go back to the green dragon |
 | `/missed` | cards you got wrong today |
 | `/pause 30m` | a break: `30m`, `2h`; or days off that keep your streak: `3d`, `24.12 2.01`; `off` ends it |
 | `/help` | the keys, how cards come back, the streak |

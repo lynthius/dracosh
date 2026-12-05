@@ -9,9 +9,12 @@ const requirement = (stage, locked) => (stage.from === 0 ? t("companion.fromStar
 
 // Every form of the companion. Forms you haven't reached are flat silhouettes named "???".
 // Its moods aren't listed here on purpose: you find them out by playing.
-export function Companion({ current, best, element = null, roll = null, onClose }) {
+// `onDefaultLook`: a dragon with an element can go back to the green one from here (it asks first)
+export function Companion({ current, best, element = null, roll = null, onDefaultLook = null, onClose }) {
   const panel = usePanelWidth();
+  const canDrop = Boolean(element && onDefaultLook);
   useInput((input, key) => {
+    if (canDrop && !key.ctrl && !key.meta && t("companion.lookKey").split("|").includes(input.toLowerCase())) return onDefaultLook();
     if (key.escape || key.return || input === "q") onClose();
   });
 
@@ -39,7 +42,7 @@ export function Companion({ current, best, element = null, roll = null, onClose 
           })}
         <//>
       <//>
-      <${Box} paddingX=${1}><${KeyHints} text=${t("keyHints.back")} /><//>
+      <${Box} paddingX=${1}><${KeyHints} text=${canDrop ? t("keyHints.companionLook", { key: t("companion.lookKey").split("|")[0] }) : t("keyHints.back")} /><//>
     <//>
   `;
 }

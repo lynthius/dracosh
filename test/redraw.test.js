@@ -96,3 +96,16 @@ test("a wrong answer with its example and a tip under it fits a 24-row window", 
     setLanguage("en");
   }
 });
+
+test("the compact look keeps the header's lines and leaves the dragon out", async () => {
+  const { counter, unmount } = await app({ look: "compact" });
+  try {
+    const screen = counter.last;
+    assert.match(screen, /Dracosh +Demo/);
+    assert.match(screen, /no streak yet/);
+    assert.match(screen, /today .*0\/20/);
+    assert.doesNotMatch(screen, /▄▄▄▄/, "no dragon");
+  } finally {
+    unmount();
+  }
+});

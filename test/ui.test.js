@@ -116,8 +116,8 @@ test("settings fit a 24-row window in every language, whichever row's hint shows
   try {
     for (const lang of Object.keys(LANGUAGES)) {
       setLanguage(lang);
-      for (let row = 0; row < 16; row++) { // every row, the dragon's look included
-        const lines = await frame(React.createElement(Settings, { settings: DEFAULTS, element: "fire", sounds: true, startRow: row, onAction: () => {}, onChange: () => {}, onClose: () => {} }), { stdin: stdin() });
+      for (let row = 0; row < 16; row++) { // every row
+        const lines = await frame(React.createElement(Settings, { settings: DEFAULTS, sounds: true, startRow: row, onAction: () => {}, onChange: () => {}, onClose: () => {} }), { stdin: stdin() });
         const height = lines.join("\n").trimEnd().split("\n").length;
         assert.ok(height <= ROWS_LEFT, `${lang}, row ${row}: ${height} lines`);
       }
@@ -134,4 +134,20 @@ test("the ring's ceremony fits a 24-row window while it moves", async () => {
   const lines = await frame(React.createElement(TheOne, { play: () => {}, onClose: () => {} }), { stdin });
   assert.match(lines.join("\n"), /The One/);
   assert.ok(lines.join("\n").trimEnd().split("\n").length <= ROWS_LEFT);
+});
+
+test("/companion takes a dragon back to its green look, and says how only when it has an element", async () => {
+  const { Companion } = await import("../src/ui/Companion.js");
+  const stdin = () => Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
+  let asked = 0;
+  const withElement = stdin();
+  setTimeout(() => withElement.write("d"), 10);
+  const shown = (await frame(React.createElement(Companion, { current: 2, best: 40, element: "fire", onDefaultLook: () => asked++, onClose: () => {} }), { stdin: withElement })).join("\n");
+  assert.equal(asked, 1);
+  assert.match(shown, /d[ \u00a0]default[ \u00a0]look/);
+  const plain = stdin();
+  setTimeout(() => plain.write("d"), 10);
+  const without = (await frame(React.createElement(Companion, { current: 2, best: 40, element: null, onDefaultLook: () => asked++, onClose: () => {} }), { stdin: plain })).join("\n");
+  assert.equal(asked, 1, "nothing to go back from");
+  assert.doesNotMatch(without, /default[ \u00a0]look/);
 });

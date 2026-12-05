@@ -131,12 +131,14 @@ function QuizLookLab({ onBack }) {
   const [stage, setStage] = useState(STAGES.length - 1);
   const [element, setElement] = useState(-1);
   const [combo, setCombo] = useState(0);
+  const [compact, setCompact] = useState(false);
   useInput((input, key) => {
     if (key.escape || input === "q") return onBack();
     if (key.leftArrow) return setStage((s) => Math.max(0, s - 1));
     if (key.rightArrow) return setStage((s) => Math.min(STAGES.length - 1, s + 1));
     if (input === "e") return setElement((e) => (e + 2) % (ELEMENTS.length + 1) - 1);
     if (input === "c") return setCombo((c) => (c ? 0 : 7));
+    if (input === "k") return setCompact((on) => !on);
   });
   const stats = {
     streak: { days: 42, best: 120, freezes: 1, atRisk: false },
@@ -147,7 +149,7 @@ function QuizLookLab({ onBack }) {
   };
   return html`
     <${Fragment}>
-      <${Header} deck="Polish" everyMs=${600000} wordCount=${340} stats=${stats} combo=${combo} face="idle" event=${null} tick=${0} />
+      <${Header} compact=${compact} deck="Polish" everyMs=${600000} wordCount=${340} stats=${stats} combo=${combo} face="idle" event=${null} tick=${0} />
       <${Box} marginTop=${1} flexDirection="column" borderStyle="round" borderColor=${theme.accent} paddingX=${2} paddingY=${1} width=${panel}>
         <${Text} bold>la mariposa<//>
         <${Box} marginTop=${1}><${Text} color=${theme.accent}>❯ <//><${Text} inverse> <//><//>

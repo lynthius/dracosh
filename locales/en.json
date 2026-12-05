@@ -55,6 +55,7 @@
   },
   "keyHints": {
     "back": "esc back",
+    "companionLook": "{key} default look · esc back",
     "settings": "↑/↓ select · ←/→ change · esc back",
     "choiceBack": "{choose} · esc back",
     "choiceCancel": "{choose} · esc cancel",
@@ -108,6 +109,10 @@
         "label": "Theme",
         "hint": "auto matches your terminal's background; pick dark or light if it guesses wrong"
       },
+      "look": {
+        "label": "Look",
+        "hint": "compact hides the dragon in the quiz; it keeps growing, see /companion"
+      },
       "homeLanguage": {
         "label": "Your language",
         "hint": "the language you speak: it tells which side of a card is new to you"
@@ -156,10 +161,6 @@
         "label": "Quiet hours",
         "hint": "no questions, sounds or banners during these hours"
       },
-      "dragonLook": {
-        "label": "Dragon's look",
-        "hint": "its element, from the die; Enter goes back to the default green dragon"
-      },
       "reset": {
         "label": "Reset",
         "hint": "start over: your progress only, or everything (a backup is made first)"
@@ -178,6 +179,10 @@
       "dark": "dark",
       "light": "light"
     },
+    "looks": {
+      "dragon": "with the dragon",
+      "compact": "compact"
+    },
     "weekendsRest": "rest days",
     "weekendsCount": "count like other days",
     "pressEnter": "press enter",
@@ -192,8 +197,7 @@
     "lookQuestion": "Go back to the default green dragon?",
     "lookNote": "Its element ({element}) goes for good: the die never rolls again.",
     "lookYes": "Default look",
-    "lookNo": "Keep the element",
-    "lookDropped": "Your dragon has its default look again."
+    "lookNo": "Keep the element"
   },
   "count": {
     "cards": {
@@ -715,7 +719,8 @@
     "needsDays": "needs {count} days",
     "days": "{count} days",
     "now": "  ← now",
-    "unknown": "???"
+    "unknown": "???",
+    "lookKey": "d"
   },
   "missed": {
     "title": "Missed",
@@ -1123,7 +1128,7 @@
     "noElement": "no element",
     "glow": " · combo glow",
     "mascotKeys": "←/→ form · ↑/↓ face · e element · j jump · s shake · h glow · esc back",
-    "lookKeys": "{stage} · {element} · ←/→ form · e element · c combo · esc back",
+    "lookKeys": "{stage} · {element} · ←/→ form · e element · c combo · k compact · esc back",
     "faces": {
       "idle": "idle",
       "smile": "smile",
