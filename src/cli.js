@@ -175,7 +175,7 @@ async function main() {
     if (!process.stdin.isTTY) throw new Error(t("cli.needsTerminal"));
     const alerts = createAlerts({ sound: settings.sound, volume: settings.volume, speak: settings.speak, voice: settings.voice });
     if (settings.theme === "auto") setBackground(await detectBackground());
-    return render(React.createElement(Preview, { alerts, theme: settings.theme })).waitUntilExit();
+    return render(React.createElement(Preview, { alerts, theme: settings.theme, colors: settings.colors })).waitUntilExit();
   }
 
   const state = await loadState();

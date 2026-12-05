@@ -141,13 +141,57 @@ test("/companion takes a dragon back to its green look, and says how only when i
   const stdin = () => Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
   let asked = 0;
   const withElement = stdin();
-  setTimeout(() => withElement.write("d"), 10);
+  setTimeout(() => withElement.write("g"), 10);
   const shown = (await frame(React.createElement(Companion, { current: 2, best: 40, element: "fire", onDefaultLook: () => asked++, onClose: () => {} }), { stdin: withElement })).join("\n");
   assert.equal(asked, 1);
-  assert.match(shown, /d[ \u00a0]default[ \u00a0]look/);
+  assert.match(shown, /g[ \u00a0]green[ \u00a0]dragon/);
   const plain = stdin();
   setTimeout(() => plain.write("d"), 10);
   const without = (await frame(React.createElement(Companion, { current: 2, best: 40, element: null, onDefaultLook: () => asked++, onClose: () => {} }), { stdin: plain })).join("\n");
   assert.equal(asked, 1, "nothing to go back from");
-  assert.doesNotMatch(without, /default[ \u00a0]look/);
+  assert.doesNotMatch(without, /green[ \u00a0]dragon/);
+});
+
+test("/companion switches the quiz between the dragon and the compact look, and says which it is", async () => {
+  const { Companion } = await import("../src/ui/Companion.js");
+  const input = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
+  const picked = [];
+  setTimeout(() => input.write("c"), 10);
+  const shown = (await frame(React.createElement(Companion, { current: 0, best: 0, look: "dragon", onLook: (look) => picked.push(look), onClose: () => {} }), { stdin: input })).join("\n");
+  assert.deepEqual(picked, ["compact"]);
+  assert.match(shown, /In the quiz: with the dragon/);
+  assert.match(shown, /c[ \u00a0]quiz[ \u00a0]look/);
+
+  const back = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
+  setTimeout(() => back.write("c"), 10);
+  const both = (await frame(React.createElement(Companion, { current: 2, best: 40, element: "fire", look: "compact", onLook: (look) => picked.push(look), onDefaultLook: () => {}, onClose: () => {} }), { stdin: back })).join("\n");
+  assert.deepEqual(picked, ["compact", "dragon"]);
+  assert.match(both, /In the quiz: compact, without the dragon/);
+  assert.match(both, /c[ \u00a0]quiz[ \u00a0]look .*g[ \u00a0]green[ \u00a0]dragon/s);
+
+  const none = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
+  setTimeout(() => none.write("c"), 10);
+  const plain = (await frame(React.createElement(Companion, { current: 0, best: 0, onClose: () => {} }), { stdin: none })).join("\n");
+  assert.equal(picked.length, 2, "no switch without onLook");
+  assert.doesNotMatch(plain, /In the quiz|quiz[ \u00a0]look/);
+});
+
+test("high contrast draws dim text in the hint color instead, at full strength", async () => {
+  const { applyTheme } = await import("../src/ui/kit.js");
+  const raw = async () => {
+    const stdout = Object.assign(new PassThrough(), { columns: 80, rows: 20, isTTY: true });
+    let output = "";
+    stdout.on("data", (chunk) => String(chunk).includes("quiet") && (output = String(chunk)));
+    const app = render(React.createElement(Text, { dimColor: true }, "quiet"), { stdout, debug: true, patchConsole: false });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    app.unmount();
+    return output;
+  };
+  try {
+    assert.match(await raw(), /\x1b\[2m/, "dim as usual");
+    applyTheme("dark", "contrast");
+    assert.doesNotMatch(await raw(), /\x1b\[2m/, "no dim in high contrast");
+  } finally {
+    applyTheme("dark");
+  }
 });

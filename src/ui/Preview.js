@@ -8,7 +8,7 @@ import { AddCard } from "./AddCard.js";
 import { addDays, dayKey } from "../dates.js";
 import { BADGES, elementName, ELEMENTS, ensureProgress, rollElement, STAGES } from "../progress.js";
 import { createSession } from "../session.js";
-import { DEFAULTS } from "../settings.js";
+import { COLORS, DEFAULTS } from "../settings.js";
 import { DieRoll } from "./DieRoll.js";
 import { App } from "./App.js";
 import { BadgeUnlock, badgeSound } from "./BadgeUnlock.js";
@@ -212,7 +212,7 @@ const SCENES = [
   ...["mascot", "quiz", "add", "reveal", "cloze", "quiz-look", "unlock", "the-one", "die", "confetti", "stats", "badges", "summary"].map((id) => scene(id))
 ];
 
-function Menu({ selected, onMove, onPick, onTheme, onQuit }) {
+function Menu({ selected, onMove, onPick, onTheme, onColors, onQuit }) {
   const panel = usePanelWidth();
   useInput((input, key) => {
     if (key.escape || input === "q") return onQuit();
@@ -220,6 +220,7 @@ function Menu({ selected, onMove, onPick, onTheme, onQuit }) {
     if (key.downArrow) return onMove(1);
     if (key.return) onPick();
     if (input === "t") onTheme();
+    if (input === "c") onColors();
   });
   return html`
     <${Fragment}>
@@ -244,13 +245,14 @@ function Menu({ selected, onMove, onPick, onTheme, onQuit }) {
 }
 
 // `dracosh --preview`: a gallery of every scene and animation, to look at without playing for weeks.
-export function Preview({ alerts, theme: saved }) {
+export function Preview({ alerts, theme: saved, colors: savedColors = "standard" }) {
   const { exit } = useApp();
   const [selected, setSelected] = useState(0);
   const [scene, setScene] = useState(null);
   const [run, setRun] = useState(0); // a fresh key per play, so every scene starts from its first frame
   const [look, setLook] = useState(() => themeName(saved)); // t flips between dark and light
-  applyTheme(look);
+  const [colors, setColors] = useState(savedColors); // c steps through /settings → Colors
+  applyTheme(look, colors);
   const back = () => setScene(null);
   const history = useMemo(() => fakeSession({ progress: true }), []);
   const quizSession = useMemo(() => fakeSession(), [run]); // every quiz run starts from zero
@@ -266,7 +268,7 @@ export function Preview({ alerts, theme: saved }) {
   }
 
   if (!scene) {
-    return wrap(html`<${Menu} selected=${selected} onMove=${(d) => setSelected((s) => (s + d + SCENES.length) % SCENES.length)} onPick=${pick} onTheme=${() => setLook((name) => (name === "dark" ? "light" : "dark"))} onQuit=${exit} />`);
+    return wrap(html`<${Menu} selected=${selected} onMove=${(d) => setSelected((s) => (s + d + SCENES.length) % SCENES.length)} onPick=${pick} onTheme=${() => setLook((name) => (name === "dark" ? "light" : "dark"))} onColors=${() => setColors((c) => COLORS[(COLORS.indexOf(c) + 1) % COLORS.length])} onQuit=${exit} />`);
   }
   if (scene === "hatch") return wrap(html`<${Hatch} key=${run} play=${alerts.play} onDone=${back} />`);
   if (scene.startsWith("evolve-")) {
@@ -292,10 +294,10 @@ export function Preview({ alerts, theme: saved }) {
   if (scene === "reveal" || scene === "cloze") {
     const words = scene === "reveal" ? DEMO_SENTENCES : DEMO_CLOZE;
     const session = fakeSession({ words, deck: { name: "Demo", directions: "forward" } });
-    return html`<${App} key=${run} session=${session} deck="Demo" initialSettings=${{ ...DEFAULTS, dailyGoal: 5, everyMs: 6000, tips: "off", rhythm: "session", theme: look }} alerts=${alerts} persistSettings=${async () => {}} onExit=${back} />`;
+    return html`<${App} key=${run} session=${session} deck="Demo" initialSettings=${{ ...DEFAULTS, dailyGoal: 5, everyMs: 6000, tips: "off", rhythm: "session", theme: look, colors }} alerts=${alerts} persistSettings=${async () => {}} onExit=${back} />`;
   }
   if (scene === "quiz") {
-    return html`<${App} key=${run} session=${quizSession} deck="Demo" initialSettings=${{ ...DEFAULTS, dailyGoal: 5, everyMs: 6000, tips: "always", theme: look }} alerts=${alerts} persistSettings=${async () => {}} onExit=${back} />`;
+    return html`<${App} key=${run} session=${quizSession} deck="Demo" initialSettings=${{ ...DEFAULTS, dailyGoal: 5, everyMs: 6000, tips: "always", theme: look, colors }} alerts=${alerts} persistSettings=${async () => {}} onExit=${back} />`;
   }
   return null;
 }

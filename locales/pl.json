@@ -9,7 +9,7 @@
     "settings": "Język, rytm, interwał, godziny ciszy, dźwięk, cel, porady",
     "stats": "Seria, kalendarz miesiąca i podsumowanie odznak",
     "badges": "Wszystkie odznaki i co je odblokowuje",
-    "companion": "Twój smok, jego żywioł i kolejne formy",
+    "companion": "Twój smok, jego formy i czy widać go w quizie",
     "missed": "Dzisiejsze błędne karty",
     "pause": "Przerwa (30m, 2h) albo wolne dni (3d, 24.12 2.01)",
     "help": "Klawisze, kiedy karty wracają, seria",
@@ -55,7 +55,8 @@
   },
   "keyHints": {
     "back": "esc wstecz",
-    "companionLook": "{key} domyślny wygląd · esc wstecz",
+    "companionQuizLook": "{key} wygląd w quizie",
+    "companionDefaultLook": "{key} zielony smok",
     "settings": "↑/↓ wybierz · ←/→ zmień · esc wstecz",
     "choiceBack": "{choose} · esc wstecz",
     "choiceCancel": "{choose} · esc anuluj",
@@ -109,9 +110,9 @@
         "label": "Motyw",
         "hint": "automatyczny dopasowuje się do tła terminala; wybierz ciemny albo jasny, jeśli się pomyli"
       },
-      "look": {
-        "label": "Wygląd",
-        "hint": "kompaktowy ukrywa smoka w quizie; smok dalej rośnie w /companion"
+      "colors": {
+        "label": "Kolory",
+        "hint": "przy daltonizmie: niebieski i pomarańczowy zamiast zieleni i czerwieni; wysoki kontrast: wyraźniejsze kolory i tekst"
       },
       "homeLanguage": {
         "label": "Twój język",
@@ -179,9 +180,10 @@
       "dark": "ciemny",
       "light": "jasny"
     },
-    "looks": {
-      "dragon": "ze smokiem",
-      "compact": "kompaktowy"
+    "colorModes": {
+      "standard": "standardowe",
+      "colorblind": "przy daltonizmie",
+      "contrast": "wysoki kontrast"
     },
     "weekendsRest": "dni wolne",
     "weekendsCount": "jak inne dni",
@@ -806,7 +808,13 @@
     },
     "now": "  ← teraz",
     "unknown": "???",
-    "lookKey": "d"
+    "lookKey": "z|d",
+    "compactKey": "k|c",
+    "quizLook": "W quizie: {look}",
+    "looks": {
+      "dragon": "ze smokiem",
+      "compact": "kompaktowo, bez smoka"
+    }
   },
   "missed": {
     "title": "Błędy",
@@ -1159,7 +1167,7 @@
   "preview": {
     "title": "Podgląd",
     "subtitle": "  zmyślone dane · nic się nie zapisuje",
-    "keys": "↑/↓ wybierz · enter odtwórz · t motyw · esc wyjdź",
+    "keys": "↑/↓ wybierz · enter odtwórz · t motyw · c kolory · esc wyjdź",
     "replay": "enter jeszcze raz · esc wstecz",
     "evolution": "Ewolucja → {name}",
     "evolutionHint": {

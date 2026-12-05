@@ -9,7 +9,7 @@
     "settings": "Language, rhythm, interval, quiet hours, sound, goal, tips",
     "stats": "Streak, month calendar and badges summary",
     "badges": "All badges and what unlocks them",
-    "companion": "Your dragon, its element and the forms ahead",
+    "companion": "Your dragon, its forms, and whether the quiz shows it",
     "missed": "Cards you got wrong today",
     "pause": "A break (30m, 2h) or days off (3d, 24.12 2.01)",
     "help": "Keys, how cards come back, the streak",
@@ -55,7 +55,8 @@
   },
   "keyHints": {
     "back": "esc back",
-    "companionLook": "{key} default look · esc back",
+    "companionQuizLook": "{key} quiz look",
+    "companionDefaultLook": "{key} green dragon",
     "settings": "↑/↓ select · ←/→ change · esc back",
     "choiceBack": "{choose} · esc back",
     "choiceCancel": "{choose} · esc cancel",
@@ -109,9 +110,9 @@
         "label": "Theme",
         "hint": "auto matches your terminal's background; pick dark or light if it guesses wrong"
       },
-      "look": {
-        "label": "Look",
-        "hint": "compact hides the dragon in the quiz; it keeps growing, see /companion"
+      "colors": {
+        "label": "Colors",
+        "hint": "colorblind-friendly: blue and orange instead of green and red; high contrast: bolder colors and text"
       },
       "homeLanguage": {
         "label": "Your language",
@@ -179,9 +180,10 @@
       "dark": "dark",
       "light": "light"
     },
-    "looks": {
-      "dragon": "with the dragon",
-      "compact": "compact"
+    "colorModes": {
+      "standard": "standard",
+      "colorblind": "colorblind-friendly",
+      "contrast": "high contrast"
     },
     "weekendsRest": "rest days",
     "weekendsCount": "count like other days",
@@ -720,7 +722,13 @@
     "days": "{count} days",
     "now": "  ← now",
     "unknown": "???",
-    "lookKey": "d"
+    "lookKey": "g|d",
+    "compactKey": "c",
+    "quizLook": "In the quiz: {look}",
+    "looks": {
+      "dragon": "with the dragon",
+      "compact": "compact, without the dragon"
+    }
   },
   "missed": {
     "title": "Missed",
@@ -1057,7 +1065,7 @@
   "preview": {
     "title": "Preview",
     "subtitle": "  made-up data · nothing is saved",
-    "keys": "↑/↓ choose · enter play · t theme · esc quit",
+    "keys": "↑/↓ choose · enter play · t theme · c colors · esc quit",
     "replay": "enter replay · esc back",
     "evolution": "Evolution → {name}",
     "evolutionHint": "reached at a {count}-day best streak",

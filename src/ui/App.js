@@ -237,7 +237,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
   const exit = onExit ?? exitApp; // the preview gallery runs the quiz as a scene and takes quitting back to its menu
   const { stdout } = useStdout();
   const [settings, setSettings] = useState(initialSettings);
-  applyTheme(settings.theme); // before anything below reads a color; a change in /settings repaints all
+  applyTheme(settings.theme, settings.colors); // before anything below reads a color; a change in /settings repaints all
   const [deck, setDeck] = useState(initialDeck);
   const [mix, setMix] = useState(initialMix !== undefined ? initialMix : (initialSettings.mix ?? null)); // decks practised together: "all", or their names
   const [addNew, setAddNew] = useState(false); // /add opened from "+ New deck" in /decks
@@ -871,7 +871,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
     return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${DieRoll} element=${stats.companion.element} stage=${stats.companion.index} play=${alerts.play} onClose=${nextCeremony} /><//>`;
   if (screen === "the-one") return html`<${Box} flexDirection="column" marginTop=${1}><${TheOne} play=${alerts.play} onClose=${nextCeremony} /><//>`;
   if (screen === "stats") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Stats} stats=${stats} getMonth=${session.month} onClose=${() => setScreen("quiz")} /><//>`;
-  if (screen === "companion") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Companion} current=${stats.companion.index} best=${stats.streak.best} element=${stats.companion.element} roll=${stats.companion.roll} onDefaultLook=${library ? () => setScreen("dragon-look") : null} onClose=${() => setScreen("quiz")} /><//>`;
+  if (screen === "companion") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Companion} current=${stats.companion.index} best=${stats.streak.best} element=${stats.companion.element} roll=${stats.companion.roll} look=${settings.look} onLook=${(look) => changeSettings({ look })} onDefaultLook=${library ? () => setScreen("dragon-look") : null} onClose=${() => setScreen("quiz")} /><//>`;
   if (screen === "help") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Help} onClose=${() => setScreen("quiz")} /><//>`;
   if (screen === "missed") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Missed} getMissed=${session.missed} onClose=${() => setScreen("quiz")} /><//>`;
   if (screen === "badges") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Badges} badges=${stats.badges} fresh=${freshBadges} onClose=${() => setScreen("quiz")} /><//>`;

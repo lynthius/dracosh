@@ -31,7 +31,7 @@ It's made for people who live in a terminal or spend most of the day at a comput
 - 8-bit sound effects, generated from code
 - Now and then, a short tip about Dracosh while you wait for the next card
 - Speaks English, Polish, German, French and Ukrainian: the first start asks which one, and `/settings` switches it
-- Reads well on dark and light terminals: it asks the terminal for its background color and picks the matching theme, and `/settings` → Theme sets one yourself; the dragon keeps its colors in both
+- Reads well on dark and light terminals: it asks the terminal for its background color and picks the matching theme, and `/settings` → Theme sets one yourself; the dragon keeps its colors in both. `/settings` → Colors has a colorblind-friendly palette (blue and orange instead of green and red) and a high-contrast one
 
 ## Install
 
@@ -80,10 +80,10 @@ Type the answer and press Enter. Not sure, or the answer is a whole sentence? Pr
 | `/trash` | decks and cards you deleted, kept for 30 days with their progress: Enter brings one back |
 | `/hint` | reveal one more letter |
 | `/correct` | your answer was right after all; after a yes it's accepted from now on |
-| `/settings` | the app's language, the theme (dark, light or matching your terminal), the look (with the dragon, or compact without it; a small window leaves the dragon out on its own), the language you speak, AI help (optional), rhythm (a card every few minutes, or a study session), interval, daily goal, sound, pronunciation and its voice, quiet hours, weekends, tips and a reset |
+| `/settings` | the app's language, the theme (dark, light or matching your terminal), colors (standard, colorblind-friendly or high contrast), the language you speak, AI help (optional), rhythm (a card every few minutes, or a study session), interval, daily goal, sound, pronunciation and its voice, quiet hours, weekends, tips and a reset |
 | `/stats` | streak and a calendar of your month |
 | `/badges` | all badges and how to get them |
-| `/companion` | your dragon, its element and the forms ahead; here you can also drop the element for good and go back to the green dragon |
+| `/companion` | your dragon, its element and the forms ahead; here you also choose whether the quiz shows the dragon or a compact header without it (a small window leaves it out on its own), and can drop the element for good to go back to the green dragon |
 | `/missed` | cards you got wrong today |
 | `/pause 30m` | a break: `30m`, `2h`; or days off that keep your streak: `3d`, `24.12 2.01`; `off` ends it |
 | `/help` | the keys, how cards come back, the streak |
@@ -205,7 +205,7 @@ The other languages live next to it in `locales/`, the tour included. `npm test`
 
 Coming next, roughly in this order:
 
-- 1.0: a stability promise for your data, a colorblind-friendly mode and a quiet notice when a new version is out.
+- 1.0: a stability promise for your data and a quiet notice when a new version is out.
 
 ## License
 

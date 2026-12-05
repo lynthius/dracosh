@@ -21,7 +21,9 @@ const hasLineBreak = (node) =>
 // Ink's Text, minus that space. Only the outermost Text wraps, so only it gets the fix; a Text that
 // truncates instead of wrapping, or has line breaks of its own (indentation may follow them), is
 // left as it is. Every UI file takes Text from here.
-export function Text(props) {
+export function Text(given) {
+  // high contrast has no dim text: a dim word takes the hint color, which still reads at 7:1
+  const props = given.dimColor && highContrast() ? { ...given, dimColor: false, color: given.color ?? theme.hint } : given;
   const nested = useContext(InsideText);
   const text = React.createElement(InkText, props);
   if (nested || (props.wrap && props.wrap !== "wrap") || hasLineBreak(props.children)) return text;
@@ -83,6 +85,20 @@ export const PALETTES = {
 };
 
 // The colors in use. Screens read them while they render, so switching the theme repaints everything.
+// /settings → Colors, laid over the palette. Colorblind-friendly: blue and orange (from the Okabe-Ito
+// palette) instead of green and red, and calendar tiles that differ in lightness, not only in hue.
+// High contrast: words at 7:1 or more (4.5:1 after the step down to 256 colors), and no dim text.
+export const COLOR_MODES = {
+  colorblind: {
+    dark: { good: "#9ad8ff", bad: "#f0883e", dayHalfway: "#3f8fd0", daySome: "#007faf" },
+    light: { good: "#004c7f", bad: "#a84c00", warn: "#4c4c00", dayHalfway: "#4c7fd7", daySome: "#7fafff" }
+  },
+  contrast: {
+    dark: { accent: "#c4a8ff", good: "#7cf0a4", bad: "#ff9b9b", warn: "#ffd266", text: "#ffffff", hint: "#d0d0d0", track: "#808080", separator: "#a8a8a8", countdown: "#a58fe0", locked: "#8a8a8a" },
+    light: { accent: "#5000a0", good: "#004c00", bad: "#870000", warn: "#7f4c00", text: "#000000", hint: "#303030", track: "#8a8a8a", separator: "#4c4c4c", countdown: "#6a4fb5", locked: "#8a8a8a" }
+  }
+};
+
 export const theme = { ...PALETTES.dark };
 
 // what the terminal said its background is ("light" or "dark"), for the auto theme; unknown: dark
@@ -92,28 +108,42 @@ export function setBackground(value) {
 }
 export const themeName = (choice) => (choice === "light" || choice === "dark" ? choice : background ?? "dark");
 let applied = "dark";
-export function applyTheme(choice) {
+let colors = "standard";
+export function applyTheme(choice, colorMode = "standard") {
   applied = themeName(choice);
-  Object.assign(theme, PALETTES[applied]);
+  colors = COLOR_MODES[colorMode] ? colorMode : "standard";
+  Object.assign(theme, PALETTES[applied], COLOR_MODES[colors]?.[applied]);
   return applied;
 }
+export const highContrast = () => colors === "contrast";
 
 // A sprite's own color (a badge's rank, the dragon's element) used for words: as it is on dark; on
 // light, darkened in steps until it reads at 4.5:1 on white, in 24-bit color and in 256 (chalk's pick).
+// High contrast asks 7:1 of it on either background.
 const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const luminance = (rgb) => rgb.map((v) => v / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
 const onWhite = (rgb) => 1.05 / (luminance(rgb) + 0.05);
 const STEPS = [0, 95, 135, 175, 215, 255];
 const in256 = ([r, g, b]) => (r === g && g === b ? [r, g, b].map(() => (r < 8 ? 0 : r > 248 ? 255 : 8 + Math.round(((r - 8) / 247) * 24) * 10)) : [r, g, b].map((v) => STEPS[Math.round((v / 255) * 5)]));
-const darkened = new Map();
+const adjusted = new Map();
+const onBlack = (rgb) => (luminance(rgb) + 0.05) / 0.05;
+const hex = (rgb) => `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 export function readable(color) {
-  if (!color || applied !== "light") return color;
-  if (!darkened.has(color)) {
-    let rgb = channels(color);
-    for (let scale = 1; scale > 0 && (onWhite(rgb) < 4.5 || onWhite(in256(rgb)) < 4.5); scale -= 0.02) rgb = channels(color).map((v) => Math.round(v * scale));
-    darkened.set(color, `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`);
+  if (!color || (applied !== "light" && !highContrast())) return color;
+  const target = highContrast() ? 7 : 4.5; // high contrast: 7:1 in 24-bit color, 4.5:1 after the step down to 256
+  const key = `${applied}:${target}:${color}`;
+  if (!adjusted.has(key)) {
+    const base = channels(color);
+    let rgb = base;
+    if (applied === "light") {
+      for (let scale = 1; scale > 0 && (onWhite(rgb) < target || onWhite(in256(rgb)) < 4.5); scale -= 0.02) rgb = base.map((v) => Math.round(v * scale));
+    } else {
+      // on dark, a color too deep for high contrast is lifted toward white instead
+      for (let lift = 0; lift < 1 && (onBlack(rgb) < target || onBlack(in256(rgb)) < 4.5); lift += 0.02) rgb = base.map((v) => Math.round(v + (255 - v) * lift));
+    }
+    adjusted.set(key, hex(rgb));
   }
-  return darkened.get(color);
+  return adjusted.get(key);
 }
 
 // Text where `backticks` mark something to type: shown in the accent color on a faint violet

@@ -96,3 +96,80 @@ test("a badge's rank and the dragon's element, written as words, read on white t
     applyTheme("dark");
   }
 });
+
+test("colorblind-friendly words read on their background, and good and bad aren't green and red", async () => {
+  const { COLOR_MODES } = await import("../src/ui/kit.js");
+  for (const [name, ground] of [["dark", BLACK], ["light", WHITE]]) {
+    const palette = { ...PALETTES[name], ...COLOR_MODES.colorblind[name] };
+    for (const key of ["accent", "good", "bad", "warn", "text", "hint"]) {
+      const rgb = channels(palette[key]);
+      assert.ok(contrast(rgb, ground) >= 4.5 && contrast(in256(rgb), ground) >= 4.5, `${name} ${key} ${palette[key]}`);
+    }
+    const [gr, gg, gb] = channels(palette.good);
+    const [br, , bb] = channels(palette.bad);
+    assert.ok(gb > gr && gb > gg, `${name} good is blue`);
+    assert.ok(br > bb, `${name} bad is orange`);
+  }
+});
+
+test("colorblind-friendly calendar tiles step in lightness, not only in hue", async () => {
+  const { COLOR_MODES } = await import("../src/ui/kit.js");
+  for (const name of ["dark", "light"]) {
+    const palette = { ...PALETTES[name], ...COLOR_MODES.colorblind[name] };
+    // from a goal day to a day with nothing: brighter to darker on dark, the other way on light
+    for (const [depth, shown] of [["24-bit", (rgb) => rgb], ["256", in256]]) {
+      const steps = ["good", "dayHalfway", "daySome", "dayNone"].map((key) => luminance(shown(channels(palette[key]))));
+      if (name === "light") steps.reverse();
+      for (let i = 1; i < steps.length; i++) assert.ok((steps[i - 1] + 0.05) / (steps[i] + 0.05) >= 1.25, `${name} ${depth} step ${i}: ${steps.map((v) => v.toFixed(3))}`);
+    }
+  }
+});
+
+test("high contrast words read at 7:1, and 4.5:1 after the step down to 256 colors; hints stay quieter than text", async () => {
+  const { COLOR_MODES } = await import("../src/ui/kit.js");
+  for (const [name, ground] of [["dark", BLACK], ["light", WHITE]]) {
+    const palette = { ...PALETTES[name], ...COLOR_MODES.contrast[name] };
+    for (const key of ["accent", "good", "bad", "warn", "text", "hint"]) {
+      const rgb = channels(palette[key]);
+      assert.ok(contrast(rgb, ground) >= 7, `${name} ${key} ${palette[key]}: ${contrast(rgb, ground).toFixed(2)}`);
+      assert.ok(contrast(in256(rgb), ground) >= 4.5, `${name} ${key} in 256 colors`);
+    }
+    assert.ok(contrast(channels(palette.hint), ground) < contrast(channels(palette.text), ground), name);
+  }
+});
+
+test("a color mode is laid over the theme and goes away when it's set back", async () => {
+  const { COLOR_MODES, highContrast } = await import("../src/ui/kit.js");
+  try {
+    applyTheme("light", "colorblind");
+    assert.equal(theme.good, COLOR_MODES.colorblind.light.good);
+    assert.equal(theme.accent, PALETTES.light.accent);
+    applyTheme("dark", "contrast");
+    assert.equal(theme.text, COLOR_MODES.contrast.dark.text);
+    assert.equal(highContrast(), true);
+    applyTheme("dark", "nonsense");
+    assert.deepEqual({ ...theme }, PALETTES.dark);
+    assert.equal(highContrast(), false);
+  } finally {
+    applyTheme("dark");
+  }
+});
+
+test("in high contrast, a badge's rank and the dragon's element read at 7:1 on either background", async () => {
+  const { readable } = await import("../src/ui/kit.js");
+  const { badgeColor } = await import("../src/ui/icons.js");
+  const { ELEMENT_COLOR } = await import("../src/ui/Mascot.js");
+  const { BADGES } = await import("../src/progress.js");
+  const colors = [...new Set([...BADGES.map((badge) => badgeColor(badge.id)), ...Object.values(ELEMENT_COLOR)])];
+  try {
+    for (const [name, ground] of [["light", WHITE], ["dark", BLACK]]) {
+      applyTheme(name, "contrast");
+      for (const color of colors) {
+        const rgb = channels(readable(color));
+        assert.ok(contrast(rgb, ground) >= 7 && contrast(in256(rgb), ground) >= 4.5, `${name}: ${color} → ${readable(color)}`);
+      }
+    }
+  } finally {
+    applyTheme("dark");
+  }
+});

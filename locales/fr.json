@@ -9,7 +9,7 @@
     "settings": "Langue, rythme, intervalle, heures calmes, son, objectif, astuces",
     "stats": "Série, calendrier du mois et résumé des badges",
     "badges": "Tous les badges et comment les débloquer",
-    "companion": "Ton dragon, son élément et les formes à venir",
+    "companion": "Ton dragon, ses formes et s'il s'affiche dans le quiz",
     "missed": "Les cartes ratées aujourd'hui",
     "pause": "Pause (30m, 2h) ou des jours off (3d, 24.12 2.01)",
     "help": "Touches, retour des cartes, la série",
@@ -55,7 +55,8 @@
   },
   "keyHints": {
     "back": "échap retour",
-    "companionLook": "{key} apparence par défaut · échap retour",
+    "companionQuizLook": "{key} affichage du quiz",
+    "companionDefaultLook": "{key} dragon vert",
     "settings": "↑/↓ choisir · ←/→ changer · échap retour",
     "choiceBack": "{choose} · échap retour",
     "choiceCancel": "{choose} · échap annuler",
@@ -109,9 +110,9 @@
         "label": "Thème",
         "hint": "auto suit le fond de ton terminal ; choisis sombre ou clair s'il se trompe"
       },
-      "look": {
-        "label": "Affichage",
-        "hint": "compact masque le dragon du quiz ; il grandit encore dans /companion"
+      "colors": {
+        "label": "Couleurs",
+        "hint": "adapté au daltonisme : bleu et orange au lieu de vert et rouge ; contraste élevé : couleurs et texte plus nets"
       },
       "homeLanguage": {
         "label": "Ta langue",
@@ -179,9 +180,10 @@
       "dark": "sombre",
       "light": "clair"
     },
-    "looks": {
-      "dragon": "avec le dragon",
-      "compact": "compact"
+    "colorModes": {
+      "standard": "standard",
+      "colorblind": "adapté au daltonisme",
+      "contrast": "contraste élevé"
     },
     "weekendsRest": "jours de repos",
     "weekendsCount": "comme les autres jours",
@@ -778,7 +780,13 @@
     },
     "now": "  ← actuel",
     "unknown": "???",
-    "lookKey": "d"
+    "lookKey": "v|d",
+    "compactKey": "c",
+    "quizLook": "Dans le quiz : {look}",
+    "looks": {
+      "dragon": "avec le dragon",
+      "compact": "compact, sans le dragon"
+    }
   },
   "missed": {
     "title": "Ratées",
@@ -1126,7 +1134,7 @@
   "preview": {
     "title": "Aperçu",
     "subtitle": "  données inventées · rien n'est enregistré",
-    "keys": "↑/↓ choisir · entrée lancer · t thème · échap quitter",
+    "keys": "↑/↓ choisir · entrée lancer · t thème · c couleurs · échap quitter",
     "replay": "entrée rejouer · échap retour",
     "evolution": "Évolution → {name}",
     "evolutionHint": {

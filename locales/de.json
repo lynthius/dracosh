@@ -9,7 +9,7 @@
     "settings": "Sprache, Rhythmus, Intervall, Ruhezeiten, Ton, Ziel, Tipps",
     "stats": "Serie, Monatskalender und Abzeichen im Überblick",
     "badges": "Alle Abzeichen und wie man sie freischaltet",
-    "companion": "Dein Drache, sein Element und seine nächsten Formen",
+    "companion": "Dein Drache, seine Formen und ob das Quiz ihn zeigt",
     "missed": "Karten, die du heute falsch hattest",
     "pause": "Pause (30m, 2h) oder freie Tage (3d, 24.12 2.01)",
     "help": "Tasten, wann Karten wiederkommen, die Serie",
@@ -55,7 +55,8 @@
   },
   "keyHints": {
     "back": "esc zurück",
-    "companionLook": "{key} Standardaussehen · esc zurück",
+    "companionQuizLook": "{key} Ansicht im Quiz",
+    "companionDefaultLook": "{key} grüner Drache",
     "settings": "↑/↓ wählen · ←/→ ändern · esc zurück",
     "choiceBack": "{choose} · esc zurück",
     "choiceCancel": "{choose} · esc abbrechen",
@@ -109,9 +110,9 @@
         "label": "Farbschema",
         "hint": "„automatisch“ richtet sich nach dem Hintergrund deines Terminals; wähle dunkel oder hell, wenn es danebenliegt"
       },
-      "look": {
-        "label": "Ansicht",
-        "hint": "„kompakt“ blendet den Drachen im Quiz aus; er wächst in /companion weiter"
+      "colors": {
+        "label": "Farben",
+        "hint": "bei Farbschwäche: Blau und Orange statt Grün und Rot; hoher Kontrast: kräftigere Farben und Schrift"
       },
       "homeLanguage": {
         "label": "Deine Sprache",
@@ -179,9 +180,10 @@
       "dark": "dunkel",
       "light": "hell"
     },
-    "looks": {
-      "dragon": "mit Drachen",
-      "compact": "kompakt"
+    "colorModes": {
+      "standard": "Standard",
+      "colorblind": "bei Farbschwäche",
+      "contrast": "hoher Kontrast"
     },
     "weekendsRest": "Ruhetage",
     "weekendsCount": "wie andere Tage",
@@ -732,7 +734,13 @@
     },
     "now": "  ← jetzt",
     "unknown": "???",
-    "lookKey": "s|d"
+    "lookKey": "g|d",
+    "compactKey": "k|c",
+    "quizLook": "Im Quiz: {look}",
+    "looks": {
+      "dragon": "mit Drachen",
+      "compact": "kompakt, ohne Drachen"
+    }
   },
   "missed": {
     "title": "Fehler",
@@ -1072,7 +1080,7 @@
   "preview": {
     "title": "Vorschau",
     "subtitle": "  erfundene Daten · nichts wird gespeichert",
-    "keys": "↑/↓ wählen · enter abspielen · t Farbschema · esc beenden",
+    "keys": "↑/↓ wählen · enter abspielen · t Farbschema · c Farben · esc beenden",
     "replay": "enter nochmal · esc zurück",
     "evolution": "Entwicklung → {name}",
     "evolutionHint": {

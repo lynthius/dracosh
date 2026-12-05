@@ -9,14 +9,23 @@ const requirement = (stage, locked) => (stage.from === 0 ? t("companion.fromStar
 
 // Every form of the companion. Forms you haven't reached are flat silhouettes named "???".
 // Its moods aren't listed here on purpose: you find them out by playing.
+// `look` and `onLook`: whether the quiz shows the dragon, switched from here
 // `onDefaultLook`: a dragon with an element can go back to the green one from here (it asks first)
-export function Companion({ current, best, element = null, roll = null, onDefaultLook = null, onClose }) {
+export function Companion({ current, best, element = null, roll = null, look = "dragon", onLook = null, onDefaultLook = null, onClose }) {
   const panel = usePanelWidth();
   const canDrop = Boolean(element && onDefaultLook);
+  const pressed = (name, input, key) => !key.ctrl && !key.meta && t(name).split("|").includes(input.toLowerCase());
   useInput((input, key) => {
-    if (canDrop && !key.ctrl && !key.meta && t("companion.lookKey").split("|").includes(input.toLowerCase())) return onDefaultLook();
+    if (onLook && pressed("companion.compactKey", input, key)) return onLook(look === "compact" ? "dragon" : "compact");
+    if (canDrop && pressed("companion.lookKey", input, key)) return onDefaultLook();
     if (key.escape || key.return || input === "q") onClose();
   });
+  const firstKey = (name) => t(name).split("|")[0];
+  const hints = [
+    onLook && t("keyHints.companionQuizLook", { key: firstKey("companion.compactKey") }),
+    canDrop && t("keyHints.companionDefaultLook", { key: firstKey("companion.lookKey") }),
+    t("keyHints.back")
+  ].filter(Boolean);
 
   return html`
     <${Fragment}>
@@ -28,6 +37,7 @@ export function Companion({ current, best, element = null, roll = null, onDefaul
         <//>
         <${Text} dimColor>${element ? `${t("companion.element", { element: elementName(element) })}${roll ? t("companion.rolled", { face: roll.face, day: roll.on }) : ""}` : t("companion.noElement")}<//>
         <${Box} marginTop=${1}><${Text} dimColor>${t("companion.evolves", { count: best })}<//><//>
+        ${onLook && html`<${Box} marginTop=${1}><${Text} dimColor>${t("companion.quizLook", { look: t(`companion.looks.${look}`) })}<//><//>`}
 
         <${Box} marginTop=${1} flexWrap="wrap">
           ${STAGES.map((stage, i) => {
@@ -42,7 +52,7 @@ export function Companion({ current, best, element = null, roll = null, onDefaul
           })}
         <//>
       <//>
-      <${Box} paddingX=${1}><${KeyHints} text=${canDrop ? t("keyHints.companionLook", { key: t("companion.lookKey").split("|")[0] }) : t("keyHints.back")} /><//>
+      <${Box} paddingX=${1}><${KeyHints} text=${hints.join(" · ")} /><//>
     <//>
   `;
 }
