@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } fro
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { applyImport, decodeText, planCounts, planImport } from "../src/importer.js";
 import { toAnki, toCsv, toDracoshText } from "../src/exporter.js";
 import { readCardList } from "../src/cardlist.js";
@@ -121,7 +122,7 @@ test("exports read back as the same cards: .txt exactly, .csv and Anki's .tsv by
   assert.deepEqual(read(toAnki(hintOnly.lib, [hintOnly.deck], { cloze: true })), [["I {{see}} it", [], "verb", true]]);
 });
 
-const CLI = new URL("../src/cli.js", import.meta.url).pathname;
+const CLI = fileURLToPath(new URL("../src/cli.js", import.meta.url));
 const env = (home) => ({ ...process.env, DRACOSH_HOME: home, LC_ALL: "", LC_MESSAGES: "", LANG: "en_US.UTF-8" });
 const run = (home, args, input) => spawnSync(process.execPath, [CLI, ...args], { env: env(home), input, encoding: "utf8" });
 
@@ -262,7 +263,7 @@ test("dracosh export x.apkg writes an Anki package and says how to open it", asy
 
 test("dracosh import x.apkg: Anki's decks with how they ask, a picture card named, pictures and sounds left out", () => {
   const home = mkdtempSync(join(tmpdir(), "dracosh-"));
-  const file = new URL("./fixtures/anki-modern.apkg", import.meta.url).pathname;
+  const file = fileURLToPath(new URL("./fixtures/anki-modern.apkg", import.meta.url));
   const preview = run(home, ["import", file]);
   assert.equal(preview.status, 0, preview.stderr);
   assert.match(preview.stdout, /Reading .*anki-modern\.apkg: an Anki package\n1 note has pictures or sounds; only its text is imported\.\nAnki's subdecks become decks of their own here, like "Spanish::Both ways"\./);
@@ -287,7 +288,7 @@ test("two long Anki deck names that would shorten to the same one stay apart", (
 
 test("a package piped in is said to be no text; --separator and --encoding aren't for packages", () => {
   const home = mkdtempSync(join(tmpdir(), "dracosh-"));
-  const package_ = new URL("./fixtures/anki-modern.apkg", import.meta.url).pathname;
+  const package_ = fileURLToPath(new URL("./fixtures/anki-modern.apkg", import.meta.url));
   const piped = run(home, ["import", "-"], readFileSync(package_));
   assert.match(piped.stderr, /standard input isn't a text file/);
   assert.match(run(home, ["import", package_, "--separator", "tab"]).stderr, /--separator and --encoding are for text files/);

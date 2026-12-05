@@ -4,6 +4,9 @@ import React from "react";
 import { parseArgs } from "node:util";
 import { createInterface } from "node:readline/promises";
 import { createAlerts } from "./alerts.js";
+import { detectBackground } from "./background.js";
+import { issueBody, issueUrl, openInBrowser } from "./bug.js";
+import { checkAll, report } from "./doctor.js";
 import { existsSync } from "node:fs";
 import { language, setLanguage, t } from "./i18n.js";
 import { BACKUP_DIR, dailyBackup, listBackups, restoreBackup, saveUpgraded } from "./backup.js";
@@ -16,6 +19,7 @@ import { seedLibrary } from "./starter.js";
 import { DATA_FILES, HOME, loadLibrary, loadSettingsRaw, loadState, patchSettings, saveLibrary } from "./store.js";
 import { App } from "./ui/App.js";
 import { Preview } from "./ui/Preview.js";
+import { setBackground } from "./ui/kit.js";
 import { ALREADY_RUNNING, acquireLock, runningPid } from "./lock.js";
 import * as manage from "./manage.js";
 import { findDeck } from "./library.js";
@@ -82,6 +86,19 @@ async function printData() {
   console.log(`\n${t("cli.data.footer")}`);
 }
 
+async function doctor(settings) {
+  const checks = await checkAll(settings);
+  console.log(report(checks));
+  if (checks.some((check) => check.status === "fail")) process.exitCode = 1;
+}
+
+async function bug(settings) {
+  console.log(t("cli.bug.checking"));
+  const url = issueUrl(await issueBody(settings));
+  const opened = await openInBrowser(url);
+  console.log(`${t(opened ? "cli.bug.opened" : "cli.bug.notOpened")}\n\n${url}`);
+}
+
 async function restore(choice, { yes }) {
   const backups = await listBackups();
   if (!backups.length) return console.log(t("cli.restore.none", { dir: BACKUP_DIR }));
@@ -138,6 +155,8 @@ async function main() {
   if (values.help) return console.log(help());
   const [command, ...args] = positionals;
   if (command === "restore") return restore(args[0], values);
+  if (command === "doctor") return doctor(early);
+  if (command === "bug") return bug(early);
   if ((command === "import" || command === "export") && args.length > 1) throw new Error(t("cli.oneFile", { command }));
   if (command === "import") return runImport(args[0], values);
   if (command === "export") return runExport(args[0], values);
@@ -155,7 +174,8 @@ async function main() {
   if (values.preview) {
     if (!process.stdin.isTTY) throw new Error(t("cli.needsTerminal"));
     const alerts = createAlerts({ sound: settings.sound, volume: settings.volume, speak: settings.speak, voice: settings.voice });
-    return render(React.createElement(Preview, { alerts })).waitUntilExit();
+    if (settings.theme === "auto") setBackground(await detectBackground());
+    return render(React.createElement(Preview, { alerts, theme: settings.theme })).waitUntilExit();
   }
 
   const state = await loadState();
@@ -184,6 +204,9 @@ async function main() {
     current = { ...current, ...patch };
     await patchSettings(patch);
   };
+
+  // only for the auto theme: a picked one needs no question, and auto picked later in /settings is dark
+  if (settings.theme === "auto") setBackground(await detectBackground());
 
   // the session summary screen stays on screen after exit, so nothing more to print here
   const app = render(React.createElement(App, { session, deck: deck.name, initialSettings: settings, initialMix: mix, alerts, persistSettings, library: manage, onSwitchDeck: (name) => (active = name), onMix: (decks) => (mix = decks) }));

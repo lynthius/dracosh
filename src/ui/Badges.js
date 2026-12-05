@@ -1,7 +1,7 @@
 import { t } from "../i18n.js";
 import { Fragment, useEffect, useState } from "react";
 import { Box, useInput } from "ink";
-import { html, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
+import { html, KeyHints, readable, Text, theme, usePanelWidth } from "./kit.js";
 import { badgeColor, BadgeIcon, ICON_WIDTH } from "./icons.js";
 
 const COLUMNS = 3;
@@ -12,12 +12,10 @@ const FRAME_MS = 90;
 const STAGGER = 7; // frames between two badges
 const FLASH_FRAMES = [2, 4];
 const LIT_FROM = 5;
-const GREY = "#4a5058";
 
 // a hidden badge reveals nothing until it's won
 const secret = () => ({ name: t("badgesScreen.secretName"), desc: t("badgesScreen.secretDesc") });
 const display = (badge) => (badge.hidden && !badge.unlockedOn ? { ...badge, ...secret() } : badge);
-const WHITE = "#ffffff";
 
 // where a fresh badge is in its little animation: "waiting" (still looks locked), "flash", or "lit"
 function phaseOf(freshIndex, frame) {
@@ -85,7 +83,7 @@ export function Badges({ badges, fresh = [], onClose }) {
             <${BadgeIcon} id=${badge.id} locked=${!badge.unlockedOn || phase === "waiting"} flash=${phase === "flash"} secret=${badge.hidden && !badge.unlockedOn} />
           <//>
           <${Box} flexDirection="column" justifyContent="center">
-            <${Box}><${Text} bold color=${shownUnlocked ? badgeColor(badge.id) : undefined} dimColor=${!shownUnlocked}>${badge.name}<//><//>
+            <${Box}><${Text} bold color=${shownUnlocked ? readable(badgeColor(badge.id)) : undefined} dimColor=${!shownUnlocked}>${badge.name}<//><//>
             <${Box}><${Text}>${badge.desc}<//><//>
             <${Box}><${Text} dimColor>${badge.unlockedOn ? t("badgesScreen.unlocked", { day: badge.unlockedOn }) : t("badgesScreen.locked")}<//><//>
           <//>
@@ -100,13 +98,13 @@ export function Badges({ badges, fresh = [], onClose }) {
                   const current = index === selected;
                   const rowPhase = phaseOf(fresh.indexOf(b.id), frame);
                   const shown = b.unlockedOn && rowPhase !== "waiting";
-                  const dotColor = !shown ? undefined : rowPhase === "flash" ? WHITE : badgeColor(b.id);
-                  const nameColor = current ? theme.accent : rowPhase === "flash" ? WHITE : shown ? theme.text : undefined;
+                  const dotColor = !shown ? undefined : rowPhase === "flash" ? theme.flash : readable(badgeColor(b.id));
+                  const nameColor = current ? theme.accent : rowPhase === "flash" ? theme.flash : shown ? theme.text : undefined;
                   return html`
                     <${Box} key=${b.id}>
                       <${Text} bold=${current} dimColor=${!current && !shown} wrap="truncate">
                         <${Text} color=${current ? theme.accent : undefined}>${current ? "❯" : " "} <//>
-                        <${Text} color=${dotColor ?? (b.unlockedOn ? GREY : undefined)}>${shown ? "●" : "○"} <//>
+                        <${Text} color=${dotColor ?? (b.unlockedOn ? theme.locked : undefined)}>${shown ? "●" : "○"} <//>
                         <${Text} color=${nameColor}>${display(b).name}<//>
                       <//>
                     <//>

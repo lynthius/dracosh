@@ -20,7 +20,7 @@ It's made for people who live in a terminal or spend most of the day at a comput
 - Import cards from Anki and Quizlet exports, a spreadsheet's CSV or a plain text list, and export them as an Anki deck package, for a spreadsheet or as a text file you can edit (or have an AI assistant write); you see what changes before anything is saved
 - Optional AI help in `/add`: type `pies = ` and a suggested answer and example appear dimmed, Tab takes them; `?20 words for the kitchen` suggests a whole list to pick from. Cards AI wrote carry a ✦ until you check them. Works with your Anthropic, OpenAI or OpenRouter key, or free with a local model in Ollama or LM Studio
 - Each deck is asked the way you pick after its first card: front → back, back → front, or both ways; change it any time in `/decks`
-- Pronunciation, if you turn it on in `/settings`: once the answer is out, the word in the language you're learning in that deck is read aloud with a macOS voice (other systems later), or with a natural ElevenLabs voice if you set one up; decks in one language, like definitions, stay quiet
+- Pronunciation, if you turn it on in `/settings`: once the answer is out, the word in the language you're learning in that deck is read aloud with a system voice (macOS, or Linux with `espeak-ng`), or with a natural ElevenLabs voice if you set one up; decks in one language, like definitions, stay quiet
 - Dracosh works out which languages a deck is in (Spanish → English, say) and which of the two you're learning, from the cards, the deck's name and your other decks, whatever language you use Dracosh in, and says when it's only a guess; set either in `/decks` when it can't tell or guesses wrong
 - Type the answer, or press Enter with nothing typed to see it and say whether you knew it (`1` or `2`): handy for whole sentences, and it counts just the same
 - Cloze cards for sentences: `I {{look forward}} to it` asks one gap at a time
@@ -31,6 +31,7 @@ It's made for people who live in a terminal or spend most of the day at a comput
 - 8-bit sound effects, generated from code
 - Now and then, a short tip about Dracosh while you wait for the next card
 - Speaks English, Polish, German, French and Ukrainian: the first start asks which one, and `/settings` switches it
+- Reads well on dark and light terminals: it asks the terminal for its background color and picks the matching theme, and `/settings` → Theme sets one yourself; the dragon keeps its colors in both
 
 ## Install
 
@@ -62,6 +63,8 @@ dracosh --stats            # print your progress and exit
 dracosh --data             # show where your cards, progress and backups are kept
 dracosh --preview
 dracosh restore            # list your backups; dracosh restore 2 brings one back
+dracosh doctor             # check sound, voices, notifications, AI help and your data; says what to fix
+dracosh bug                # report a bug: opens a GitHub issue with your system's details filled in
 dracosh import words.csv   # add cards from a file, see Import and export below
 dracosh export spanish.txt --deck "Spanish"
 ```
@@ -77,7 +80,7 @@ Type the answer and press Enter. Not sure, or the answer is a whole sentence? Pr
 | `/trash` | decks and cards you deleted, kept for 30 days with their progress: Enter brings one back |
 | `/hint` | reveal one more letter |
 | `/correct` | your answer was right after all; after a yes it's accepted from now on |
-| `/settings` | the app's language, the language you speak, AI help (optional), rhythm (a card every few minutes, or a study session), interval, daily goal, sound, pronunciation and its voice, quiet hours, weekends, tips, the dragon's look once the die gave it an element, and a reset |
+| `/settings` | the app's language, the theme (dark, light or matching your terminal), the language you speak, AI help (optional), rhythm (a card every few minutes, or a study session), interval, daily goal, sound, pronunciation and its voice, quiet hours, weekends, tips, the dragon's look once the die gave it an element, and a reset |
 | `/stats` | streak and a calendar of your month |
 | `/badges` | all badges and how to get them |
 | `/companion` | your dragon, its element and the forms ahead |
@@ -106,9 +109,9 @@ What it costs stays in sight: `/settings` shows "free" next to a model on your c
 
 ## Natural voices
 
-Optional. Pronunciation uses the macOS voices by default, free and built in. For a more natural voice, pick ElevenLabs in `/settings` → Voice, paste your ElevenLabs API key (or set `ELEVENLABS_API_KEY`), choose a voice, and you'll hear a short sample before anything is saved. Choosing a voice also turns pronunciation on.
+Optional. Pronunciation uses the system voices by default, free and built in on macOS; on Linux install `espeak-ng` (robotic, but it speaks most languages). For a more natural voice, pick ElevenLabs in `/settings` → Voice, paste your ElevenLabs API key (or set `ELEVENLABS_API_KEY`), choose a voice, and you'll hear a short sample before anything is saved. Choosing a voice also turns pronunciation on.
 
-ElevenLabs bills your account per character. Each word is generated once and kept in `~/.dracosh/audio`, so a word costs once per voice, not on every review. Languages the voice doesn't speak, and any word that can't be fetched (offline, say), are read by the macOS voice instead. If the key stops working or the account runs out of credit, Dracosh says so once and carries on with the macOS voice. To go back, pick macOS voices in the same place.
+ElevenLabs bills your account per character. Each word is generated once and kept in `~/.dracosh/audio`, so a word costs once per voice, not on every review. Languages the voice doesn't speak, and any word that can't be fetched (offline, say), are read by a system voice instead. If the key stops working or the account runs out of credit, Dracosh says so once and carries on with the system voices. To go back, pick System voices in the same place. On Linux a natural voice plays through `paplay` or `ffplay`.
 
 ## Import and export
 
@@ -182,7 +185,7 @@ Everything stays on your machine, in `~/.dracosh`; `dracosh --data` shows what's
 
 Uninstalling Dracosh (`npm uninstall -g dracosh`) leaves `~/.dracosh` as it is, so installing it again brings everything back. To remove your data too, delete that folder.
 
-Sounds currently play on macOS only.
+Sounds play on macOS, and on Linux through `paplay`, `aplay` or `ffplay` (whichever is installed); on Windows, or with no player or sound device, the quiz stays silent. When a new card is waiting you get a notification: a banner on macOS, a desktop notification on Linux (through `notify-send`), and the terminal's bell on Windows or where neither works. Pronunciation works on macOS and Linux.
 
 ## Development
 
@@ -202,7 +205,6 @@ The other languages live next to it in `locales/`, the tour included. `npm test`
 
 Coming next, roughly in this order:
 
-- Linux and Windows, pronunciation there included.
 - 1.0: a stability promise for your data, narrow terminals, a colorblind-friendly mode and a quiet notice when a new version is out.
 
 ## License

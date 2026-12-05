@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Box, useInput } from "ink";
 import { homedir } from "node:os";
-import { basename, resolve } from "node:path";
+import { basename, posix, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { t } from "../i18n.js";
 import { plainFront } from "../cardline.js";
@@ -16,20 +16,20 @@ const SHOWN = 3; // cards of each deck, changed cards and lines that can't be ad
 const SETTLE_MS = 400; // a key right after a screen appears is the second half of the Enter before it
 
 // A path as a terminal pastes a file dragged into it: in quotes, with its spaces escaped, or as a
-// file:// address; "~" is your home folder
-export function cleanPath(typed) {
+// file:// address; "~" is your home folder. On Windows a backslash separates folders, never escapes.
+export function cleanPath(typed, { windows = process.platform === "win32" } = {}) {
   let path = typed.trim();
   if (/^(['"]).*\1$/.test(path)) path = path.slice(1, -1);
-  else path = path.replace(/\\(.)/g, "$1");
+  else if (!windows) path = path.replace(/\\(.)/g, "$1");
   if (path.startsWith("file://")) {
     try {
-      path = fileURLToPath(path);
+      path = fileURLToPath(path, { windows });
     } catch {
       // not a file address after all: read as typed
     }
   }
-  if (path === "~" || path.startsWith("~/")) path = homedir() + path.slice(1);
-  return path && resolve(path);
+  if (path === "~" || path.startsWith("~/") || (windows && path.startsWith("~\\"))) path = homedir() + path.slice(1);
+  return path && (windows ? win32 : posix).resolve(path);
 }
 
 const answers = (back) => back.join("; ");

@@ -1,20 +1,30 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
-const CLI = new URL("../src/cli.js", import.meta.url).pathname;
+const CLI = fileURLToPath(new URL("../src/cli.js", import.meta.url));
 const run = (home, ...args) => execFileSync(process.execPath, [CLI, ...args], { env: { ...process.env, DRACOSH_HOME: home, LC_ALL: "", LC_MESSAGES: "", LANG: "en_US.UTF-8" }, encoding: "utf8" });
 
 test("--data shows where everything lives, and creates nothing", () => {
   const home = mkdtempSync(join(tmpdir(), "dracosh-"));
   const out = run(home, "--data");
-  assert.match(out, new RegExp(`keeps everything in ${home}`));
+  assert.ok(out.includes(`keeps everything in ${home}`), out);
   assert.match(out, /library\.json.*not created yet/);
   assert.match(out, /backups\/\s+none yet/);
   assert.equal(existsSync(join(home, "library.json")), false, "just looking never writes");
+});
+
+test("doctor checks this computer, says what to fix, and creates nothing", () => {
+  const home = mkdtempSync(join(tmpdir(), "dracosh-"));
+  const done = spawnSync(process.execPath, [CLI, "doctor"], { env: { ...process.env, DRACOSH_HOME: home, LC_ALL: "", LC_MESSAGES: "", LANG: "en_US.UTF-8" }, encoding: "utf8" });
+  assert.match(done.stdout, /^Dracosh doctor: what works on this computer\n\n  ✓ Node/);
+  assert.match(done.stdout, /(All good|things? to fix)\.\n$/);
+  assert.equal(done.status, /to fix/.test(done.stdout) ? 1 : 0, "a problem shows in the exit code");
+  assert.deepEqual(readdirSync(home), [], "just looking never writes");
 });
 
 test("--stats reads progress from Dracosh 0.5 as FSRS sees it, and leaves the file as it was", () => {

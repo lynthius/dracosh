@@ -38,7 +38,7 @@
   },
   "scripts": {
     "start": "node src/cli.js",
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.js\"",
     "sounds": "node scripts/make-sounds.js"
   },
   "dependencies": {

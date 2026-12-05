@@ -3,13 +3,14 @@ import { spawn } from "node:child_process";
 import { copyFileSync, mkdtempSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { readApkg } from "../src/apkg.js";
 
 // AnkiConnect as Dracosh sees it: JSON over HTTP, { result, error }. Its packages are the test
 // fixtures Anki made (test/fixtures/make-anki-fixtures.py), so what comes back is Anki's own.
-const FIXTURE = new URL("./fixtures/anki-modern.apkg", import.meta.url).pathname;
+const FIXTURE = fileURLToPath(new URL("./fixtures/anki-modern.apkg", import.meta.url));
 const servers = [];
 after(() => servers.forEach((server) => server.close()));
 function fakeAnki({ key = null, version = 6, filtered = false, noteTypes = {} } = {}) {
@@ -54,7 +55,7 @@ function fakeAnki({ key = null, version = 6, filtered = false, noteTypes = {} } 
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, imported, close: () => server.close() })));
 }
 
-const CLI = new URL("../src/cli.js", import.meta.url).pathname;
+const CLI = fileURLToPath(new URL("../src/cli.js", import.meta.url));
 // async, so the fake Anki in this process can answer
 const run = (home, args, env = {}, input = "") =>
   new Promise((resolve) => {
@@ -106,7 +107,7 @@ test("dracosh export --anki: one package into Anki, asked first, never with a fi
   assert.equal(anki.imported.length, 1);
   assert.deepEqual(anki.imported[0].items.map((item) => item.deck), ["Italian", "Italian"]);
   assert.match((await run(dir, ["export", "--anki", "--deck", "Spanish", "--yes"], env)).stderr, /Nothing to send: these cards all came from Anki/);
-  const file = join(dir, "..", `${dir.split("/").pop()}.apkg`);
+  const file = join(dir, "..", `${basename(dir)}.apkg`);
   assert.match((await run(dir, ["export", file])).stdout, /came from Anki: imported into that same Anki, they're a second copy/);
   anki.close();
 });

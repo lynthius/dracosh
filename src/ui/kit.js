@@ -28,16 +28,93 @@ export function Text(props) {
   return React.createElement(InsideText.Provider, { value: true }, React.createElement(Transform, { transform: unspill }, text));
 }
 
-// Dracosh palette: soft violet accents and a green dragon on dark, gold for fire and glory
-export const theme = {
-  accent: "#9d7cd8",
-  good: "#4ade80",
-  bad: "#f87171",
-  warn: "#fbbf24",
-  text: "#c9ccd3",
-  hint: "#8b919c", // the words in key hints: quieter than text, easier to read than dim
-  track: "#3a3f47"
+// Dracosh palettes: soft violet accents and gold for fire and glory. Dark is the original look; light
+// keeps the same hues, darkened until text reads at 4.5:1 or more on white, in 24-bit color and after
+// the step down to 256 colors (Terminal.app). The dragon and the badge art keep their colors in both.
+export const PALETTES = {
+  dark: {
+    accent: "#9d7cd8",
+    good: "#4ade80",
+    bad: "#f87171",
+    warn: "#fbbf24",
+    text: "#c9ccd3",
+    hint: "#8b919c", // the words in key hints: quieter than text, easier to read than dim
+    track: "#3a3f47",
+    separator: "#5a606b", // the dots between key hints
+    mark: "#2a2440", // behind `something to type`
+    countdown: "#6b5e8a", // the bar until the next card
+    locked: "#4a5058", // a badge not won yet
+    flash: "#ffffff", // a badge lighting up
+    sky: "#7dd3fc",
+    pink: "#f0abfc",
+    dayHalfway: "#3f9d5e",
+    daySome: "#2f6b45",
+    dayNone: "#3a3f47",
+    dayRest: "#2a2e35",
+    dayFuture: "#1c1f25",
+    dieFace: "#f4f4f5",
+    dieEdge: "#c7c9d1",
+    diePips: "#2a2440"
+  },
+  light: {
+    accent: "#7b4cca",
+    good: "#117f3a",
+    bad: "#b01212",
+    warn: "#9c4a00",
+    text: "#303030",
+    hint: "#626262",
+    track: "#dadada",
+    separator: "#a8a8a8",
+    mark: "#ece4fa",
+    countdown: "#a08ad6",
+    locked: "#c6c6c6",
+    flash: "#000000",
+    sky: "#027fbf",
+    pink: "#b0179e",
+    dayHalfway: "#5fbf7f",
+    daySome: "#a6dcaa",
+    dayNone: "#dadada",
+    dayRest: "#e8e8e8",
+    dayFuture: "#f4f4f4",
+    dieFace: "#e4e4e4",
+    dieEdge: "#a8a8b0",
+    diePips: "#2a2440"
+  }
 };
+
+// The colors in use. Screens read them while they render, so switching the theme repaints everything.
+export const theme = { ...PALETTES.dark };
+
+// what the terminal said its background is ("light" or "dark"), for the auto theme; unknown: dark
+let background = null;
+export function setBackground(value) {
+  background = value === "light" || value === "dark" ? value : null;
+}
+export const themeName = (choice) => (choice === "light" || choice === "dark" ? choice : background ?? "dark");
+let applied = "dark";
+export function applyTheme(choice) {
+  applied = themeName(choice);
+  Object.assign(theme, PALETTES[applied]);
+  return applied;
+}
+
+// A sprite's own color (a badge's rank, the dragon's element) used for words: as it is on dark; on
+// light, darkened in steps until it reads at 4.5:1 on white, in 24-bit color and in 256 (chalk's pick).
+const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const luminance = (rgb) => rgb.map((v) => v / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+const onWhite = (rgb) => 1.05 / (luminance(rgb) + 0.05);
+const STEPS = [0, 95, 135, 175, 215, 255];
+const in256 = ([r, g, b]) => (r === g && g === b ? [r, g, b].map(() => (r < 8 ? 0 : r > 248 ? 255 : 8 + Math.round(((r - 8) / 247) * 24) * 10)) : [r, g, b].map((v) => STEPS[Math.round((v / 255) * 5)]));
+const darkened = new Map();
+export function readable(color) {
+  if (!color || applied !== "light") return color;
+  if (!darkened.has(color)) {
+    let rgb = channels(color);
+    for (let scale = 1; scale > 0 && (onWhite(rgb) < 4.5 || onWhite(in256(rgb)) < 4.5); scale -= 0.02) rgb = channels(color).map((v) => Math.round(v * scale));
+    darkened.set(color, `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`);
+  }
+  return darkened.get(color);
+}
 
 // Text where `backticks` mark something to type: shown in the accent color on a faint violet
 // background, like code in docs. Used for the tour's cards; `plain` shows the text as it is.
@@ -47,7 +124,7 @@ export function Marked({ text, plain = false, ...props }) {
   return React.createElement(
     Text,
     props,
-    ...parts.map((part, i) => (i % 2 ? React.createElement(Text, { key: i, color: theme.accent, backgroundColor: "#2a2440", bold: true }, part) : part))
+    ...parts.map((part, i) => (i % 2 ? React.createElement(Text, { key: i, color: theme.accent, backgroundColor: theme.mark, bold: true }, part) : part))
   );
 }
 
@@ -69,7 +146,7 @@ export function KeyHints({ text }) {
       const key = KEY.exec(part)?.[0];
       const rest = key ? part.slice(key.length) : part;
       return [
-        i > 0 && React.createElement(Text, { key: `s${i}`, color: "#5a606b" }, " · "),
+        i > 0 && React.createElement(Text, { key: `s${i}`, color: theme.separator }, " · "),
         key && React.createElement(Text, { key: `k${i}`, color: theme.text }, key),
         React.createElement(Text, { key: `r${i}`, color: theme.hint }, rest)
       ].filter(Boolean);

@@ -104,6 +104,10 @@
         "label": "Język aplikacji",
         "hint": "język Dracosha; samouczek też się przełączy"
       },
+      "theme": {
+        "label": "Motyw",
+        "hint": "automatyczny dopasowuje się do tła terminala; wybierz ciemny albo jasny, jeśli się pomyli"
+      },
       "homeLanguage": {
         "label": "Twój język",
         "hint": "język, którym mówisz: po nim widać, która strona karty jest dla ciebie nowa"
@@ -130,7 +134,7 @@
       },
       "voice": {
         "label": "Głos",
-        "hint": "kto czyta słowa: głosy macOS albo naturalny głos ElevenLabs (z twoim kluczem)"
+        "hint": "kto czyta słowa: głosy systemowe albo naturalny głos ElevenLabs (z twoim kluczem)"
       },
       "volume": {
         "label": "Głośność",
@@ -168,6 +172,11 @@
       "always": "zawsze",
       "sometimes": "czasem (co trzecie czekanie)",
       "off": "wył."
+    },
+    "themes": {
+      "auto": "automatyczny",
+      "dark": "ciemny",
+      "light": "jasny"
     },
     "weekendsRest": "dni wolne",
     "weekendsCount": "jak inne dni",
@@ -905,7 +914,7 @@
     "notInTrash": "Tej talii nie ma już w koszu."
   },
   "cli": {
-    "help": "Dracosh: trener słówek i quizów w terminalu\n\nUżycie: dracosh [opcje]\n        dracosh import <plik|->   dodaj karty z pliku (.txt, .csv, .tsv, pakiet Anki .apkg lub .colpkg, eksporty tekstowe z Anki i Quizletu, kopia .json) albo „-” ze standardowego wejścia\n        dracosh export <plik>     zapisz talie do .apkg (Anki), .txt, .tsv, .csv albo .json (wszystko)\n        dracosh restore [numer]   lista kopii zapasowych albo przywrócenie jednej z nich\n\n  --deck <nazwa>   quiz z tej talii, tylko tym razem (inaczej ta wybrana w /decks)\n                   przy import i export: talia do uzupełnienia albo zapisania\n  --every <czas>   odstęp między pytaniami: 30s, 10m, 1h (domyślnie: {interval})\n  --no-sound       wyłącz dźwięki\n  --volume <0-1>   głośność (domyślnie: {volume})\n  --stats          wypisz postępy i zakończ\n  --data           pokaż, gdzie są karty, postępy i kopie zapasowe\n  --preview        obejrzyj wszystkie animacje i ekrany na zmyślonych danych (nic się nie zapisuje)\n  --update         import: karty, które już są, dostają odpowiedzi z pliku (inaczej pytanie)\n  --split          import: odpowiedź z kilkoma wariantami („cat, kitty”) staje się kilkoma odpowiedziami\n  --separator <s>  import: co dzieli kolumny: tab, comma, semicolon, pipe, colon, space albo znak\n  --encoding <e>   import: plik, który nie jest w UTF-8, np. windows-1250\n  --anki           import albo eksport: prosto z działającego Anki albo do niego (dodatek AnkiConnect)\n  -y, --yes        import, eksport albo przywrócenie bez pytania\n  -h, --help       pokaż tę pomoc\n\nOpcje zmieniają zapisane ustawienia tylko na to uruchomienie. Zapisane zmienisz w /settings.\n\nW trakcie: Enter wysyła (pusty pokazuje odpowiedź, potem 1 albo 2), „/” otwiera menu komend (/add, /decks, /settings, /stats, /help…),\nEsc wychodzi (najpierw czyści wpisany tekst). Ctrl+C też działa.\nMiędzy kartami: Enter od razu zadaje następną, q wychodzi. Resztę wyjaśnia /help.",
+    "help": "Dracosh: trener słówek i quizów w terminalu\n\nUżycie: dracosh [opcje]\n        dracosh import <plik|->   dodaj karty z pliku (.txt, .csv, .tsv, pakiet Anki .apkg lub .colpkg, eksporty tekstowe z Anki i Quizletu, kopia .json) albo „-” ze standardowego wejścia\n        dracosh export <plik>     zapisz talie do .apkg (Anki), .txt, .tsv, .csv albo .json (wszystko)\n        dracosh restore [numer]   lista kopii zapasowych albo przywrócenie jednej z nich\n        dracosh doctor            sprawdź dźwięk, głosy, powiadomienia, AI i twoje dane\n        dracosh bug               zgłoś błąd: otwiera zgłoszenie na GitHubie z danymi o twoim systemie\n\n  --deck <nazwa>   quiz z tej talii, tylko tym razem (inaczej ta wybrana w /decks)\n                   przy import i export: talia do uzupełnienia albo zapisania\n  --every <czas>   odstęp między pytaniami: 30s, 10m, 1h (domyślnie: {interval})\n  --no-sound       wyłącz dźwięki\n  --volume <0-1>   głośność (domyślnie: {volume})\n  --stats          wypisz postępy i zakończ\n  --data           pokaż, gdzie są karty, postępy i kopie zapasowe\n  --preview        obejrzyj wszystkie animacje i ekrany na zmyślonych danych (nic się nie zapisuje)\n  --update         import: karty, które już są, dostają odpowiedzi z pliku (inaczej pytanie)\n  --split          import: odpowiedź z kilkoma wariantami („cat, kitty”) staje się kilkoma odpowiedziami\n  --separator <s>  import: co dzieli kolumny: tab, comma, semicolon, pipe, colon, space albo znak\n  --encoding <e>   import: plik, który nie jest w UTF-8, np. windows-1250\n  --anki           import albo eksport: prosto z działającego Anki albo do niego (dodatek AnkiConnect)\n  -y, --yes        import, eksport albo przywrócenie bez pytania\n  -h, --help       pokaż tę pomoc\n\nOpcje zmieniają zapisane ustawienia tylko na to uruchomienie. Zapisane zmienisz w /settings.\n\nW trakcie: Enter wysyła (pusty pokazuje odpowiedź, potem 1 albo 2), „/” otwiera menu komend (/add, /decks, /settings, /stats, /help…),\nEsc wychodzi (najpierw czyści wpisany tekst). Ctrl+C też działa.\nMiędzy kartami: Enter od razu zadaje następną, q wychodzi. Resztę wyjaśnia /help.",
     "badEvery": "Niepoprawne --every „{value}”. Użyj np. 30s, 10m, 1h.",
     "badVolume": "Niepoprawne --volume „{value}”. Podaj liczbę od 0 do 1.",
     "unknownCommand": "Nieznana komenda „{command}”. Zobacz dracosh --help.",
@@ -975,7 +984,38 @@
       "other": "{count} kopii zapasowej"
     },
     "unknownOption": "Nieznana opcja {option}. Zobacz dracosh --help.",
-    "oneFile": "dracosh {command} przyjmuje jeden plik naraz."
+    "oneFile": "dracosh {command} przyjmuje jeden plik naraz.",
+    "doctor": {
+      "title": "Dracosh doctor: co działa na tym komputerze",
+      "data": "Dane",
+      "dataNew": "{home} (jeszcze nie ma: powstanie przy pierwszym uruchomieniu)",
+      "dataReadOnly": "nie da się zapisywać w {home}: sprawdź uprawnienia",
+      "nodeOld": "{version}: Dracosh potrzebuje Node {needed} lub nowszego",
+      "noSoundWindows": "nie na Windowsie",
+      "noPlayer": "brak odtwarzacza: zainstaluj paplay, aplay albo ffplay",
+      "notifications": "Powiadomienia",
+      "notifier": {
+        "osascript": "Centrum powiadomień",
+        "notify-send": "powiadomienia na pulpicie (notify-send)",
+        "bell": "dzwonek terminala",
+        "bellLinux": "dzwonek terminala: zainstaluj notify-send (libnotify), żeby dostawać powiadomienia na pulpicie"
+      },
+      "noSpeech": "brak głosu systemowego: zainstaluj espeak-ng",
+      "noMp3Player": "{voice} potrzebuje odtwarzacza do swoich plików: zainstaluj ffplay (ffmpeg) albo paplay",
+      "aiNoModel": "{label}: serwer nie ma modelu {model}, wybierz inny w /settings → Pomoc AI",
+      "allGood": "Wszystko w porządku.",
+      "problems": {
+        "one": "{count} rzecz do naprawy.",
+        "few": "{count} rzeczy do naprawy.",
+        "many": "{count} rzeczy do naprawy.",
+        "other": "{count} rzeczy do naprawy."
+      }
+    },
+    "bug": {
+      "checking": "Zbieram dane o systemie do zgłoszenia…",
+      "opened": "W przeglądarce otworzyło się nowe zgłoszenie na GitHubie z danymi o twoim systemie: bez kart i kluczy, folder domowy zapisany jako ~. Opisz, co się stało, i wyślij; nic nie zostanie wysłane, dopóki tego nie zrobisz. Adres zgłoszenia:",
+      "notOpened": "Nie udało się otworzyć przeglądarki. Żeby zgłosić problem, otwórz ten adres: zgłoszenie ma już dane o twoim systemie (bez kart i kluczy, folder domowy zapisany jako ~), a na GitHub trafi dopiero wtedy, gdy je wyślesz."
+    }
   },
   "tips": {
     "keys-enter": {
@@ -1114,7 +1154,7 @@
   "preview": {
     "title": "Podgląd",
     "subtitle": "  zmyślone dane · nic się nie zapisuje",
-    "keys": "↑/↓ wybierz · enter odtwórz · esc wyjdź",
+    "keys": "↑/↓ wybierz · enter odtwórz · t motyw · esc wyjdź",
     "replay": "enter jeszcze raz · esc wstecz",
     "evolution": "Ewolucja → {name}",
     "evolutionHint": {
@@ -1793,10 +1833,10 @@
     "title": "Głos",
     "note": "Głos, który czyta słowa, gdy wymowa jest włączona. ElevenLabs jest opcjonalny: każde słowo powstaje raz i zostaje na tym komputerze, więc płacisz raz za nową kartę, a nie za każdą powtórkę.",
     "now": "Teraz: {label}",
-    "system": "Głosy macOS",
-    "systemNote": "za darmo, wbudowane",
+    "system": "Głosy systemowe",
+    "systemNote": "za darmo, bez internetu",
     "elevenNote": "naturalne głosy, twój klucz, płatne od znaku",
-    "systemSet": "Słowa znów czytają głosy macOS.",
+    "systemSet": "Słowa znów czytają głosy systemowe.",
     "keyTitle": "Klucz ElevenLabs",
     "keyNote": "Klucz utworzysz na {site}; ElevenLabs rozlicza cię za użycie. Wklej go tutaj: zostaje w folderze Dracosha, dostępny tylko dla ciebie, i nigdy nie trafia do kopii zapasowych ani eksportu. Możesz też zamiast tego ustawić {env} w powłoce.",
     "pickTitle": "Wybierz głos",
@@ -1805,8 +1845,8 @@
     "noVoices": "Na twoim koncie ElevenLabs nie ma głosów do wyboru. Dodaj jakiś na elevenlabs.io i wróć tutaj.",
     "current": "obecny",
     "checking": "Czytanie próbki głosem {label}…",
-    "ready": "Słowa czyta {label}. Języki, których ten głos nie zna, zostają przy głosach macOS.",
-    "readyOn": "Wymowa włączona: słowa czyta {label}. Języki, których ten głos nie zna, zostają przy głosach macOS.",
+    "ready": "Słowa czyta {label}. Języki, których ten głos nie zna, zostają przy głosach systemowych.",
+    "readyOn": "Wymowa włączona: słowa czyta {label}. Języki, których ten głos nie zna, zostają przy głosach systemowych.",
     "failedTitle": "{label} nie działa",
     "otherVoice": "Wybierz inny głos",
     "sample": "Cześć! Będę czytać twoje słowa na głos.",
@@ -1817,10 +1857,10 @@
       "noVoice": "ElevenLabs nie ma już tego głosu: wybierz inny."
     },
     "errors": {
-      "noKey": "Brak klucza ElevenLabs: dodaj go w /settings → Głos albo ustaw {env}. Na razie słowa czytają głosy macOS.",
-      "badKey": "ElevenLabs nie przyjął klucza. Wklej nowy w /settings → Głos. Na razie słowa czytają głosy macOS.",
-      "noCredit": "ElevenLabs: na koncie skończyły się środki. Doładuj konto na stronie ElevenLabs. Na razie słowa czytają głosy macOS.",
-      "noVoice": "ElevenLabs nie ma już tego głosu: wybierz inny w /settings → Głos. Na razie słowa czytają głosy macOS.",
+      "noKey": "Brak klucza ElevenLabs: dodaj go w /settings → Głos albo ustaw {env}. Na razie słowa czytają głosy systemowe.",
+      "badKey": "ElevenLabs nie przyjął klucza. Wklej nowy w /settings → Głos. Na razie słowa czytają głosy systemowe.",
+      "noCredit": "ElevenLabs: na koncie skończyły się środki. Doładuj konto na stronie ElevenLabs. Na razie słowa czytają głosy systemowe.",
+      "noVoice": "ElevenLabs nie ma już tego głosu: wybierz inny w /settings → Głos. Na razie słowa czytają głosy systemowe.",
       "rateLimit": "ElevenLabs: za dużo zapytań. Odczekaj chwilę i spróbuj ponownie.",
       "offline": "Brak połączenia z ElevenLabs. Czy jest internet?",
       "timeout": "ElevenLabs zbyt długo nie odpowiada.",

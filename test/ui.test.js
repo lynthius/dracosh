@@ -58,11 +58,18 @@ test("the session summary renders, its today row whole", async () => {
 test("a dragged-in file's path is read as the terminal pasted it", async () => {
   const { cleanPath } = await import("../src/ui/Import.js");
   const { homedir } = await import("node:os");
-  assert.equal(cleanPath("/tmp/My\\ Spanish.csv "), "/tmp/My Spanish.csv", "spaces escaped");
-  assert.equal(cleanPath("'/tmp/My Spanish.csv'"), "/tmp/My Spanish.csv", "in quotes");
-  assert.equal(cleanPath("file:///tmp/My%20Spanish.csv"), "/tmp/My Spanish.csv");
-  assert.equal(cleanPath("~/decks/a.apkg"), `${homedir()}/decks/a.apkg`);
+  const { join } = await import("node:path");
+  const unix = { windows: false };
+  assert.equal(cleanPath("/tmp/My\\ Spanish.csv ", unix), "/tmp/My Spanish.csv", "spaces escaped");
+  assert.equal(cleanPath("'/tmp/My Spanish.csv'", unix), "/tmp/My Spanish.csv", "in quotes");
+  assert.equal(cleanPath("file:///tmp/My%20Spanish.csv", unix), "/tmp/My Spanish.csv");
+  assert.equal(cleanPath("~/decks/a.apkg"), join(homedir(), "decks", "a.apkg"));
   assert.equal(cleanPath("   "), "");
+
+  const windows = { windows: true };
+  assert.equal(cleanPath("C:\\Users\\me\\deck.csv", windows), "C:\\Users\\me\\deck.csv", "a backslash separates folders");
+  assert.equal(cleanPath('"C:\\My Files\\deck.csv"', windows), "C:\\My Files\\deck.csv", "in quotes");
+  assert.equal(cleanPath("file:///C:/My%20Files/deck.csv", windows), "C:\\My Files\\deck.csv");
 });
 
 test("Tab in a card line goes to its next part, starting the part that isn't there yet", async () => {
@@ -82,4 +89,17 @@ test("/add opens on the deck list, or straight in a deck when one is given", asy
   assert.ok(list.some((line) => line.includes("+ New deck")), list.join("\n"));
   const into = await frame(React.createElement(AddCard, { current: "Spanish", actions, onDone: () => {}, into: "Spanish" }), { stdin: stdin() });
   assert.ok(into.some((line) => line.includes("Add a card · Spanish")), into.join("\n"));
+});
+
+test("where no sound plays (Windows), Settings leaves Sound, Read aloud, Voice and Volume out", async () => {
+  const { Settings } = await import("../src/ui/Settings.js");
+  const { DEFAULTS } = await import("../src/settings.js");
+  const stdin = () => Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
+  const shown = async (sounds) => (await frame(React.createElement(Settings, { settings: DEFAULTS, sounds, onChange: () => {}, onClose: () => {} }), { stdin: stdin() })).join("\n");
+  const withSounds = await shown(true);
+  assert.match(withSounds, /Sound/);
+  assert.match(withSounds, /Volume/);
+  const without = await shown(false);
+  assert.doesNotMatch(without, /Sound\b|Volume|Read aloud|Voice/);
+  assert.match(without, /Daily goal|Rhythm/i, "the other rows stay");
 });

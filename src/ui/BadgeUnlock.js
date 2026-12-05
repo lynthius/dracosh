@@ -2,22 +2,20 @@ import { t } from "../i18n.js";
 import { useEffect, useState } from "react";
 import { Box } from "ink";
 import { badgeColor } from "./icons.js";
-import { html, Text, theme } from "./kit.js";
+import { html, readable, Text, theme } from "./kit.js";
 
 const FRAME_MS = 90;
-const FLASH_FRAMES = [5, 7]; // white-out frames before the name lights up in its rank color
+const FLASH_FRAMES = [5, 7]; // flash frames before the name lights up in its rank color
 const COLOR_FROM = 8;
 const SPARKS_UNTIL = 22;
 const SPARKS = ["✦", "·", "✧", "·"];
-const GREY = "#4a5058";
-const WHITE = "#ffffff";
 const STEPS = 4; // badge-1 … badge-4 (scripts/make-sounds.js)
 
 // Badges won with the same answer ring one after another, each a step higher. The climb starts
 // over with every answer: a badge won later, on its own, plays the first step again.
 export const badgeSound = (i) => `badge-${Math.min(i + 1, STEPS)}`;
 
-// A badge just won, as one line under the card: the name comes out of grey, flashes white and
+// A badge just won, as one line under the card: the name comes out of grey, flashes and
 // lights up in its rank color while a few sparks fly. The badge art lives in /badges.
 // `delay` staggers several badges won at once; `sound` rings as the line appears.
 export function BadgeUnlock({ id, name, desc, delay = 0, sound = badgeSound(0), play }) {
@@ -36,7 +34,7 @@ export function BadgeUnlock({ id, name, desc, delay = 0, sound = badgeSound(0), 
   }, []);
 
   if (frame < 0) return null;
-  const color = FLASH_FRAMES.includes(frame) ? WHITE : frame >= COLOR_FROM ? badgeColor(id) : GREY;
+  const color = FLASH_FRAMES.includes(frame) ? theme.flash : frame >= COLOR_FROM ? readable(badgeColor(id)) : theme.locked;
   const sparks = frame < SPARKS_UNTIL ? `  ${Array.from({ length: 3 }, (_, i) => SPARKS[(frame + i) % SPARKS.length]).join(" ")}` : "";
 
   return html`
