@@ -41,6 +41,8 @@ You need Node 22.15 or newer.
 npm install -g dracosh
 ```
 
+Or try it without installing: `npx dracosh`.
+
 On the first start the dragon hatches, and Dracosh asks three things: the language it should speak, the language you speak and the one you're learning. Then you pick how to begin:
 
 - a short tour, where every card tells you what to type and shows you one more thing Dracosh can do
