@@ -106,11 +106,11 @@ export function suggestionPrompt({ front, languages = {}, cards = [] }) {
 }
 
 // → { back, example } or null when the answer had nothing usable
-export async function suggestCard(ai, { front, languages, cards, signal }) {
+export async function suggestCard(ai, { front, languages, cards, signal, timeoutMs }) {
   const { system, prompt } = suggestionPrompt({ front, languages, cards });
   // room for a reasoning model's thinking (paid only as used); a model on this computer may be slow to load
   const local = PROVIDERS[ai.provider].local;
-  return readSuggestion(await ask(ai, { system, prompt, maxTokens: local ? 2000 : 800, signal, timeoutMs: local ? 60_000 : 20_000 }));
+  return readSuggestion(await ask(ai, { system, prompt, maxTokens: local ? 2000 : 800, signal, timeoutMs: timeoutMs ?? (local ? 60_000 : 20_000) }));
 }
 
 // How the deck is written, for the model: its languages and a few of its cards as JSON
@@ -229,4 +229,43 @@ export async function checkCard(ai, { card, languages, cards, language, signal }
   const verdict = readCheck(await ask(ai, { system, prompt, maxTokens: local ? 3000 : 1000, signal, timeoutMs: local ? 90_000 : 30_000 }), card);
   if (!verdict) throw Object.assign(new Error("unreadable"), { code: "unreadable" });
   return verdict;
+}
+
+// Quick add (`dracosh add perro`): a card from a word or short phrase picked up anywhere, in any form.
+// `text` is in `from` (the language you're learning, or yours when flipped); the card is the term in
+// `learning` as a dictionary gives it, with its translations into `home`. → { system, prompt }
+export function quickCardPrompt({ text, from, learning, home, languages, cards = [] }) {
+  const { examples } = deckContext({ languages, cards });
+  const target = english(learning);
+  const own = english(home);
+  const flipped = from !== learning;
+  const system = [
+    `You write one flashcard for someone learning ${target}, from a word or short phrase they picked up.`,
+    `It is in ${english(from)}.`,
+    flipped ? `"word": its usual ${target} translation,` : `"word": the ${target} term itself,`,
+    "in its dictionary form (a verb's infinitive, a noun in the singular, an adjective's base form), with",
+    `the article when ${target} nouns have one, written the way the deck's own cards write it. A phrase or`,
+    "idiom stays a phrase, in its base form.",
+    flipped ? `"translations": the words picked up, in their dictionary form, first, then up to two other accepted ${own} ones; short.` : `"translations": the usual ${own} translation first, then up to two other accepted ones; short, no explanations.`,
+    `"example": one short, natural ${target} sentence that uses the term` + (flipped ? "." : ", in the form picked up when that form isn't the dictionary one."),
+    'Reply with JSON only: {"word": "...", "translations": ["..."], "example": "..."}'
+  ].join(" ");
+  const prompt = [examples.length ? `Cards already in the deck:\n${examples.join("\n")}` : "", `Picked up: ${text}`].filter(Boolean).join("\n\n");
+  return { system, prompt };
+}
+
+// the model's answer → { word, translations, example }, or null when it had nothing usable
+export function readQuickCard(text) {
+  const data = jsonIn(answerPart(String(text ?? "")));
+  if (!data) return null;
+  const word = answer(data.word);
+  const translations = [data.translations ?? data.translation].flat().filter((value) => typeof value === "string").map(answer).filter(Boolean).slice(0, 3);
+  return word && translations.length ? { word, translations, example: clean(data.example) } : null;
+}
+
+// → { word, translations, example } or null; throws AiError. `timeoutMs`: shorter where nobody watches
+export async function quickCard(ai, { text, from, learning, home, languages, cards, signal, timeoutMs }) {
+  const { system, prompt } = quickCardPrompt({ text, from, learning, home, languages, cards });
+  const local = PROVIDERS[ai.provider].local;
+  return readQuickCard(await ask(ai, { system, prompt, maxTokens: local ? 2000 : 800, signal, timeoutMs: timeoutMs ?? (local ? 60_000 : 20_000) }));
 }
