@@ -34,7 +34,7 @@ export const STAGES = [
   stage("legend", 365)
 ];
 
-// /settings → the default look: the element goes for good, and the die never rolls again
+// /companion → the default look: the element goes for good, and the die never rolls again
 export function dropElement(state, now = Date.now()) {
   const progress = ensureProgress(state, now);
   delete progress.element;

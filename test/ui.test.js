@@ -103,3 +103,95 @@ test("where no sound plays (Windows), Settings leaves Sound, Read aloud, Voice a
   assert.doesNotMatch(without, /Sound\b|Volume|Read aloud|Voice/);
   assert.match(without, /Daily goal|Rhythm/i, "the other rows stay");
 });
+
+// In a window no taller than what's drawn, Ink redraws by clearing the terminal: in Terminal.app that
+// flickers and wipes the scrollback. These screens stay within 23 rows of a 24-row window (one taller
+// than the last counts as leaving full screen, which clears too), the app's blank line above included.
+const ROWS_LEFT = 23 - 1;
+test("settings fit a 24-row window in every language, whichever row's hint shows", async () => {
+  const { Settings } = await import("../src/ui/Settings.js");
+  const { DEFAULTS } = await import("../src/settings.js");
+  const { LANGUAGES, setLanguage } = await import("../src/i18n.js");
+  const stdin = () => Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
+  try {
+    for (const lang of Object.keys(LANGUAGES)) {
+      setLanguage(lang);
+      for (let row = 0; row < 16; row++) { // every row
+        const lines = await frame(React.createElement(Settings, { settings: DEFAULTS, sounds: true, startRow: row, onAction: () => {}, onChange: () => {}, onClose: () => {} }), { stdin: stdin() });
+        const height = lines.join("\n").trimEnd().split("\n").length;
+        assert.ok(height <= ROWS_LEFT, `${lang}, row ${row}: ${height} lines`);
+      }
+    }
+  } finally {
+    setLanguage("en");
+  }
+});
+
+test("the ring's ceremony fits a 24-row window while it moves", async () => {
+  const { TheOne } = await import("../src/ui/TheOne.js");
+  const stdin = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
+  setTimeout(() => stdin.write("x"), 10); // straight to the end, where the title and its line show
+  const lines = await frame(React.createElement(TheOne, { play: () => {}, onClose: () => {} }), { stdin });
+  assert.match(lines.join("\n"), /The One/);
+  assert.ok(lines.join("\n").trimEnd().split("\n").length <= ROWS_LEFT);
+});
+
+test("/companion takes a dragon back to its green look, and says how only when it has an element", async () => {
+  const { Companion } = await import("../src/ui/Companion.js");
+  const stdin = () => Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
+  let asked = 0;
+  const withElement = stdin();
+  setTimeout(() => withElement.write("g"), 10);
+  const shown = (await frame(React.createElement(Companion, { current: 2, best: 40, element: "fire", onDefaultLook: () => asked++, onClose: () => {} }), { stdin: withElement })).join("\n");
+  assert.equal(asked, 1);
+  assert.match(shown, /g[ \u00a0]green[ \u00a0]dragon/);
+  const plain = stdin();
+  setTimeout(() => plain.write("d"), 10);
+  const without = (await frame(React.createElement(Companion, { current: 2, best: 40, element: null, onDefaultLook: () => asked++, onClose: () => {} }), { stdin: plain })).join("\n");
+  assert.equal(asked, 1, "nothing to go back from");
+  assert.doesNotMatch(without, /green[ \u00a0]dragon/);
+});
+
+test("/companion switches the quiz between the dragon and the compact look, and says which it is", async () => {
+  const { Companion } = await import("../src/ui/Companion.js");
+  const input = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
+  const picked = [];
+  setTimeout(() => input.write("c"), 10);
+  const shown = (await frame(React.createElement(Companion, { current: 0, best: 0, look: "dragon", onLook: (look) => picked.push(look), onClose: () => {} }), { stdin: input })).join("\n");
+  assert.deepEqual(picked, ["compact"]);
+  assert.match(shown, /In the quiz: with the dragon/);
+  assert.match(shown, /c[ \u00a0]quiz[ \u00a0]look/);
+
+  const back = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
+  setTimeout(() => back.write("c"), 10);
+  const both = (await frame(React.createElement(Companion, { current: 2, best: 40, element: "fire", look: "compact", onLook: (look) => picked.push(look), onDefaultLook: () => {}, onClose: () => {} }), { stdin: back })).join("\n");
+  assert.deepEqual(picked, ["compact", "dragon"]);
+  assert.match(both, /In the quiz: compact, without the dragon/);
+  assert.match(both, /c[ \u00a0]quiz[ \u00a0]look .*g[ \u00a0]green[ \u00a0]dragon/s);
+
+  const none = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
+  setTimeout(() => none.write("c"), 10);
+  const plain = (await frame(React.createElement(Companion, { current: 0, best: 0, onClose: () => {} }), { stdin: none })).join("\n");
+  assert.equal(picked.length, 2, "no switch without onLook");
+  assert.doesNotMatch(plain, /In the quiz|quiz[ \u00a0]look/);
+});
+
+test("high contrast draws dim text in the hint color instead, at full strength", async () => {
+  const { applyTheme } = await import("../src/ui/kit.js");
+  const raw = async () => {
+    const stdout = Object.assign(new PassThrough(), { columns: 80, rows: 20, isTTY: true });
+    let output = "";
+    stdout.on("data", (chunk) => String(chunk).includes("quiet") && (output = String(chunk)));
+    const app = render(React.createElement(Text, { dimColor: true }, "quiet"), { stdout, debug: true, patchConsole: false });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    app.unmount();
+    return output;
+  };
+  try {
+    assert.match(await raw(), /\x1b\[2m/, "dim as usual");
+    applyTheme("dark", "contrast");
+    assert.doesNotMatch(await raw(), /\x1b\[2m/, "no dim in high contrast");
+  } finally {
+    applyTheme("dark");
+  }
+});

@@ -23,7 +23,7 @@ test("the menu only offers commands that make sense right now", () => {
 
 test("normalizeSettings falls back to defaults for invalid values", () => {
   const settings = normalizeSettings({ everyMs: "soon", sound: "yes", volume: 7, dailyGoal: 0 });
-  assert.deepEqual(settings, { everyMs: 600_000, rhythm: "minutes", sound: true, speak: false, volume: 0.5, dailyGoal: 20, tips: "sometimes", quiet: null, skipWeekends: true, deck: null, mix: null, homeLanguage: null, learningLanguage: null, ai: null, voice: null, theme: "auto", language: systemLanguage() });
+  assert.deepEqual(settings, { everyMs: 600_000, rhythm: "minutes", sound: true, speak: false, volume: 0.5, dailyGoal: 20, tips: "sometimes", quiet: null, skipWeekends: true, deck: null, mix: null, homeLanguage: null, learningLanguage: null, ai: null, voice: null, theme: "auto", colors: "standard", look: "dragon", updateCheck: true, language: systemLanguage() });
   assert.equal(normalizeSettings({ everyMs: 300_000, sound: false, volume: 0.2, dailyGoal: 20 }).dailyGoal, 20);
   assert.equal(normalizeSettings({ rhythm: "session-10" }).rhythm, "session-10");
   assert.equal(normalizeSettings({ rhythm: "marathon" }).rhythm, "minutes");
@@ -40,6 +40,19 @@ test("the theme is auto, dark or light; anything else is auto", () => {
   assert.equal(normalizeSettings({ theme: "dark" }).theme, "dark");
   assert.equal(normalizeSettings({ theme: "solarized" }).theme, "auto");
   assert.equal(normalizeSettings({}).theme, "auto");
+});
+
+test("colors are standard, colorblind-friendly or high contrast; anything else is standard", () => {
+  assert.equal(normalizeSettings({ colors: "contrast" }).colors, "contrast");
+  assert.equal(normalizeSettings({ colors: "colorblind" }).colors, "colorblind");
+  assert.equal(normalizeSettings({ colors: "neon" }).colors, "standard");
+  assert.equal(normalizeSettings({}).colors, "standard");
+});
+
+test("the look is the dragon's or compact; anything else is the dragon's", () => {
+  assert.equal(normalizeSettings({ look: "compact" }).look, "compact");
+  assert.equal(normalizeSettings({ look: "tiny" }).look, "dragon");
+  assert.equal(normalizeSettings({}).look, "dragon");
 });
 
 test("tips setting: old booleans are migrated, unknown values fall back", () => {

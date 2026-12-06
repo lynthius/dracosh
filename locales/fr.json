@@ -9,7 +9,7 @@
     "settings": "Langue, rythme, intervalle, heures calmes, son, objectif, astuces",
     "stats": "Série, calendrier du mois et résumé des badges",
     "badges": "Tous les badges et comment les débloquer",
-    "companion": "Ton dragon, son élément et les formes à venir",
+    "companion": "Ton dragon, ses formes et s'il s'affiche dans le quiz",
     "missed": "Les cartes ratées aujourd'hui",
     "pause": "Pause (30m, 2h) ou des jours off (3d, 24.12 2.01)",
     "help": "Touches, retour des cartes, la série",
@@ -55,6 +55,8 @@
   },
   "keyHints": {
     "back": "échap retour",
+    "companionQuizLook": "{key} affichage du quiz",
+    "companionDefaultLook": "{key} dragon vert",
     "settings": "↑/↓ choisir · ←/→ changer · échap retour",
     "choiceBack": "{choose} · échap retour",
     "choiceCancel": "{choose} · échap annuler",
@@ -108,6 +110,10 @@
         "label": "Thème",
         "hint": "auto suit le fond de ton terminal ; choisis sombre ou clair s'il se trompe"
       },
+      "colors": {
+        "label": "Couleurs",
+        "hint": "adapté au daltonisme : bleu et orange au lieu de vert et rouge ; contraste élevé : couleurs et texte plus nets"
+      },
       "homeLanguage": {
         "label": "Ta langue",
         "hint": "la langue que tu parles : elle indique quel côté d'une carte est nouveau pour toi"
@@ -156,10 +162,6 @@
         "label": "Heures calmes",
         "hint": "ni questions, ni sons, ni notifications pendant ces heures"
       },
-      "dragonLook": {
-        "label": "Apparence du dragon",
-        "hint": "son élément, tiré au dé ; Entrée revient au dragon vert par défaut"
-      },
       "reset": {
         "label": "Réinitialiser",
         "hint": "repartir de zéro : ta progression seulement, ou tout (une sauvegarde est faite avant)"
@@ -178,6 +180,11 @@
       "dark": "sombre",
       "light": "clair"
     },
+    "colorModes": {
+      "standard": "standard",
+      "colorblind": "adapté au daltonisme",
+      "contrast": "contraste élevé"
+    },
     "weekendsRest": "jours de repos",
     "weekendsCount": "comme les autres jours",
     "pressEnter": "appuie sur entrée",
@@ -192,8 +199,7 @@
     "lookQuestion": "Revenir au dragon vert par défaut ?",
     "lookNote": "Son élément ({element}) disparaît pour de bon : le dé ne roulera plus jamais.",
     "lookYes": "Apparence par défaut",
-    "lookNo": "Garder l'élément",
-    "lookDropped": "Ton dragon a retrouvé son apparence par défaut."
+    "lookNo": "Garder l'élément"
   },
   "count": {
     "cards": {
@@ -773,7 +779,14 @@
       "other": "{count} jours"
     },
     "now": "  ← actuel",
-    "unknown": "???"
+    "unknown": "???",
+    "lookKey": "v|d",
+    "compactKey": "c",
+    "quizLook": "Dans le quiz : {look}",
+    "looks": {
+      "dragon": "avec le dragon",
+      "compact": "compact, sans le dragon"
+    }
   },
   "missed": {
     "title": "Ratées",
@@ -971,6 +984,7 @@
       "noSpeech": "aucune voix du système trouvée : installe espeak-ng",
       "noMp3Player": "{voice} a besoin d'un lecteur pour ses fichiers : installe ffplay (ffmpeg) ou paplay",
       "aiNoModel": "{label} : le serveur ne propose pas {model}, choisis-en un autre dans /settings → Aide IA",
+      "update": "la {latest} est sortie, tu as {current} : {how}",
       "allGood": "Tout va bien.",
       "problems": {
         "one": "{count} chose à corriger.",
@@ -1121,7 +1135,7 @@
   "preview": {
     "title": "Aperçu",
     "subtitle": "  données inventées · rien n'est enregistré",
-    "keys": "↑/↓ choisir · entrée lancer · t thème · échap quitter",
+    "keys": "↑/↓ choisir · entrée lancer · t thème · c couleurs · échap quitter",
     "replay": "entrée rejouer · échap retour",
     "evolution": "Évolution → {name}",
     "evolutionHint": {
@@ -1196,7 +1210,7 @@
     "noElement": "pas d'élément",
     "glow": " · lueur du combo",
     "mascotKeys": "←/→ forme · ↑/↓ visage · e élément · j saut · s secoue · h lueur · échap retour",
-    "lookKeys": "{stage} · {element} · ←/→ forme · e élément · c combo · échap retour",
+    "lookKeys": "{stage} · {element} · ←/→ forme · e élément · c combo · k compact · échap retour",
     "faces": {
       "idle": "calme",
       "smile": "sourire",
@@ -1803,5 +1817,8 @@
       "failed": "ElevenLabs a refusé la requête ({status}) : {detail}",
       "empty": "l'audio est revenu vide"
     }
+  },
+  "update": {
+    "available": "Dracosh {latest} est sorti (tu as {current}) : {how}"
   }
 }

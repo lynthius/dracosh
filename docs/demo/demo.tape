@@ -13,7 +13,7 @@ Set TypingSpeed 90ms
 Set CursorBlink false
 
 Hide
-Type "export DRACOSH_HOME=/tmp/dracosh-demo && node docs/demo/seed.mjs && alias dracosh='node --import ./docs/demo/steady.mjs src/cli.js' && clear"
+Type "export DRACOSH_HOME=/tmp/dracosh-demo NO_UPDATE_NOTIFIER=1 && node docs/demo/seed.mjs && alias dracosh='node --import ./docs/demo/steady.mjs src/cli.js' && clear"
 Enter
 Sleep 1s
 Show

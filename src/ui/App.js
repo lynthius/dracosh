@@ -7,7 +7,7 @@ import { toSpeak } from "../session.js";
 import { AnswerInput } from "./AnswerInput.js";
 import { Header } from "./Header.js";
 import { setLanguage, t } from "../i18n.js";
-import { applyTheme, Bar, cellWidth, cutToWidth, html, KeyHints, Marked, Text, theme, Typewriter, usePanelWidth } from "./kit.js";
+import { applyTheme, Bar, CardTop, cellWidth, cutToWidth, html, KeyHints, Marked, Text, theme, Typewriter, usePanelWidth, useRoomForDragon } from "./kit.js";
 import { hintTarget, makeHint } from "../hint.js";
 import { formatClock, inQuietHours, quietEnd } from "../quiet.js";
 import { NEW_PER_DAY, startOfTomorrow } from "../scheduler.js";
@@ -54,6 +54,18 @@ const CHEER_STYLE = {
   badge: { icon: "✦", color: "warn" },
   combo: { icon: "»", color: "warn" }
 }; // colors are theme keys, read when drawn
+
+// /settings and the screens it opens leave the dragon out: the panel is tall, and the dragon moving
+// above it would make the terminal redraw the whole screen on every frame in an 80×24 window. The
+// quiz keeps to that window too: no blank line under it, the confetti falls before the cheers come,
+// and a tip waits for a wait with nothing to cheer.
+const SETTINGS_SCREENS = ["settings", "ai", "voice", "reset", "home-language", "dragon-look"];
+
+// Screens that show no clock (no dragon, no countdown) aren't redrawn by it: a screen taller than the
+// window is redrawn by clearing the terminal, scrollback included, and four times a second that makes
+// the window flicker and jump back down when you scroll (Terminal.app at its default 80×24)
+const STILL_SCREENS = ["help", "companion", "stats", "badges", "missed"];
+const CHECK_EVERY_MS = 60_000;
 
 const QUIET_NIGHT_UNTIL = 7; // o'clock: no "new card" sound before then when a day's cards come in
 
@@ -145,21 +157,6 @@ function Cheers({ cheers, play }) {
   `;
 }
 
-// The card's top edge with the direction ("EN → PL") set into its right corner, like a title on the border
-function CardTop({ label, width, color }) {
-  const tail = 2;
-  const room = Math.max(4, width - 2 - tail - 4); // a label too long for a narrow window is cut short
-  const tag = ` ${cutToWidth(label, room)} `;
-  const dashes = Math.max(0, width - 2 - cellWidth(tag) - tail);
-  return html`
-    <${Text}>
-      <${Text} color=${color}>╭${"─".repeat(dashes)}<//>
-      <${Text} dimColor>${tag}<//>
-      <${Text} color=${color}>${"─".repeat(tail)}╮<//>
-    <//>
-  `;
-}
-
 // "at 14:30", "tomorrow", "on 14 Oct"
 function whenDue(at, now) {
   const tomorrow = startOfTomorrow(now);
@@ -190,8 +187,8 @@ function EmptyDeck({ deck, tour, count, nextDue, dayDone, heldNew = 0, now, widt
   `;
 }
 
-// /settings → the default look: asked first, since the element can't come back
-function DragonLook({ element, onConfirm, onClose }) {
+// /companion → the default look: asked first, since the element can't come back; `problem` is a failed save
+function DragonLook({ element, problem = "", onConfirm, onClose }) {
   const width = usePanelWidth();
   const [selected, setSelected] = useState(1);
   return html`
@@ -200,16 +197,33 @@ function DragonLook({ element, onConfirm, onClose }) {
         <${Text} bold color=${theme.bad}>${t("settings.lookQuestion")}<//>
         <${Text} dimColor>${t("settings.lookNote", { element: elementName(element) })}<//>
         <${Box} marginTop=${1}><${Choice} options=${[{ label: t("settings.lookYes"), danger: true }, { label: t("settings.lookNo") }]} selected=${selected} onMove=${setSelected} onPick=${(i) => (i === 0 ? onConfirm() : onClose())} onCancel=${onClose} /><//>
+        ${problem && html`<${Text} color=${theme.bad}>${problem}<//>`}
       <//>
       <${Box} paddingX=${1}><${KeyHints} text=${choiceHints("cancel")} /><//>
     <//>
   `;
 }
 
+const COUNTDOWN_BAR = 14;
+const MIN_COUNTDOWN_BAR = 4;
+
+// "⠋ ━━━━━━  next card in 9:59" on one line: in a narrow window the bar gets shorter, then goes
+function Countdown({ frame, left, of, width }) {
+  const text = t("quiz.nextCardIn", { time: clock(left) });
+  const bar = Math.min(COUNTDOWN_BAR, width - 2 - cellWidth(text));
+  return html`
+    <${Text}>
+      <${Text} color=${theme.accent}>${frame} <//>
+      ${bar >= MIN_COUNTDOWN_BAR && html`<${Bar} value=${left} max=${of} width=${bar} color=${theme.countdown} />`}
+      <${Text} dimColor>${bar >= MIN_COUNTDOWN_BAR ? text : text.trimStart()}<//>
+    <//>
+  `;
+}
+
 function TipBox({ tip, width }) {
   return html`
-    <${Box} flexDirection="column" paddingX=${1} marginTop=${2} width=${width}>
-      <${Box} marginBottom=${1}><${Text} color=${theme.accent}>${t("quiz.tip", { cat: tip.cat })}<//><//>
+    <${Box} flexDirection="column" paddingX=${1} marginTop=${1} width=${width}>
+      <${Text} color=${theme.accent}>${t("quiz.tip", { cat: tip.cat })}<//>
       <${Typewriter} text=${tip.text} dimColor />
     <//>
   `;
@@ -223,7 +237,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
   const exit = onExit ?? exitApp; // the preview gallery runs the quiz as a scene and takes quitting back to its menu
   const { stdout } = useStdout();
   const [settings, setSettings] = useState(initialSettings);
-  applyTheme(settings.theme); // before anything below reads a color; a change in /settings repaints all
+  applyTheme(settings.theme, settings.colors); // before anything below reads a color; a change in /settings repaints all
   const [deck, setDeck] = useState(initialDeck);
   const [mix, setMix] = useState(initialMix !== undefined ? initialMix : (initialSettings.mix ?? null)); // decks practised together: "all", or their names
   const [addNew, setAddNew] = useState(false); // /add opened from "+ New deck" in /decks
@@ -281,7 +295,8 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
 
   // `nextDue`: nothing is waiting until then, so the next question waits for it (never sooner than usual).
   // In a study session Enter asks the next card instead of the clock, until the set number is done.
-  const waitForNext = useCallback((nextDue = null) => {
+  // After an answer with something to cheer there's no tip: it would crowd the screen, and it keeps.
+  const waitForNext = useCallback((nextDue = null, cheered = false) => {
     const usual = Date.now() + settingsRef.current.everyMs;
     const length = sessionLength(settingsRef.current.rhythm);
     const studying = settingsRef.current.rhythm !== "minutes" && !nextDue && (length === null || sessionDone.current < length);
@@ -289,7 +304,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
     setNextAt(studying ? Infinity : nextDue ? Math.max(nextDue, usual) : usual);
     setRestUntil(nextDue);
     setPhase("waiting");
-    setTip(!session.inTour() && shouldShowTip(settingsRef.current.tips) ? session.nextTip() : null);
+    setTip(!cheered && !session.inTour() && shouldShowTip(settingsRef.current.tips) ? session.nextTip() : null);
   }, [session]);
 
   const ask = useCallback(async () => {
@@ -331,10 +346,27 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
   }, [alerts]);
 
   // one steady clock for the whole app: spinner, countdown, mascot blink and combo flicker
+  const still = STILL_SCREENS.includes(screen);
   useEffect(() => {
+    if (still) return;
     const id = setInterval(() => setNow(Date.now()), TICK_MS);
     return () => clearInterval(id);
-  }, []);
+  }, [still]);
+  // a screen with no clock on it wakes only when the next card is due, so it can come on time; the time
+  // is looked at every minute, since a sleeping computer stops timers, and a pause or quiet hours
+  // push the wake past their end. An empty deck picks up again on the quiz screen only.
+  useEffect(() => {
+    if (!still || phase !== "waiting" || !Number.isFinite(nextAt)) return;
+    const from = Math.max(nextAt, Date.now());
+    const wake = Math.max(from, pauseEnd(from));
+    let id;
+    const check = () => {
+      if (Date.now() >= wake) setNow(Date.now());
+      else id = setTimeout(check, Math.min(wake - Date.now(), CHECK_EVERY_MS));
+    };
+    id = setTimeout(check, Math.max(TICK_MS, Math.min(wake - Date.now(), CHECK_EVERY_MS)));
+    return () => clearTimeout(id);
+  }, [still, phase, nextAt, now]);
 
   // with nothing to practise, the quiz picks up again by itself once the next card is due
   useEffect(() => {
@@ -418,6 +450,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
     if (result.cheers.some((c) => c.id === "dragons-die")) queue.push("die");
     if (result.cheers.some((c) => c.id === "one-ring")) queue.push("the-one");
     if (queue.length) {
+      setConfetti(false); // a ceremony takes the screen: the cheers show when it's over
       setCeremonies(queue.slice(1));
       setScreen(queue[0]);
     }
@@ -482,7 +515,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
           setOutcome(result);
           celebrate(result);
           if (phase === "empty") return ask(); // the card's next date changed: look again
-          waitForNext(result.nextDue);
+          waitForNext(result.nextDue, result.cheers.length > 0);
         })
         .catch((err) => setProblem(t("quiz.saveFailed", { error: err.message })))
         .finally(() => {
@@ -613,9 +646,11 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
     if (busy.current) return;
     busy.current = true;
     let nextDue = null;
+    let cheered = false;
     try {
       const result = await grading();
       nextDue = result.nextDue;
+      cheered = result.cheers.length > 0;
       sessionDone.current += 1;
       const length = sessionLength(settingsRef.current.rhythm);
       if (length !== null && sessionDone.current === length) setNotice(t("quiz.sessionDone", { count: length }));
@@ -627,7 +662,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
       return null;
     } finally {
       busy.current = false;
-      waitForNext(nextDue);
+      waitForNext(nextDue, cheered);
     }
   }
 
@@ -801,6 +836,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
   }
 
   const width = usePanelWidth();
+  const roomForDragon = useRoomForDragon();
   const border = !outcome ? theme.accent : outcome.result === "wrong" ? theme.bad : theme.good;
   const pausedUntil = pauseEnd(now);
   const tick = Math.floor(now / TICK_MS);
@@ -818,34 +854,34 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
   asleepRef.current = asleep;
 
   if (screen === "hatch")
-    return html`<${Box} flexDirection="column" marginY=${1}><${Hatch} play=${alerts.play} onDone=${() => {
+    return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Hatch} play=${alerts.play} onDone=${() => {
       session.markHatched().catch(() => {});
       setWelcomeStep("language");
       setScreen("welcome");
     }} /><//>`;
   if (screen === "welcome")
-    return html`<${Box} flexDirection="column" marginY=${1}><${Welcome} step=${welcomeStep} settings=${settings} tour=${tourThere} onPreviewLanguage=${setLanguage} onStep=${welcomeTo} onStart=${startWith} /><//>`;
-  if (screen === "summary") return html`<${Box} flexDirection="column" marginY=${1}><${Summary} stats=${stats} totals=${session.totals} bestCombo=${bestCombo.current} onDone=${exit} /><//>`;
+    return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Welcome} step=${welcomeStep} settings=${settings} tour=${tourThere} onPreviewLanguage=${setLanguage} onStep=${welcomeTo} onStart=${startWith} /><//>`;
+  if (screen === "summary") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Summary} stats=${stats} totals=${session.totals} bestCombo=${bestCombo.current} onDone=${exit} /><//>`;
   if (screen === "evolve" && evolution)
-    return html`<${Box} flexDirection="column" marginY=${1}><${Evolution} ...${evolution} onClose=${() => {
+    return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Evolution} ...${evolution} onClose=${() => {
       setEvolution(null);
       nextCeremony();
     }} /><//>`;
   if (screen === "die")
-    return html`<${Box} flexDirection="column" marginY=${1}><${DieRoll} element=${stats.companion.element} stage=${stats.companion.index} play=${alerts.play} onClose=${nextCeremony} /><//>`;
-  if (screen === "the-one") return html`<${Box} flexDirection="column" marginY=${1}><${TheOne} play=${alerts.play} onClose=${nextCeremony} /><//>`;
-  if (screen === "stats") return html`<${Box} flexDirection="column" marginY=${1}><${Stats} stats=${stats} getMonth=${session.month} onClose=${() => setScreen("quiz")} /><//>`;
-  if (screen === "companion") return html`<${Box} flexDirection="column" marginY=${1}><${Companion} current=${stats.companion.index} best=${stats.streak.best} element=${stats.companion.element} roll=${stats.companion.roll} onClose=${() => setScreen("quiz")} /><//>`;
-  if (screen === "help") return html`<${Box} flexDirection="column" marginY=${1}><${Help} onClose=${() => setScreen("quiz")} /><//>`;
-  if (screen === "missed") return html`<${Box} flexDirection="column" marginY=${1}><${Missed} getMissed=${session.missed} onClose=${() => setScreen("quiz")} /><//>`;
-  if (screen === "badges") return html`<${Box} flexDirection="column" marginY=${1}><${Badges} badges=${stats.badges} fresh=${freshBadges} onClose=${() => setScreen("quiz")} /><//>`;
+    return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${DieRoll} element=${stats.companion.element} stage=${stats.companion.index} play=${alerts.play} onClose=${nextCeremony} /><//>`;
+  if (screen === "the-one") return html`<${Box} flexDirection="column" marginTop=${1}><${TheOne} play=${alerts.play} onClose=${nextCeremony} /><//>`;
+  if (screen === "stats") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Stats} stats=${stats} getMonth=${session.month} onClose=${() => setScreen("quiz")} /><//>`;
+  if (screen === "companion") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Companion} current=${stats.companion.index} best=${stats.streak.best} element=${stats.companion.element} roll=${stats.companion.roll} look=${settings.look} onLook=${(look) => changeSettings({ look })} onDefaultLook=${library ? () => setScreen("dragon-look") : null} onClose=${() => setScreen("quiz")} /><//>`;
+  if (screen === "help") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Help} onClose=${() => setScreen("quiz")} /><//>`;
+  if (screen === "missed") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Missed} getMissed=${session.missed} onClose=${() => setScreen("quiz")} /><//>`;
+  if (screen === "badges") return html`<${Box} flexDirection="column" marginTop=${1} marginBottom=${1}><${Badges} badges=${stats.badges} fresh=${freshBadges} onClose=${() => setScreen("quiz")} /><//>`;
 
   return html`
-    <${Box} flexDirection="column" marginY=${1}>
-      <${Header} deck=${deckLabel} everyMs=${settings.everyMs} rhythm=${settings.rhythm} wordCount=${question?.wordCount ?? empty?.count} stats=${stats} combo=${session.totals.combo} face=${face} event=${petEvent} tick=${tick} asleep=${asleep} />
-      <${Box} marginTop=${1} flexDirection="column">
-        ${screen === "settings" && html`<${Settings} settings=${settings} element=${stats.companion.element} startRow=${settingsRow.current} onRow=${(row) => (settingsRow.current = row)} onChange=${changeSettings} onClose=${() => setScreen("quiz")} onAction=${library ? (row) => setScreen({ reset: "reset", homeLanguage: "home-language", dragonLook: "dragon-look", ai: "ai", voice: "voice" }[row]) : null} />`}
-        ${screen === "dragon-look" && html`<${DragonLook} element=${stats.companion.element} onConfirm=${() => session.defaultLook().then(() => (setScreen("settings"), setNotice(t("settings.lookDropped")))).catch((err) => setProblem(err.message))} onClose=${() => setScreen("settings")} />`}
+    <${Box} flexDirection="column" marginTop=${1}>
+      ${!SETTINGS_SCREENS.includes(screen) && html`<${Header} compact=${settings.look === "compact" || !roomForDragon} deck=${deckLabel} everyMs=${settings.everyMs} rhythm=${settings.rhythm} wordCount=${question?.wordCount ?? empty?.count} stats=${stats} combo=${session.totals.combo} face=${face} event=${petEvent} tick=${tick} asleep=${asleep} />`}
+      <${Box} marginTop=${SETTINGS_SCREENS.includes(screen) ? 0 : 1} flexDirection="column">
+        ${screen === "settings" && html`<${Settings} settings=${settings} startRow=${settingsRow.current} onRow=${(row) => (settingsRow.current = row)} onChange=${changeSettings} onClose=${() => setScreen("quiz")} onAction=${library ? (row) => setScreen({ reset: "reset", homeLanguage: "home-language", ai: "ai", voice: "voice" }[row]) : null} />`}
+        ${screen === "dragon-look" && html`<${DragonLook} element=${stats.companion.element} problem=${problem} onConfirm=${() => { setProblem(""); session.defaultLook().then(() => setScreen("companion")).catch((err) => setProblem(t("quiz.saveFailed", { error: err.message }))); }} onClose=${() => { setProblem(""); setScreen("companion"); }} />`}
         ${screen === "home-language" && html`<${LanguageSearch} title=${t("settings.homeTitle")} note=${t("welcome.homeNote")} current=${settings.homeLanguage ?? settings.language} currentNote=${settings.homeLanguage ? t("languages.current") : t("welcome.suggested")} onBack=${() => setScreen("settings")} onPick=${(code) => (changeSettings({ homeLanguage: code }), setScreen("settings"))} />`}
         ${screen === "ai" && html`<${AiSetup} current=${settings.ai} onSave=${(ai) => changeSettings({ ai })} onClose=${aiClosed} note=${aiFrom === "welcome" ? t("ai.noteWelcome") : undefined} />`}
         ${screen === "voice" && html`<${VoiceSetup} current=${settings.voice} speakOn=${settings.speak} play=${alerts.playFile} onSave=${(voice) => changeSettings(voice && !settingsRef.current.speak ? { voice, speak: true } : { voice })} onClose=${(said) => (setScreen("settings"), said && setNotice(said))} />`}
@@ -881,7 +917,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
               `}
               ${phase === "empty" && html`<${EmptyDeck} deck=${deckLabel} ...${empty} now=${now} width=${width} />`}
               ${confetti && html`<${Confetti} width=${width} onDone=${() => setConfetti(false)} />`}
-              ${outcome?.cheers?.length > 0 && html`<${Cheers} cheers=${outcome.cheers} play=${alerts.play} />`}
+              ${!confetti && outcome?.cheers?.length > 0 && html`<${Cheers} cheers=${outcome.cheers} play=${alerts.play} />`}
               ${phase === "waiting" && tip && html`<${TipBox} tip=${tip} width=${width} />`}
               <${Box} paddingX=${1} marginTop=${1} flexDirection="column">
                 ${problem && html`<${Text} color=${theme.bad}>${problem}<//>`}
@@ -895,13 +931,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
                 !paused &&
                 !sessionWait &&
                 !(restUntil && nextAt - now > settings.everyMs) &&
-                html`
-                  <${Text}>
-                    <${Text} color=${theme.accent}>${frame} <//>
-                    <${Bar} value=${Math.max(0, nextAt - now)} max=${settings.everyMs} width=${14} color=${theme.countdown} />
-                    <${Text} dimColor>${t("quiz.nextCardIn", { time: clock(nextAt - now) })}<//>
-                  <//>
-                `}
+                html`<${Countdown} frame=${frame} left=${Math.max(0, nextAt - now)} of=${settings.everyMs} width=${width - 2} />`}
                 ${(phase === "waiting" || phase === "empty") && commandMode && html`<${AnswerInput} commandOnly initial="/" commands=${commandsFor({ phase: "waiting", canOverrule: session.canOverrule() })} onCommand=${runCommand} onCancel=${() => setCommandMode(false)} onEdit=${clearProblem} />`}
                 ${phase !== "loading" && !commandMode && html`<${KeyHints} text=${confirming ? t("keyHints.confirm", { yes: t("choice.yesKey").split("|")[0], no: t("choice.noKey").split("|")[0] }) : phase === "grading" ? t("keyHints.grading") : phase === "asking" ? t("keyHints.asking") : phase === "empty" ? t("keyHints.empty") : session.canOverrule() ? t("keyHints.correctFirst", { rest: t(sessionWait ? "keyHints.sessionWaiting" : "keyHints.waiting") }) : t(sessionWait ? "keyHints.sessionWaiting" : "keyHints.waiting")} />`}
               <//>

@@ -1,10 +1,15 @@
 import { t } from "../i18n.js";
 import { Fragment, useEffect, useState } from "react";
 import { Box, useInput } from "ink";
-import { html, KeyHints, readable, Text, theme, usePanelWidth } from "./kit.js";
+import { cutToWidth, html, KeyHints, readable, Text, theme, usePanelWidth, useWindow } from "./kit.js";
 import { badgeColor, BadgeIcon, ICON_WIDTH } from "./icons.js";
 
-const COLUMNS = 3;
+// A narrow window gets two columns, so the names aren't cut, but only when it's tall enough for the
+// longer list: the screen moves (a fresh badge lights up, the arrows), and a frame taller than the
+// window makes Ink clear the terminal. Never one column.
+const MAX_COLUMNS = 3;
+const MIN_COLUMNS = 2;
+const ROWS_FOR_TWO_COLUMNS = 30;
 const COLUMN_WIDTH = 22; // fits "❯ ● " plus the longest badge name
 
 // badges won since the last visit light up one after another
@@ -25,7 +30,7 @@ function phaseOf(freshIndex, frame) {
   return local >= LIT_FROM ? "lit" : "waiting";
 }
 
-// Three columns of badges with a pixel-icon preview of the selected one. Badges in `fresh`
+// Up to three columns of badges with a pixel-icon preview of the selected one. Badges in `fresh`
 // (won since /badges was last opened) light up in order, and the preview follows them until
 // a key is pressed. ↑/↓ walk a column, ←/→ jump between columns, esc closes.
 export function Badges({ badges, fresh = [], onClose }) {
@@ -34,7 +39,11 @@ export function Badges({ badges, fresh = [], onClose }) {
   const [selected, setSelected] = useState(firstFresh >= 0 ? firstFresh : 0);
   const [following, setFollowing] = useState(fresh.length > 0);
   const [frame, setFrame] = useState(0);
-  const rows = Math.ceil(badges.length / COLUMNS);
+  const { rows: windowRows } = useWindow();
+  const tall = !windowRows || windowRows >= ROWS_FOR_TWO_COLUMNS;
+  const columns = tall ? Math.max(MIN_COLUMNS, Math.min(MAX_COLUMNS, Math.floor((panel - 6) / COLUMN_WIDTH))) : MAX_COLUMNS;
+  const columnWidth = Math.min(COLUMN_WIDTH, Math.floor((panel - 6) / columns));
+  const rows = Math.ceil(badges.length / columns);
   const animationEnd = (fresh.length - 1) * STAGGER + LIT_FROM;
 
   useEffect(() => {
@@ -79,7 +88,7 @@ export function Badges({ badges, fresh = [], onClose }) {
         <//>
 
         <${Box} marginTop=${1}>
-          <${Box} flexDirection="column" width=${ICON_WIDTH + 3}>
+          <${Box} flexDirection="column" width=${ICON_WIDTH + 3} flexShrink=${0}>
             <${BadgeIcon} id=${badge.id} locked=${!badge.unlockedOn || phase === "waiting"} flash=${phase === "flash"} secret=${badge.hidden && !badge.unlockedOn} />
           <//>
           <${Box} flexDirection="column" justifyContent="center">
@@ -90,9 +99,9 @@ export function Badges({ badges, fresh = [], onClose }) {
         <//>
 
         <${Box} marginTop=${1}>
-          ${Array.from({ length: COLUMNS }, (_, column) => column).map(
+          ${Array.from({ length: columns }, (_, column) => column).map(
             (column) => html`
-              <${Box} key=${column} flexDirection="column" width=${COLUMN_WIDTH}>
+              <${Box} key=${column} flexDirection="column" width=${columnWidth}>
                 ${badges.slice(column * rows, column * rows + rows).map((b, r) => {
                   const index = column * rows + r;
                   const current = index === selected;
@@ -105,7 +114,7 @@ export function Badges({ badges, fresh = [], onClose }) {
                       <${Text} bold=${current} dimColor=${!current && !shown} wrap="truncate">
                         <${Text} color=${current ? theme.accent : undefined}>${current ? "❯" : " "} <//>
                         <${Text} color=${dotColor ?? (b.unlockedOn ? theme.locked : undefined)}>${shown ? "●" : "○"} <//>
-                        <${Text} color=${nameColor}>${display(b).name}<//>
+                        <${Text} color=${nameColor}>${cutToWidth(display(b).name, columnWidth - 4)}<//>
                       <//>
                     <//>
                   `;

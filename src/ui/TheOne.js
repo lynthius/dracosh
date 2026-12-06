@@ -6,10 +6,10 @@ import { html, KeyHints, readable, Text, theme, usePanelWidth } from "./kit.js";
 
 const FRAME_MS = 110;
 const WIDTH = 16; // pixels; each is drawn two characters wide
-const HEIGHT = 15;
-const LAVA_TOP = 11; // first row of lava; the ring is hidden wherever it's below this
+const HEIGHT = 13; // with the panel and the caption, the scene fits a 24-row window while it moves
+const LAVA_TOP = 9; // first row of lava; the ring is hidden wherever it's below this
 const RING_LEFT = 4;
-const RING_REST = 2; // the ring's top row once it's fully out
+const RING_REST = 0; // the ring's top row once it's fully out
 
 // timeline, in frames: bubbling lava → the ring rises (one row every 2 frames) → it cools → reveal
 const RISE_FROM = 10;

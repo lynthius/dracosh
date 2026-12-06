@@ -31,7 +31,7 @@ It's made for people who live in a terminal or spend most of the day at a comput
 - 8-bit sound effects, generated from code
 - Now and then, a short tip about Dracosh while you wait for the next card
 - Speaks English, Polish, German, French and Ukrainian: the first start asks which one, and `/settings` switches it
-- Reads well on dark and light terminals: it asks the terminal for its background color and picks the matching theme, and `/settings` → Theme sets one yourself; the dragon keeps its colors in both
+- Reads well on dark and light terminals: it asks the terminal for its background color and picks the matching theme, and `/settings` → Theme sets one yourself; the dragon keeps its colors in both. `/settings` → Colors has a colorblind-friendly palette (blue and orange instead of green and red) and a high-contrast one
 
 ## Install
 
@@ -40,6 +40,8 @@ You need Node 22.15 or newer.
 ```bash
 npm install -g dracosh
 ```
+
+Or try it without installing: `npx dracosh`.
 
 On the first start the dragon hatches, and Dracosh asks three things: the language it should speak, the language you speak and the one you're learning. Then you pick how to begin:
 
@@ -80,10 +82,10 @@ Type the answer and press Enter. Not sure, or the answer is a whole sentence? Pr
 | `/trash` | decks and cards you deleted, kept for 30 days with their progress: Enter brings one back |
 | `/hint` | reveal one more letter |
 | `/correct` | your answer was right after all; after a yes it's accepted from now on |
-| `/settings` | the app's language, the theme (dark, light or matching your terminal), the language you speak, AI help (optional), rhythm (a card every few minutes, or a study session), interval, daily goal, sound, pronunciation and its voice, quiet hours, weekends, tips, the dragon's look once the die gave it an element, and a reset |
+| `/settings` | the app's language, the theme (dark, light or matching your terminal), colors (standard, colorblind-friendly or high contrast), the language you speak, AI help (optional), rhythm (a card every few minutes, or a study session), interval, daily goal, sound, pronunciation and its voice, quiet hours, weekends, tips and a reset |
 | `/stats` | streak and a calendar of your month |
 | `/badges` | all badges and how to get them |
-| `/companion` | your dragon, its element and the forms ahead |
+| `/companion` | your dragon, its element and the forms ahead; here you also choose whether the quiz shows the dragon or a compact header without it (a small window leaves it out on its own), and can drop the element for good to go back to the green dragon |
 | `/missed` | cards you got wrong today |
 | `/pause 30m` | a break: `30m`, `2h`; or days off that keep your streak: `3d`, `24.12 2.01`; `off` ends it |
 | `/help` | the keys, how cards come back, the streak |
@@ -183,6 +185,10 @@ Fix the lines it lists, and tell me the command to import it for real.
 
 Everything stays on your machine, in `~/.dracosh`; `dracosh --data` shows what's there. Progress is saved after every answer, so you can quit any time. One quiz runs at a time: a second window on the same data is refused, so the two can't overwrite each other's progress. The first start of each day also saves a backup of your cards, progress and settings to `~/.dracosh/backups` (the last 7 are kept); `dracosh restore` brings one back, and backs up what you have first, so a restore can be undone too. To start over, `/settings` → Reset clears your progress only (badges, streak, the dragon) or everything; a backup is made first. Decks and cards you delete wait in `/trash` for 30 days, with their progress. API keys for AI help and natural voices are kept in `~/.dracosh/keys.json`, readable by you only, and never go into a backup or an export; a key in `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY` or `ELEVENLABS_API_KEY` is used instead when it's set. Audio from a natural voice is kept in `~/.dracosh/audio`; it isn't backed up, and deleting the folder only means words are fetched again. To move to another computer, `dracosh export everything.json` there and `dracosh import everything.json` here; to use Dracosh on two computers at once, put that folder somewhere synced and point `DRACOSH_HOME` at it.
 
+From 1.0 on, an update never breaks what you have. Your data in `~/.dracosh`, the `.json` backups, the `dracosh` commands and flags and the `/` commands only change in ways that keep working with what came before; anything that can't goes into a new major version (2.0). When a new version stores your data differently, it upgrades it for you, after a backup.
+
+At most once a day, when a quiz starts, Dracosh asks npm for its latest version; when there's a newer one, the next start says so in one quiet line. It's the only request Dracosh makes on its own, and it carries nothing about you or your cards. To turn it off, set `NO_UPDATE_NOTIFIER=1` or put `"updateCheck": false` in `~/.dracosh/settings.json`.
+
 Uninstalling Dracosh (`npm uninstall -g dracosh`) leaves `~/.dracosh` as it is, so installing it again brings everything back. To remove your data too, delete that folder.
 
 Sounds play on macOS, and on Linux through `paplay`, `aplay` or `ffplay` (whichever is installed); on Windows, or with no player or sound device, the quiz stays silent. When a new card is waiting you get a notification: a banner on macOS, a desktop notification on Linux (through `notify-send`), and the terminal's bell on Windows or where neither works. Pronunciation works on macOS and Linux.
@@ -197,6 +203,8 @@ npm link          # puts `dracosh` on your PATH
 npm test
 ```
 
+[CONTRIBUTING.md](CONTRIBUTING.md) covers trying changes on a throwaway data folder, how the code is written and what a pull request needs.
+
 The quiz logic in `src/session.js` and `src/progress.js` does no I/O, which keeps it easy to test. Review times come from [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) in `src/scheduler.js`. The UI is built with [Ink](https://github.com/vadimdemedes/ink) and lives in `src/ui/`; every text it shows is in `locales/en.json`, read through `t("key")` from `src/i18n.js`.
 
 The other languages live next to it in `locales/`, the tour included. `npm test` checks that each one has every English key, the same `{placeholders}` and all the plural forms its language needs. If you're a native speaker and something reads oddly, a pull request is very welcome. Sound effects are generated by `scripts/make-sounds.js` (`npm run sounds`). The demo at the top is recorded with [VHS](https://github.com/charmbracelet/vhs): `vhs docs/demo/demo.tape` writes `docs/demo.gif` from a throwaway deck in `/tmp`.
@@ -205,10 +213,10 @@ The other languages live next to it in `locales/`, the tour included. `npm test`
 
 Coming next, roughly in this order:
 
-- 1.0: a stability promise for your data, narrow terminals, a colorblind-friendly mode and a quiet notice when a new version is out.
+- 1.1: `dracosh add`, to add a word without opening the quiz, with its translation from AI help; also from text you select anywhere on macOS.
 
 ## License
 
 The code is licensed under [Apache 2.0](LICENSE), so feel free to use it, change it and build on it. The name "Dracosh" and the dragon mascot aren't covered by the license, so forks need their own name. See [NOTICE](NOTICE).
 
-Contributions are welcome!
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,12 +1,13 @@
 import { constants } from "node:fs";
 import { access } from "node:fs/promises";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { aiLabel, listModels } from "./ai.js";
 import { t } from "./i18n.js";
 import { findNotifier } from "./notify.js";
 import { findPlayers } from "./player.js";
 import { findSpeech } from "./speech.js";
 import { DATA_FILES, HOME, loadLibrary, loadState, readJson } from "./store.js";
+import { howToUpdate, knownUpdate, updatesOff, VERSION } from "./update.js";
 import { findVoiceKey, listVoices, voiceLabel } from "./voice.js";
 
 // `dracosh doctor`: what works on this computer and what to do about what doesn't. Each check is
@@ -40,6 +41,8 @@ export async function checkAll(settings, { platform = process.platform, has, env
   const checks = [];
   const add = (status, label, detail, safe = detail) => checks.push({ status, label, detail, safe });
 
+  const latest = updatesOff(settings, env) ? null : await knownUpdate({ file: join(home, "update.json") }); // what the quiz last found; doctor asks nobody
+  if (latest) add("warn", "Dracosh", t("cli.doctor.update", { latest, current: VERSION, how: howToUpdate(env) }), `${latest} is out, ${VERSION} installed`);
   add(newEnough(node) ? "ok" : "fail", "Node", newEnough(node) ? node : t("cli.doctor.nodeOld", { version: node, needed: NEEDED.join(".") }));
 
   const data = t("cli.doctor.data");

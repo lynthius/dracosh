@@ -2,7 +2,7 @@ import { normalizeAi } from "./ai.js";
 import { normalizeVoice } from "./voice.js";
 import { LANGUAGES, systemLanguage, t } from "./i18n.js";
 
-export const DEFAULTS = { everyMs: 600_000, rhythm: "minutes", sound: true, speak: false, volume: 0.5, dailyGoal: 20, tips: "sometimes", quiet: null, skipWeekends: true, deck: null, mix: null, homeLanguage: null, learningLanguage: null, ai: null, voice: null, theme: "auto" };
+export const DEFAULTS = { everyMs: 600_000, rhythm: "minutes", sound: true, speak: false, volume: 0.5, dailyGoal: 20, tips: "sometimes", quiet: null, skipWeekends: true, deck: null, mix: null, homeLanguage: null, learningLanguage: null, ai: null, voice: null, theme: "auto", colors: "standard", look: "dragon", updateCheck: true };
 
 export const INTERVALS = [60_000, 120_000, 300_000, 600_000, 900_000, 1_200_000, 1_800_000, 2_700_000, 3_600_000];
 export const GOALS = [5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200];
@@ -10,6 +10,9 @@ export const VOLUMES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 export const TIP_MODES = ["always", "sometimes", "off"];
 // auto follows the terminal's background; dark and light are the palettes in src/ui/kit.js
 export const THEMES = ["auto", "dark", "light"];
+// the quiz screen with the dragon in its header, or a compact header without it
+export const LOOKS = ["dragon", "compact"];
+export const COLORS = ["standard", "colorblind", "contrast"];
 // how cards come: one every few minutes (everyMs), or a session where Enter asks the next one right
 // away, endless or for a set number of cards, after which the minutes take over again
 export const RHYTHMS = ["minutes", "session", "session-10", "session-20"];
@@ -43,6 +46,9 @@ export function normalizeSettings(raw = {}) {
     dailyGoal: isNumber(raw.dailyGoal) && raw.dailyGoal >= 1 ? Math.round(raw.dailyGoal) : DEFAULTS.dailyGoal,
     tips: normalizeTips(raw.tips),
     theme: THEMES.includes(raw.theme) ? raw.theme : DEFAULTS.theme,
+    colors: COLORS.includes(raw.colors) ? raw.colors : DEFAULTS.colors,
+    look: LOOKS.includes(raw.look) ? raw.look : DEFAULTS.look,
+    updateCheck: raw.updateCheck !== false, // settings.json only, no row in /settings
     skipWeekends: typeof raw.skipWeekends === "boolean" ? raw.skipWeekends : DEFAULTS.skipWeekends,
     quiet: raw.quiet && isHour(raw.quiet.from) && isHour(raw.quiet.to) ? { from: raw.quiet.from, to: raw.quiet.to } : null,
     deck: typeof raw.deck === "string" && raw.deck.trim() ? raw.deck : null, // picked in /decks; null = your first deck

@@ -9,7 +9,7 @@
     "settings": "Sprache, Rhythmus, Intervall, Ruhezeiten, Ton, Ziel, Tipps",
     "stats": "Serie, Monatskalender und Abzeichen im Überblick",
     "badges": "Alle Abzeichen und wie man sie freischaltet",
-    "companion": "Dein Drache, sein Element und seine nächsten Formen",
+    "companion": "Dein Drache, seine Formen und ob das Quiz ihn zeigt",
     "missed": "Karten, die du heute falsch hattest",
     "pause": "Pause (30m, 2h) oder freie Tage (3d, 24.12 2.01)",
     "help": "Tasten, wann Karten wiederkommen, die Serie",
@@ -55,6 +55,8 @@
   },
   "keyHints": {
     "back": "esc zurück",
+    "companionQuizLook": "{key} Ansicht im Quiz",
+    "companionDefaultLook": "{key} grüner Drache",
     "settings": "↑/↓ wählen · ←/→ ändern · esc zurück",
     "choiceBack": "{choose} · esc zurück",
     "choiceCancel": "{choose} · esc abbrechen",
@@ -108,6 +110,10 @@
         "label": "Farbschema",
         "hint": "„automatisch“ richtet sich nach dem Hintergrund deines Terminals; wähle dunkel oder hell, wenn es danebenliegt"
       },
+      "colors": {
+        "label": "Farben",
+        "hint": "bei Farbschwäche: Blau und Orange statt Grün und Rot; hoher Kontrast: kräftigere Farben und Schrift"
+      },
       "homeLanguage": {
         "label": "Deine Sprache",
         "hint": "die Sprache, die du sprichst: daran sieht Dracosh, welche Kartenseite für dich neu ist"
@@ -156,10 +162,6 @@
         "label": "Ruhezeiten",
         "hint": "in diesen Stunden keine Fragen, Töne oder Hinweise"
       },
-      "dragonLook": {
-        "label": "Aussehen des Drachen",
-        "hint": "sein Element vom Würfel; Enter holt den grünen Standarddrachen zurück"
-      },
       "reset": {
         "label": "Zurücksetzen",
         "hint": "neu anfangen: nur der Fortschritt oder alles (vorher wird gesichert)"
@@ -178,6 +180,11 @@
       "dark": "dunkel",
       "light": "hell"
     },
+    "colorModes": {
+      "standard": "Standard",
+      "colorblind": "bei Farbschwäche",
+      "contrast": "hoher Kontrast"
+    },
     "weekendsRest": "Ruhetage",
     "weekendsCount": "wie andere Tage",
     "pressEnter": "Enter drücken",
@@ -192,8 +199,7 @@
     "lookQuestion": "Zurück zum grünen Standarddrachen?",
     "lookNote": "Sein Element ({element}) ist dann für immer weg: Der Würfel rollt nie wieder.",
     "lookYes": "Standardaussehen",
-    "lookNo": "Element behalten",
-    "lookDropped": "Dein Drache sieht wieder aus wie am Anfang."
+    "lookNo": "Element behalten"
   },
   "count": {
     "cards": {
@@ -727,7 +733,14 @@
       "other": "{count} Tage"
     },
     "now": "  ← jetzt",
-    "unknown": "???"
+    "unknown": "???",
+    "lookKey": "g|d",
+    "compactKey": "k|c",
+    "quizLook": "Im Quiz: {look}",
+    "looks": {
+      "dragon": "mit Drachen",
+      "compact": "kompakt, ohne Drachen"
+    }
   },
   "missed": {
     "title": "Fehler",
@@ -918,6 +931,7 @@
       "noSpeech": "keine Systemstimme gefunden: installier espeak-ng",
       "noMp3Player": "{voice} braucht einen Player für die Audiodateien: installier ffplay (ffmpeg) oder paplay",
       "aiNoModel": "{label}: der Server bietet {model} nicht an, wähl in /settings → KI-Hilfe ein anderes",
+      "update": "{latest} ist da, du hast {current}: {how}",
       "allGood": "Alles in Ordnung.",
       "problems": {
         "one": "{count} Sache zu beheben.",
@@ -1067,7 +1081,7 @@
   "preview": {
     "title": "Vorschau",
     "subtitle": "  erfundene Daten · nichts wird gespeichert",
-    "keys": "↑/↓ wählen · enter abspielen · t Farbschema · esc beenden",
+    "keys": "↑/↓ wählen · enter abspielen · t Farbschema · c Farben · esc beenden",
     "replay": "enter nochmal · esc zurück",
     "evolution": "Entwicklung → {name}",
     "evolutionHint": {
@@ -1141,7 +1155,7 @@
     "noElement": "kein Element",
     "glow": " · Combo-Leuchten",
     "mascotKeys": "←/→ Form · ↑/↓ Miene · e Element · j Sprung · s Wackeln · h Leuchten · esc zurück",
-    "lookKeys": "{stage} · {element} · ←/→ Form · e Element · c Combo · esc zurück",
+    "lookKeys": "{stage} · {element} · ←/→ Form · e Element · c Combo · k kompakt · esc zurück",
     "faces": {
       "idle": "ruhig",
       "smile": "Lächeln",
@@ -1713,5 +1727,8 @@
       "failed": "ElevenLabs hat die Anfrage abgelehnt ({status}): {detail}",
       "empty": "die Aufnahme kam leer zurück"
     }
+  },
+  "update": {
+    "available": "Dracosh {latest} ist da (du hast {current}): {how}"
   }
 }

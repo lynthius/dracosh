@@ -1,14 +1,13 @@
 import { Fragment, useState } from "react";
 import { Box, useInput } from "ink";
 import { language, LANGUAGES, t } from "../i18n.js";
-import { GOALS, INTERVALS, QUIET_PRESETS, RHYTHMS, THEMES, TIP_MODES, VOLUMES, formatInterval } from "../settings.js";
+import { COLORS, GOALS, INTERVALS, QUIET_PRESETS, RHYTHMS, THEMES, TIP_MODES, VOLUMES, formatInterval } from "../settings.js";
 import { formatQuiet } from "../quiet.js";
 import { aiCostLabel } from "../ai.js";
 import { PLAYS_SOUNDS } from "../player.js";
 import { voiceLabel } from "../voice.js";
 import { languageName } from "../language.js";
-import { elementName } from "../progress.js";
-import { Bar, html, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
+import { Bar, CardTop, html, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
 
 function VolumeValue({ value }) {
   return html`<${Text}><${Bar} value=${value} max=${1} width=${10} />  ${Math.round(value * 100)}%<//>`;
@@ -18,6 +17,7 @@ function VolumeValue({ value }) {
 const ALL_ROWS = [
   { key: "language", options: Object.keys(LANGUAGES), format: (code) => LANGUAGES[code] },
   { key: "theme", options: THEMES, format: (v) => t(`settings.themes.${v}`) },
+  { key: "colors", options: COLORS, format: (v) => t(`settings.colorModes.${v}`) },
   { key: "homeLanguage", action: true, format: (code) => languageName(code) ?? t("settings.notSet") },
   { key: "ai", action: true, format: aiCostLabel },
   { key: "rhythm", options: RHYTHMS, format: (v) => t(`settings.rhythms.${v}`) },
@@ -30,7 +30,6 @@ const ALL_ROWS = [
   { key: "tips", options: TIP_MODES, format: (v) => t(`settings.tipModes.${v}`) },
   { key: "skipWeekends", options: [true, false], format: (v) => t(v ? "settings.weekendsRest" : "settings.weekendsCount"), toggle: true },
   { key: "quiet", options: QUIET_PRESETS, format: formatQuiet },
-  { key: "dragonLook", action: true, onlyWith: "element", format: (element) => elementName(element) },
   { key: "reset", action: true, format: () => t("settings.pressEnter") }
 ];
 const label = (row) => t(`settings.rows.${row.key}.label`);
@@ -45,9 +44,8 @@ const nearestIndex = (options, value) => {
 // their own screen through `onAction(key)`; without it (the preview) they are left out.
 // `startRow` and `onRow`: the row to open on, and each row moved to, so a screen opened from a row
 // comes back to it
-// `element`: the dragon's element, if the die gave it one (the row to go back to the default look)
 // `sounds`: whether this system plays sounds (Windows doesn't: no Sound, Read aloud, Voice or Volume rows)
-export function Settings({ settings, element = null, sounds = PLAYS_SOUNDS, onChange, onClose, onAction, startRow = 0, onRow = () => {} }) {
+export function Settings({ settings, sounds = PLAYS_SOUNDS, onChange, onClose, onAction, startRow = 0, onRow = () => {} }) {
   const panel = usePanelWidth();
   const [row, setRowState] = useState(startRow);
   const setRow = (next) => setRowState((r) => {
@@ -55,8 +53,8 @@ export function Settings({ settings, element = null, sounds = PLAYS_SOUNDS, onCh
     onRow(value);
     return value;
   });
-  const ROWS = (onAction ? ALL_ROWS : ALL_ROWS.filter((item) => !item.action)).filter((item) => (item.onlyWith === "element" ? element : item.onlyWith === "sounds" ? sounds : true));
-  const values = { ...settings, language: settings.language ?? language(), dragonLook: element };
+  const ROWS = (onAction ? ALL_ROWS : ALL_ROWS.filter((item) => !item.action)).filter((item) => (item.onlyWith === "sounds" ? sounds : true));
+  const values = { ...settings, language: settings.language ?? language() };
   const labelWidth = Math.max(...ROWS.map((item) => label(item).length)) + 2;
 
   useInput((input, key) => {
@@ -76,9 +74,9 @@ export function Settings({ settings, element = null, sounds = PLAYS_SOUNDS, onCh
 
   return html`
     <${Fragment}>
-    <${Box} flexDirection="column" borderStyle="round" borderColor=${theme.accent} paddingX=${2} width=${panel}>
-      <${Text} bold color=${theme.accent}>${t("settings.title")}<//>
-      <${Box} flexDirection="column" marginTop=${1}>
+    <${CardTop} label=${t("settings.title")} width=${panel} color=${theme.accent} />
+    <${Box} flexDirection="column" borderStyle="round" borderTop=${false} borderColor=${theme.accent} paddingX=${2} width=${panel}>
+      <${Box} flexDirection="column">
         ${ROWS.map(
           (item, i) => html`
             <${Box} key=${item.key}>

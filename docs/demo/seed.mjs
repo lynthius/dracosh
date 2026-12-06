@@ -53,4 +53,4 @@ const state = {
 };
 writeFileSync(join(home, "library.json"), JSON.stringify(library));
 writeFileSync(join(home, "state.json"), JSON.stringify(state));
-writeFileSync(join(home, "settings.json"), JSON.stringify({ language: "en", deck: "Spanish", rhythm: "session", sound: false, tips: "off", dailyGoal: 20, skipWeekends: false }));
+writeFileSync(join(home, "settings.json"), JSON.stringify({ language: "en", theme: "dark", deck: "Spanish", rhythm: "session", sound: false, tips: "off", dailyGoal: 20, skipWeekends: false }));

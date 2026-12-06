@@ -9,7 +9,7 @@
     "settings": "Język, rytm, interwał, godziny ciszy, dźwięk, cel, porady",
     "stats": "Seria, kalendarz miesiąca i podsumowanie odznak",
     "badges": "Wszystkie odznaki i co je odblokowuje",
-    "companion": "Twój smok, jego żywioł i kolejne formy",
+    "companion": "Twój smok, jego formy i czy widać go w quizie",
     "missed": "Dzisiejsze błędne karty",
     "pause": "Przerwa (30m, 2h) albo wolne dni (3d, 24.12 2.01)",
     "help": "Klawisze, kiedy karty wracają, seria",
@@ -55,6 +55,8 @@
   },
   "keyHints": {
     "back": "esc wstecz",
+    "companionQuizLook": "{key} wygląd w quizie",
+    "companionDefaultLook": "{key} zielony smok",
     "settings": "↑/↓ wybierz · ←/→ zmień · esc wstecz",
     "choiceBack": "{choose} · esc wstecz",
     "choiceCancel": "{choose} · esc anuluj",
@@ -108,6 +110,10 @@
         "label": "Motyw",
         "hint": "automatyczny dopasowuje się do tła terminala; wybierz ciemny albo jasny, jeśli się pomyli"
       },
+      "colors": {
+        "label": "Kolory",
+        "hint": "przy daltonizmie: niebieski i pomarańczowy zamiast zieleni i czerwieni; wysoki kontrast: wyraźniejsze kolory i tekst"
+      },
       "homeLanguage": {
         "label": "Twój język",
         "hint": "język, którym mówisz: po nim widać, która strona karty jest dla ciebie nowa"
@@ -156,10 +162,6 @@
         "label": "Godziny ciszy",
         "hint": "w tych godzinach żadnych pytań, dźwięków ani powiadomień"
       },
-      "dragonLook": {
-        "label": "Wygląd smoka",
-        "hint": "jego żywioł, wylosowany kostką; Enter przywraca domyślnego zielonego smoka"
-      },
       "reset": {
         "label": "Reset",
         "hint": "zacznij od nowa: tylko postępy albo wszystko (najpierw powstaje kopia zapasowa)"
@@ -178,6 +180,11 @@
       "dark": "ciemny",
       "light": "jasny"
     },
+    "colorModes": {
+      "standard": "standardowe",
+      "colorblind": "przy daltonizmie",
+      "contrast": "wysoki kontrast"
+    },
     "weekendsRest": "dni wolne",
     "weekendsCount": "jak inne dni",
     "pressEnter": "naciśnij enter",
@@ -192,8 +199,7 @@
     "lookQuestion": "Wrócić do domyślnego zielonego smoka?",
     "lookNote": "Żywioł ({element}) zniknie na dobre: kostka już nigdy się nie potoczy.",
     "lookYes": "Domyślny wygląd",
-    "lookNo": "Zostaw żywioł",
-    "lookDropped": "Twój smok znów ma domyślny wygląd."
+    "lookNo": "Zostaw żywioł"
   },
   "count": {
     "cards": {
@@ -801,7 +807,14 @@
       "other": "{count} dnia"
     },
     "now": "  ← teraz",
-    "unknown": "???"
+    "unknown": "???",
+    "lookKey": "z|d",
+    "compactKey": "k|c",
+    "quizLook": "W quizie: {look}",
+    "looks": {
+      "dragon": "ze smokiem",
+      "compact": "kompaktowo, bez smoka"
+    }
   },
   "missed": {
     "title": "Błędy",
@@ -1003,6 +1016,7 @@
       "noSpeech": "brak głosu systemowego: zainstaluj espeak-ng",
       "noMp3Player": "{voice} potrzebuje odtwarzacza do swoich plików: zainstaluj ffplay (ffmpeg) albo paplay",
       "aiNoModel": "{label}: serwer nie ma modelu {model}, wybierz inny w /settings → Pomoc AI",
+      "update": "jest już {latest}, masz {current}: {how}",
       "allGood": "Wszystko w porządku.",
       "problems": {
         "one": "{count} rzecz do naprawy.",
@@ -1154,7 +1168,7 @@
   "preview": {
     "title": "Podgląd",
     "subtitle": "  zmyślone dane · nic się nie zapisuje",
-    "keys": "↑/↓ wybierz · enter odtwórz · t motyw · esc wyjdź",
+    "keys": "↑/↓ wybierz · enter odtwórz · t motyw · c kolory · esc wyjdź",
     "replay": "enter jeszcze raz · esc wstecz",
     "evolution": "Ewolucja → {name}",
     "evolutionHint": {
@@ -1230,7 +1244,7 @@
     "noElement": "bez żywiołu",
     "glow": " · poświata kombo",
     "mascotKeys": "←/→ forma · ↑/↓ mina · e żywioł · j skok · s drżenie · h poświata · esc wstecz",
-    "lookKeys": "{stage} · {element} · ←/→ forma · e żywioł · c kombo · esc wstecz",
+    "lookKeys": "{stage} · {element} · ←/→ forma · e żywioł · c kombo · k kompaktowy · esc wstecz",
     "faces": {
       "idle": "spokój",
       "smile": "uśmiech",
@@ -1868,5 +1882,8 @@
       "failed": "ElevenLabs odrzucił zapytanie ({status}): {detail}",
       "empty": "nagranie przyszło puste"
     }
+  },
+  "update": {
+    "available": "Jest już Dracosh {latest} (masz {current}): {how}"
   }
 }
