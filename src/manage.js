@@ -7,7 +7,8 @@ import { firstWords } from "./firstwords.js";
 import { applyImport, planImport } from "./importer.js";
 import { deckLanguages, homeLanguages, languageName, learningSide } from "./language.js";
 import { itemKey } from "./scheduler.js";
-import { loadLibrary, saveLibrary } from "./store.js";
+import { DATA_FILES, loadLibrary, saveLibrary } from "./store.js";
+import { withFileLock } from "./lock.js";
 
 export const slashAnswer = () => t("errors.slashAnswer");
 export const slashFront = () => t("errors.slashFront");
@@ -44,14 +45,17 @@ function chooseLearning(library, deck, lang) {
   deck.learning = !lang || (guess?.sure && guess.lang === lang) ? undefined : lang;
 }
 
+// Each action holds the library's lock (see withFileLock) while it reads and saves, so a `dracosh add`
+// from another window can't undo it, nor it the add; the preview's own store needs none.
 export function libraryActions({ load = loadLibrary, save = saveLibrary, backup = backupNow } = {}) {
+  const locked = load === loadLibrary ? (change) => withFileLock(DATA_FILES.library, change) : (change) => change();
   async function deckNamed(library, deckName) {
     const deck = findDeck(library, deckName);
     if (!deck) throw new Error(t("errors.deckGone", { deck: deckName }));
     return deck;
   }
 
-  return {
+  const actions = {
     // every deck, the tour too, with its card count: /decks switches between them
     async allDecks() {
       const library = await load();
@@ -359,6 +363,7 @@ export function libraryActions({ load = loadLibrary, save = saveLibrary, backup 
       return library.decks[0].name;
     }
   };
+  return Object.fromEntries(Object.entries(actions).map(([name, action]) => [name, (...args) => locked(() => action(...args))]));
 }
 
 // the app's own: reads and writes ~/.dracosh

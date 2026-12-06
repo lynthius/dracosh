@@ -14,7 +14,7 @@ import { loadSqlite } from "./sqlite.js";
 import { EXPORT_FORMATS, toAnki, toCsv, toDracoshText } from "./exporter.js";
 import { deckLanguages, isKnown, languageName } from "./language.js";
 import { cardsOf, findDeck, MAX_DECK_NAME } from "./library.js";
-import { ALREADY_RUNNING, runningPid } from "./lock.js";
+import { ALREADY_RUNNING, runningPid, withFileLock } from "./lock.js";
 import { checkState, damaged, DATA_FILES, HOME, loadLibrary, loadState, readJson, saveLibrary, saveState } from "./store.js";
 import { upgradeLibrary } from "./library.js";
 import { missingDeck } from "./words.js";
@@ -348,8 +348,10 @@ export async function runImport(file, options) {
   if (!adding && !updating) {
     // nothing to add, but cards found in Anki are remembered as such (a preview saves nothing)
     if ((interactive || options.yes) && markFromAnki(structuredClone(library), plan)) {
-      const fresh = await loadLibrary();
-      if (markFromAnki(fresh, read(fresh))) await saveLibrary(fresh);
+      await withFileLock(DATA_FILES.library, async () => {
+        const fresh = await loadLibrary();
+        if (markFromAnki(fresh, read(fresh))) await saveLibrary(fresh);
+      });
     }
     out();
     return out(t("import.nothing"));
@@ -395,10 +397,12 @@ export async function runImport(file, options) {
   const backup = await backupNow("before-import"); // null on a first run: there's nothing to lose yet
   const running = runningPid();
   const state = running ? null : await loadState(); // read (and checked) before anything is written
-  const fresh = await loadLibrary();
-  const final = read(fresh);
-  const result = applyImport(fresh, final, { update, directions: choices.directions, keepTour: !state });
-  await saveLibrary(fresh);
+  const result = await withFileLock(DATA_FILES.library, async () => {
+    const fresh = await loadLibrary();
+    const applied = applyImport(fresh, read(fresh), { update, directions: choices.directions, keepTour: !state });
+    await saveLibrary(fresh);
+    return applied;
+  });
   // the tour's progress goes with it (a running quiz keeps the progress in memory: the tour stays then)
   if (result.removedTour.length) {
     const gone = new Set(result.removedTour);
