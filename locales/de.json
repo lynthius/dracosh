@@ -1740,6 +1740,22 @@
     "empty": "Nichts hinzuzufügen. Probier mal: dracosh add perro",
     "noDeck": "Du hast noch keinen eigenen Stapel: Starte dracosh und leg einen mit /add an",
     "tourDeck": "„{deck}“ ist der Tour-Stapel: Wähl mit --deck einen eigenen",
-    "lines": "Mehrere Zeilen mit Karten: Füg sie mit dracosh import - hinzu"
+    "lines": "Mehrere Zeilen mit Karten: Füg sie mit dracosh import - hinzu",
+    "keys": {
+      "add": "enter hinzufügen",
+      "next": "enter weiter",
+      "edit": "e ändern",
+      "flip": "s umdrehen",
+      "deck": "←/→ Stapel",
+      "cancel": "esc abbrechen",
+      "back": "esc zurück",
+      "done": "esc fertig",
+      "type": "enter Antwort eingeben"
+    },
+    "typeWord": "Ein Wort, eine kurze Wendung oder eine Kartenzeile zum Hinzufügen",
+    "learningAsk": "Welche Sprache lernst du in „{deck}“?",
+    "typeBack": "Die Rückseite für „{text}“ (mehrere Antworten mit ; trennen, ein Beispiel nach //):",
+    "noSuggestion": "Die KI-Hilfe hatte diesmal keine Karte dafür.",
+    "cancelled": "Nichts hinzugefügt."
   }
 }

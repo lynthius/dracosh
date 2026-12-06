@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { AiError, PROVIDERS } from "./ai.js";
 import { deckKind, quickCard, suggestCard } from "./assist.js";
 import { dailyBackup } from "./backup.js";
-import { formatLine, gapsOf, parseLine } from "./cardline.js";
+import { formatLine, gapsOf, parseBack, parseLine } from "./cardline.js";
 import { t } from "./i18n.js";
 import { frontKey } from "./judge.js";
 import { deckLanguages, homeLanguages, isKnown, learningSide } from "./language.js";
@@ -66,6 +66,9 @@ export function pickDeck(library, { deck: ref, settings = {} } = {}) {
   if (!deck) throw new Error(t("quickAdd.noDeck"));
   return deck;
 }
+
+// the deck an add starts on, by name (see pickDeck)
+export const startingDeck = async ({ deck, settings } = {}) => pickDeck(await loadLibrary(), { deck, settings }).name;
 
 // How a word becomes a card in this deck. A language deck: the word is in the language you're learning
 // (no guessing), its translation in the deck's other language, or yours when that one isn't known yet.
@@ -143,25 +146,31 @@ export const doneWaiting = ({ text, deck }, { file = WAITING_FILE } = {}) =>
     if (left.length !== words.length) await writeJson(file, { words: left });
   });
 
-// The card for `raw`, not saved yet: what the terminal shows before enter. `flip`: the text is in your
-// own language, so AI writes the word you're learning. →
-//   { status: "draft", deck, text, fields, plan }    a card to keep (fields: front, back, example, ai)
-//   { status: "duplicate", deck, card }               the deck has it already
-//   { status: "noCard", deck, text, error? }          AI help is off, failed or said nothing usable
-//   { status: "refused", why: "empty" | "sentence" }
-export async function draftCard(raw, { deck: ref, settings = {}, flip = false, signal, timeoutMs } = {}) {
+// What `raw` is and where it goes, before AI is asked: the terminal shows the deck and the direction
+// meanwhile. `deck`: a name (--deck, or the one picked with ←/→). →
+//   { status: "ready", kind: "word" | "line", text, deck, plan }   (plan: see planFor; null for a line)
+//   { status: "refused", why: "empty" | "sentence" | "lines" }
+export async function prepare(raw, { deck: ref, settings = {} } = {}) {
   const { kind, text } = readText(raw);
   if (refused(kind)) return { status: "refused", why: kind };
   const library = await loadLibrary();
   const deck = pickDeck(library, { deck: ref, settings });
-  if (kind === "line") return { status: "draft", deck: deck.name, text, fields: parseLine(text), plan: null };
+  return { status: "ready", kind, text, deck: deck.name, plan: kind === "word" ? planFor(library, deck, settings) : null };
+}
 
-  const plan = planFor(library, deck, settings);
+// The card for a prepared text, not saved yet: what the terminal shows before enter. `flip`: the text
+// is in your own language, so AI writes the word you're learning. →
+//   { status: "draft", deck, text, fields, suggested, plan }   a card to keep (suggested: as AI wrote it)
+//   { status: "duplicate", deck, text, card, plan }            the deck has it already
+//   { status: "noCard", deck, text, plan, tried?, error? }     AI help is off, failed or said nothing usable
+export async function draftFrom(ready, { settings = {}, flip = false, signal, timeoutMs } = {}) {
+  const { text, deck, plan } = ready;
+  if (ready.kind === "line") return { status: "draft", deck, text, fields: parseLine(text), suggested: null, plan: null };
   const language = plan.mode === "language";
   const textSide = !language ? "front" : flip ? otherSide(plan.side) : plan.side;
   const there = onSide(plan.cards, textSide, text);
-  if (there) return { status: "duplicate", deck: deck.name, text, card: there, plan };
-  if (!settings.ai) return { status: "noCard", deck: deck.name, text, plan };
+  if (there) return { status: "duplicate", deck, text, card: there, plan };
+  if (!settings.ai) return { status: "noCard", deck, text, plan };
 
   let fields = null;
   try {
@@ -170,7 +179,7 @@ export async function draftCard(raw, { deck: ref, settings = {}, flip = false, s
       const card = await quickCard(settings.ai, { text, from, learning: plan.learning, home: plan.home, languages: plan.languages, cards: plan.cards, signal, timeoutMs });
       if (card) {
         const again = onSide(plan.cards, plan.side, card.word); // "perro" came back as "el perro"
-        if (again) return { status: "duplicate", deck: deck.name, text, card: again, plan };
+        if (again) return { status: "duplicate", deck, text, card: again, plan };
         fields = place(card, plan.side, plan.cards); // null: every translation is already some card's front
       }
     } else {
@@ -179,10 +188,25 @@ export async function draftCard(raw, { deck: ref, settings = {}, flip = false, s
     }
   } catch (err) {
     if (signal?.aborted || !(err instanceof AiError)) throw err;
-    return { status: "noCard", deck: deck.name, text, plan, tried: true, error: err };
+    return { status: "noCard", deck, text, plan, tried: true, error: err };
   }
-  if (!fields) return { status: "noCard", deck: deck.name, text, plan, tried: true };
-  return { status: "draft", deck: deck.name, text, fields, suggested: fields, plan };
+  if (!fields) return { status: "noCard", deck, text, plan, tried: true };
+  return { status: "draft", deck, text, fields, suggested: fields, plan };
+}
+
+// both steps at once
+export async function draftCard(raw, options = {}) {
+  const ready = await prepare(raw, options);
+  return ready.status === "ready" ? draftFrom(ready, options) : ready;
+}
+
+// A card from what you typed when there was no card from AI: `typed` is the other side ("pies; psiak
+// // example"), put where the deck has it. `flip`: the text was in your own language.
+export function typedCard({ text, plan }, typed, { flip = false } = {}) {
+  const { back, example } = parseBack(typed);
+  if (!back.length) return null;
+  const textSide = plan?.mode !== "language" ? "front" : flip ? otherSide(plan.side) : plan.side;
+  return textSide === "front" ? { front: text, back, example } : { front: back[0], back: [text], example };
 }
 
 const sameCard = (a, b) => a.front === b.front && a.back.join("\n") === b.back.join("\n") && (a.example ?? "") === (b.example ?? "");
@@ -257,11 +281,28 @@ function readInput(stream) {
 
 // `dracosh add <text>`, or the text on standard input. Without a terminal to show it (a Quick Action),
 // the outcome is a desktop notification too. Exit code: 0 added, 2 nothing added, 1 an error.
-// `settings`: the settings, or a function that loads them (a damaged file is then told like any error)
-export async function runQuickAdd(args, { deck } = {}, settings = {}, { stdin = process.stdin, stdout = process.stdout, notify = notifyOnce } = {}) {
+// `settings`: the settings, or a function that loads them (a damaged file is then told like any error).
+// `dialog(text, deck, settings)`: the terminal's screen (src/ui/QuickAdd.js), when there's a terminal to
+// answer it → { added: [outcomes], error? }
+export async function runQuickAdd(args, { deck } = {}, settings = {}, { stdin = process.stdin, stdout = process.stdout, notify = notifyOnce, dialog = null } = {}) {
   const watched = Boolean(stdout.isTTY);
   try {
     if (typeof settings === "function") settings = await settings();
+    if (dialog) {
+      const { kind } = readText(args.join(" "));
+      if (args.length && refused(kind)) {
+        console.log(describeOutcome({ status: "refused", why: kind }));
+        process.exitCode = 2;
+        return;
+      }
+      await dailyBackup().catch(() => {});
+      const { added = [], error } = (await dialog(args.join(" "), deck, settings)) ?? {};
+      if (error) throw error;
+      for (const outcome of added) console.log(describeOutcome(outcome));
+      if (!added.length) console.log(t("quickAdd.cancelled"));
+      process.exitCode = added.length ? 0 : 2;
+      return;
+    }
     const raw = args.length ? args.join(" ") : stdin.isTTY ? "" : await readInput(stdin);
     const { kind } = readText(raw);
     let outcome;

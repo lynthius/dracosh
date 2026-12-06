@@ -1895,6 +1895,22 @@
     "empty": "Nie ma czego dodać. Spróbuj: dracosh add perro",
     "noDeck": "Nie masz jeszcze własnej talii: uruchom dracosh i utwórz ją w /add",
     "tourDeck": "„{deck}” to talia samouczka: wybierz własną przez --deck",
-    "lines": "Kilka linii z kartami: dodaj je przez dracosh import -"
+    "lines": "Kilka linii z kartami: dodaj je przez dracosh import -",
+    "keys": {
+      "add": "enter dodaj",
+      "next": "enter dalej",
+      "edit": "e popraw",
+      "flip": "s odwróć",
+      "deck": "←/→ talia",
+      "cancel": "esc anuluj",
+      "back": "esc wstecz",
+      "done": "esc koniec",
+      "type": "enter wpisz odpowiedź"
+    },
+    "typeWord": "Słowo, krótka fraza albo cała karta w jednej linii",
+    "learningAsk": "Którego języka uczysz się w talii „{deck}”?",
+    "typeBack": "Tył karty „{text}” (kilka odpowiedzi oddziel ;, przykład po //):",
+    "noSuggestion": "Tym razem pomoc AI nie zaproponowała karty.",
+    "cancelled": "Nic nie dodano."
   }
 }

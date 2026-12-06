@@ -19,8 +19,9 @@ import { seedLibrary } from "./starter.js";
 import { DATA_FILES, HOME, loadLibrary, loadSettingsRaw, loadState, patchSettings, saveLibrary } from "./store.js";
 import { App } from "./ui/App.js";
 import { Preview } from "./ui/Preview.js";
+import { QuickAdd } from "./ui/QuickAdd.js";
 import { checksForUpdates, knownUpdate, refreshUpdate, updateLine } from "./update.js";
-import { setBackground } from "./ui/kit.js";
+import { applyTheme, setBackground } from "./ui/kit.js";
 import { ALREADY_RUNNING, acquireLock, runningPid } from "./lock.js";
 import * as manage from "./manage.js";
 import { findDeck } from "./library.js";
@@ -131,6 +132,16 @@ async function restore(choice, { yes }) {
   console.log(t("cli.restore.done"));
 }
 
+// dracosh add in a terminal: its screen, in the quiz's colours → { added, error }
+async function quickAddScreen(text, deck, settings) {
+  if (settings.theme === "auto") setBackground(await detectBackground());
+  applyTheme(settings.theme, settings.colors);
+  let result = {};
+  const app = render(React.createElement(QuickAdd, { text, deck, settings, onExit: (done) => (result = done) }));
+  await app.waitUntilExit();
+  return result;
+}
+
 async function main() {
   const early = normalizeSettings(await loadSettingsRaw().catch(() => ({})));
   setLanguage(early.language);
@@ -162,7 +173,10 @@ async function main() {
   if ((command === "import" || command === "export") && args.length > 1) throw new Error(t("cli.oneFile", { command }));
   if (command === "import") return runImport(args[0], values);
   if (command === "export") return runExport(args[0], values);
-  if (command === "add") return runQuickAdd(args, values, async () => normalizeSettings(await loadSettingsRaw()));
+  if (command === "add") {
+    const dialog = process.stdin.isTTY && process.stdout.isTTY && !values.yes ? quickAddScreen : null;
+    return runQuickAdd(args, values, async () => normalizeSettings(await loadSettingsRaw()), { dialog });
+  }
   if (command) throw new Error(t("cli.unknownCommand", { command }));
   if (values.data) return printData();
 

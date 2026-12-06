@@ -1723,6 +1723,22 @@
     "empty": "Nothing to add. Try: dracosh add perro",
     "noDeck": "You have no deck of your own yet: start dracosh and make one with /add",
     "tourDeck": "\"{deck}\" is the tour deck: pick one of your own with --deck",
-    "lines": "Several lines with cards: add them with dracosh import -"
+    "lines": "Several lines with cards: add them with dracosh import -",
+    "keys": {
+      "add": "enter add",
+      "next": "enter next",
+      "edit": "e edit",
+      "flip": "s flip",
+      "deck": "←/→ deck",
+      "cancel": "esc cancel",
+      "back": "esc back",
+      "done": "esc done",
+      "type": "enter type the answer"
+    },
+    "typeWord": "A word, a short phrase or a card line to add",
+    "learningAsk": "Which language are you learning in {deck}?",
+    "typeBack": "The other side of \"{text}\" (split several answers with ;, an example after //):",
+    "noSuggestion": "AI help had no card for it this time.",
+    "cancelled": "Nothing added."
   }
 }

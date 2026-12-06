@@ -1830,6 +1830,22 @@
     "empty": "Rien à ajouter. Essaie : dracosh add perro",
     "noDeck": "Tu n'as pas encore de paquet à toi : lance dracosh et crée-en un avec /add",
     "tourDeck": "« {deck} » est le paquet de la visite : choisis un des tiens avec --deck",
-    "lines": "Plusieurs lignes de cartes : ajoute-les avec dracosh import -"
+    "lines": "Plusieurs lignes de cartes : ajoute-les avec dracosh import -",
+    "keys": {
+      "add": "entrée ajouter",
+      "next": "entrée suivant",
+      "edit": "e corriger",
+      "flip": "s inverser",
+      "deck": "←/→ paquet",
+      "cancel": "échap annuler",
+      "back": "échap retour",
+      "done": "échap terminer",
+      "type": "entrée taper la réponse"
+    },
+    "typeWord": "Un mot, une courte expression ou une ligne de carte à ajouter",
+    "learningAsk": "Quelle langue apprends-tu dans « {deck} » ?",
+    "typeBack": "L'autre face de « {text} » (réponses séparées par ;, un exemple après //) :",
+    "noSuggestion": "L'IA n'a pas trouvé de carte cette fois.",
+    "cancelled": "Rien n'a été ajouté."
   }
 }
