@@ -312,9 +312,11 @@ export async function hotkeyLines({ deck, settings, script, node = stableNode(),
   const command = `${home}${quote(node)} ${quote(script)} add -y${named ? ` --deck=${quote(named)}` : ""}`;
   // on Wayland the selection is read with wl-paste (wl-clipboard), on X with xclip
   const paste = env.WAYLAND_DISPLAY ? "wl-paste -p -n" : "xclip -o";
+  // Shortcuts shows its own "finished with an error" for any exit code but 0, on top of Dracosh's own
+  // notification that already says what happened (already there, kept waiting)
   const lines =
     platform === "darwin"
-      ? [t("quickAdd.hotkey.mac"), "", `  ${command}`]
+      ? [t("quickAdd.hotkey.mac"), "", `  ${command} || true`]
       : platform === "linux"
         ? [t("quickAdd.hotkey.linux", { tool: paste.split(" ")[0] }), "", `  sh -c ${quote(`${paste} | ${command}`)}`]
         : [t("quickAdd.hotkey.anywhere"), "", `  ${command}`];

@@ -391,7 +391,7 @@ test("dracosh add --hotkey: the line with full paths, quoted, and what would sto
   const at = { node: "/usr/local/bin/node", script: "/opt/it's/dracosh/src/cli.js", env: {} };
   const mac = await hotkeyLines({ ...at, platform: "darwin", deck: `mi "español" $home`, settings: { ai: null } });
   assert.match(mac[0], /Quick Action in Shortcuts/);
-  assert.equal(mac[2], String.raw`  '/usr/local/bin/node' '/opt/it'\''s/dracosh/src/cli.js' add -y --deck='Mi "español" $HOME'`, "the deck's own name");
+  assert.equal(mac[2], String.raw`  '/usr/local/bin/node' '/opt/it'\''s/dracosh/src/cli.js' add -y --deck='Mi "español" $HOME' || true`, "the deck's own name; no error from Shortcuts on top of Dracosh's notification");
   assert.match(mac.at(-1), /AI help is off/);
   await assert.rejects(hotkeyLines({ ...at, platform: "darwin", deck: "Nope", settings: {} }), /Nope/, "a deck that isn't there fails now");
 
