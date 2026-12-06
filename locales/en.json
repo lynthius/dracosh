@@ -968,6 +968,14 @@
       "cat": "Cards",
       "text": "/add puts new cards into the deck you're practising. Esc when you're done."
     },
+    "cards-quick": {
+      "cat": "Cards",
+      "text": "Add a word from another window: dracosh add perro, and AI help writes the card."
+    },
+    "cards-shortcut": {
+      "cat": "Cards",
+      "text": "dracosh add --shortcut prints a line for a keyboard shortcut that adds the selected text."
+    },
     "cards-typo": {
       "cat": "Cards",
       "text": "One wrong letter in a longer word still counts as right. Dracosh shows you the correct spelling."

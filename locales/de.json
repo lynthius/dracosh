@@ -983,6 +983,14 @@
       "cat": "Karten",
       "text": "/add legt neue Karten in den Stapel, den du gerade übst. Esc, wenn du fertig bist."
     },
+    "cards-quick": {
+      "cat": "Karten",
+      "text": "Füg ein Wort aus einem anderen Fenster hinzu: dracosh add perro, die KI-Hilfe schreibt die Karte."
+    },
+    "cards-shortcut": {
+      "cat": "Karten",
+      "text": "dracosh add --shortcut gibt eine Zeile für ein Tastenkürzel aus, das den markierten Text hinzufügt."
+    },
     "cards-typo": {
       "cat": "Karten",
       "text": "Ein falscher Buchstabe in einem längeren Wort zählt trotzdem als richtig. Dracosh zeigt dir die richtige Schreibweise."

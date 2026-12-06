@@ -1076,6 +1076,14 @@
       "cat": "Karty",
       "text": "/add dodaje nowe karty do talii, którą ćwiczysz. Esc, gdy skończysz."
     },
+    "cards-quick": {
+      "cat": "Karty",
+      "text": "Dodaj słowo z innego okna: dracosh add perro, a pomoc AI napisze kartę."
+    },
+    "cards-shortcut": {
+      "cat": "Karty",
+      "text": "dracosh add --shortcut wypisuje linię do skrótu klawiszowego, który dodaje zaznaczony tekst."
+    },
     "cards-typo": {
       "cat": "Karty",
       "text": "Jedna zła litera w dłuższym słowie wciąż się liczy. Dracosh pokazuje poprawną pisownię."

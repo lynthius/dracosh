@@ -1040,6 +1040,14 @@
       "cat": "Cartes",
       "text": "/add ajoute de nouvelles cartes au paquet que tu révises. Échap quand tu as fini."
     },
+    "cards-quick": {
+      "cat": "Cartes",
+      "text": "Ajoute un mot depuis une autre fenêtre : dracosh add perro, et l'IA écrit la carte."
+    },
+    "cards-shortcut": {
+      "cat": "Cartes",
+      "text": "dracosh add --shortcut affiche une ligne pour un raccourci clavier qui ajoute le texte sélectionné."
+    },
     "cards-typo": {
       "cat": "Cartes",
       "text": "Une seule lettre fausse dans un mot assez long compte quand même comme juste. Dracosh te montre la bonne orthographe."
