@@ -162,7 +162,7 @@ async function main() {
   if ((command === "import" || command === "export") && args.length > 1) throw new Error(t("cli.oneFile", { command }));
   if (command === "import") return runImport(args[0], values);
   if (command === "export") return runExport(args[0], values);
-  if (command === "add") return runQuickAdd(args, values, early);
+  if (command === "add") return runQuickAdd(args, values, async () => normalizeSettings(await loadSettingsRaw()));
   if (command) throw new Error(t("cli.unknownCommand", { command }));
   if (values.data) return printData();
 

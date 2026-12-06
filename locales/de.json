@@ -1739,6 +1739,7 @@
     "sentence": "Das ist mehr als ein Wort oder eine kurze Wendung: Markiere nur das Wort, das du hinzufügen willst",
     "empty": "Nichts hinzuzufügen. Probier mal: dracosh add perro",
     "noDeck": "Du hast noch keinen eigenen Stapel: Starte dracosh und leg einen mit /add an",
-    "tourDeck": "„{deck}“ ist der Tour-Stapel: Wähl mit --deck einen eigenen"
+    "tourDeck": "„{deck}“ ist der Tour-Stapel: Wähl mit --deck einen eigenen",
+    "lines": "Mehrere Zeilen mit Karten: Füg sie mit dracosh import - hinzu"
   }
 }

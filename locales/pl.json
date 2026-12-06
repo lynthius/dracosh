@@ -1894,6 +1894,7 @@
     "sentence": "To więcej niż słowo albo krótka fraza: zaznacz samo słowo do dodania",
     "empty": "Nie ma czego dodać. Spróbuj: dracosh add perro",
     "noDeck": "Nie masz jeszcze własnej talii: uruchom dracosh i utwórz ją w /add",
-    "tourDeck": "„{deck}” to talia samouczka: wybierz własną przez --deck"
+    "tourDeck": "„{deck}” to talia samouczka: wybierz własną przez --deck",
+    "lines": "Kilka linii z kartami: dodaj je przez dracosh import -"
   }
 }

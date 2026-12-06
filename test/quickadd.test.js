@@ -61,6 +61,10 @@ test("a selection is cleaned of quotes, bullets and punctuation; a card line sta
   assert.deepEqual(readText("se me olvidó"), { kind: "word", text: "se me olvidó" });
   assert.equal(readText("Ayer fuimos al cine con mis amigos del trabajo").kind, "sentence");
   assert.equal(readText(" \n ").kind, "empty");
+  assert.deepEqual(readText("se me\nolvidó"), { kind: "word", text: "se me olvidó" }, "a phrase broken over two lines");
+  assert.equal(readText("perro = pies\ngato = kot").kind, "lines", "several cards are an import");
+  assert.equal(readText("我今天想去商店买一些东西").kind, "sentence", "a sentence without spaces");
+  assert.equal(readText("猫").kind, "word");
 });
 
 test("the model's card is read from JSON, and nothing usable is null", () => {
@@ -78,7 +82,7 @@ test("the prompt says which language the word is in, and asks for the dictionary
   assert.match(system, /usual Polish translation/);
   assert.match(prompt, /Picked up: fueron$/);
   const flipped = quickCardPrompt({ text: "pies", from: "pl", learning: "es", home: "pl" });
-  assert.match(flipped.system, /It is in Polish\. "word": its usual Spanish translation/);
+  assert.match(flipped.system, /It is in Polish\..*"word": its usual Spanish translation/);
 });
 
 test("a word gets its card from AI, in its dictionary form, the deck's way round", async () => {
@@ -248,7 +252,9 @@ test("with the word on the back, a front another card has is skipped for the nex
   }
   const taken = await model(() => card("el tablero", ["blat", "stół"]));
   try {
-    assert.equal((await quickAdd("tablero", { deck: "Polish to Spanish", settings: { ai: taken.ai } })).status, "waiting");
+    const outcome = await quickAdd("tablero", { deck: "Polish to Spanish", settings: { ai: taken.ai } });
+    assert.equal(outcome.status, "waiting", "every translation is taken: you finish it in /add");
+    assert.match(describeOutcome(outcome), /AI help couldn't write its card this time/);
   } finally {
     await taken.close();
   }
@@ -283,4 +289,95 @@ test("a waiting word already in the deck by now leaves the list", async () => {
   assert.deepEqual((await waitingWords()).map((w) => w.text), ["la luna", "el sol"]);
   assert.equal((await quickAdd("La luna", { settings: { deck: "Hiszpański" } })).status, "duplicate");
   assert.deepEqual((await waitingWords()).map((w) => w.text), ["el sol"]);
+});
+
+test("a deck where only your own language is told gets the one you're learning on its other side", async () => {
+  await library((lib) => {
+    const deck = createDeck(lib, { name: "Słówka", languages: { front: "pl", back: "und" } });
+    addCard(lib, deck.id, { front: "żółw", back: ["tortuga"] });
+  });
+  const ai = await model(() => card("el perro", ["pies"]));
+  try {
+    const outcome = await quickAdd("perros", { deck: "Słówka", settings: { ai: ai.ai, learningLanguage: "es", homeLanguage: "pl" } });
+    assert.match(ai.asked[0].system, /learning Spanish.*It is in Spanish/);
+    assert.deepEqual([outcome.card.front, outcome.card.back], ["pies", ["el perro"]]);
+  } finally {
+    await ai.close();
+  }
+});
+
+test("a card edited before it's kept loses AI's mark; kept as written, it has it", async () => {
+  await library();
+  const { keepDraft } = await import("../src/quickadd.js");
+  const ai = await model(() => card("el perro", ["pies"], "Mi perro duerme."));
+  try {
+    const draft = await draftCard("perro", { settings: { ai: ai.ai, deck: "Hiszpański" } });
+    assert.equal((await keepDraft(draft)).card.ai, true);
+    const again = await draftCard("perra", { settings: { ai: ai.ai, deck: "Hiszpański" } });
+    assert.equal(again.status, "duplicate");
+    const other = await model(() => card("la perra", ["suka"]));
+    try {
+      const edited = await draftCard("perra", { settings: { ai: other.ai, deck: "Hiszpański" } });
+      const kept = await keepDraft(edited, { fields: { ...edited.fields, back: ["suka", "psica"] } });
+      assert.deepEqual([kept.card.back, kept.card.ai], [["suka", "psica"], undefined]);
+    } finally {
+      await other.close();
+    }
+  } finally {
+    await ai.close();
+  }
+});
+
+test("settings are read when the add runs, so a damaged file is told, not taken as no AI help", async (t) => {
+  t.after(() => (process.exitCode = 0));
+  const notes = [];
+  const damaged = async () => {
+    throw new Error("settings.json is damaged");
+  };
+  await assert.rejects(runQuickAdd(["perro"], {}, damaged, { stdin: { isTTY: true }, stdout: { isTTY: false }, notify: async (text) => notes.push(text) }), /damaged/);
+  assert.deepEqual(notes, ["settings.json is damaged"]);
+});
+
+test("what AI writes that can't be a card makes the word wait: a number, an object, an answer starting with /", async () => {
+  await library();
+  for (const reply of ['{"word": 5, "translations": ["pięć"]}', '{"word": {"a": 1}, "translations": ["x"]}', card("/el agua", ["woda"]), "no idea"]) {
+    const ai = await model(() => reply);
+    try {
+      const outcome = await quickAdd("agua", { settings: { ai: ai.ai, deck: "Hiszpański" } });
+      assert.equal(outcome.status, "waiting", reply);
+      assert.match(describeOutcome(outcome), /couldn't write its card/, "AI was asked: not the no-AI text");
+    } finally {
+      await ai.close();
+    }
+  }
+  assert.deepEqual((await waitingWords()).map((w) => w.text), ["agua"]);
+  await assert.rejects(quickAdd("/agua = woda", { settings: { deck: "Hiszpański" } }), /can't start with \//, "a line you wrote is told what's wrong");
+});
+
+test("a damaged library is told once, with the file", async () => {
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync(join(process.env.DRACOSH_HOME, "library.json"), "{bad");
+  const err = await quickAdd("perro", {}).catch((error) => error);
+  assert.equal(err.message.split("library.json").length, 2, err.message);
+});
+
+test("adds running at the same moment each keep their card, and words waiting each stay", async () => {
+  const home = mkdtempSync(join(tmpdir(), "dracosh-"));
+  try {
+    const { writeFileSync } = await import("node:fs");
+    const lib = emptyLibrary();
+    createDeck(lib, { name: "Hiszpański", languages: { front: "es", back: "pl" } });
+    writeFileSync(join(home, "library.json"), JSON.stringify(lib));
+    const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
+    const env = { ...process.env, DRACOSH_HOME: home, LANG: "en_US.UTF-8", SSH_TTY: "/dev/null", NO_UPDATE_NOTIFIER: "1" };
+    const { spawn } = await import("node:child_process");
+    const add = (text) => new Promise((resolve) => spawn(process.execPath, [cli, "add", text], { env, stdio: "ignore" }).on("exit", resolve));
+    const words = ["uno", "dos", "tres", "cuatro", "cinco", "seis"];
+    await Promise.all([...words.map((w) => add(`${w} = ${w}`)), ...words.map((w) => add(`${w}s`))]);
+    const saved = JSON.parse(readFileSync(join(home, "library.json"), "utf8"));
+    assert.deepEqual(saved.cards.map((c) => c.front).sort(), [...words].sort());
+    assert.deepEqual(JSON.parse(readFileSync(join(home, "waiting.json"), "utf8")).words.map((w) => w.text).sort(), words.map((w) => `${w}s`).sort());
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
 });

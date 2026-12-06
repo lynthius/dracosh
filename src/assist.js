@@ -235,21 +235,24 @@ export async function checkCard(ai, { card, languages, cards, language, signal }
 // `text` is in `from` (the language you're learning, or yours when flipped); the card is the term in
 // `learning` as a dictionary gives it, with its translations into `home`. → { system, prompt }
 export function quickCardPrompt({ text, from, learning, home, languages, cards = [] }) {
-  const { examples } = deckContext({ languages, cards });
+  const { sides, examples } = deckContext({ languages, cards });
   const target = english(learning);
   const own = english(home);
   const flipped = from !== learning;
   const system = [
     `You write one flashcard for someone learning ${target}, from a word or short phrase they picked up.`,
-    `It is in ${english(from)}.`,
+    `It is in ${english(from)}. If it isn't a word or phrase of that language, reply {"word": ""}.`,
     flipped ? `"word": its usual ${target} translation,` : `"word": the ${target} term itself,`,
     "in its dictionary form (a verb's infinitive, a noun in the singular, an adjective's base form), with",
     `the article when ${target} nouns have one, written the way the deck's own cards write it. A phrase or`,
     "idiom stays a phrase, in its base form.",
-    flipped ? `"translations": the words picked up, in their dictionary form, first, then up to two other accepted ${own} ones; short.` : `"translations": the usual ${own} translation first, then up to two other accepted ones; short, no explanations.`,
-    `"example": one short, natural ${target} sentence that uses the term` + (flipped ? "." : ", in the form picked up when that form isn't the dictionary one."),
+    "When it has several meanings, take the most common one.",
+    flipped ? `"translations": the words picked up, in their dictionary form, first, then up to two other accepted ${own} ones;` : `"translations": the usual ${own} translation first, then up to two other accepted ones;`,
+    "each short, no notes or explanations in brackets.",
+    `"example": one short, natural ${target} sentence that uses the term` + (flipped ? "." : `, with exactly the words picked up ("${text}").`),
+    sides,
     'Reply with JSON only: {"word": "...", "translations": ["..."], "example": "..."}'
-  ].join(" ");
+  ].filter(Boolean).join(" ");
   const prompt = [examples.length ? `Cards already in the deck:\n${examples.join("\n")}` : "", `Picked up: ${text}`].filter(Boolean).join("\n\n");
   return { system, prompt };
 }
@@ -258,7 +261,7 @@ export function quickCardPrompt({ text, from, learning, home, languages, cards =
 export function readQuickCard(text) {
   const data = jsonIn(answerPart(String(text ?? "")));
   if (!data) return null;
-  const word = answer(data.word);
+  const word = typeof data.word === "string" ? answer(data.word) : "";
   const translations = [data.translations ?? data.translation].flat().filter((value) => typeof value === "string").map(answer).filter(Boolean).slice(0, 3);
   return word && translations.length ? { word, translations, example: clean(data.example) } : null;
 }

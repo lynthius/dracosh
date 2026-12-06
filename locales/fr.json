@@ -1829,6 +1829,7 @@
     "sentence": "C'est plus qu'un mot ou une courte expression : sélectionne juste le mot à ajouter",
     "empty": "Rien à ajouter. Essaie : dracosh add perro",
     "noDeck": "Tu n'as pas encore de paquet à toi : lance dracosh et crée-en un avec /add",
-    "tourDeck": "« {deck} » est le paquet de la visite : choisis un des tiens avec --deck"
+    "tourDeck": "« {deck} » est le paquet de la visite : choisis un des tiens avec --deck",
+    "lines": "Plusieurs lignes de cartes : ajoute-les avec dracosh import -"
   }
 }

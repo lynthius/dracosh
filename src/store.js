@@ -21,7 +21,7 @@ const isObject = (value) => value !== null && typeof value === "object" && !Arra
 
 // what to say when a data file can't be used as it is
 // marked, not only worded: the message is in the app's language
-export const damaged = (file, why) => Object.assign(new Error(t("errors.damaged", { file, why })), { damaged: true });
+export const damaged = (file, why) => Object.assign(new Error(t("errors.damaged", { file, why })), { damaged: true, file });
 
 export async function readJson(file, fallback) {
   try {
@@ -53,7 +53,7 @@ export async function loadLibrary() {
   try {
     return upgradeLibrary(await readJson(LIBRARY_FILE, undefined));
   } catch (err) {
-    throw err.damaged ? damaged(LIBRARY_FILE, err.message) : err;
+    throw err.damaged && !err.file ? damaged(LIBRARY_FILE, err.message) : err; // said once, with the file
   }
 }
 export const saveLibrary = (library) => writeJson(LIBRARY_FILE, library);

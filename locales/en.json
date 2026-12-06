@@ -1722,6 +1722,7 @@
     "sentence": "That's more than a word or a short phrase: select just the word",
     "empty": "Nothing to add. Try: dracosh add perro",
     "noDeck": "You have no deck of your own yet: start dracosh and make one with /add",
-    "tourDeck": "\"{deck}\" is the tour deck: pick one of your own with --deck"
+    "tourDeck": "\"{deck}\" is the tour deck: pick one of your own with --deck",
+    "lines": "Several lines with cards: add them with dracosh import -"
   }
 }
