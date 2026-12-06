@@ -52,7 +52,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const plain = (text) => text.replace(/\x1b\[[\d;?]*[a-zA-Z]/g, "");
 
 // /add on one deck, with the library's actions faked; → { type, screen, saved, close }
-async function openAdd(props = {}) {
+async function openAdd({ more = {}, ...props } = {}) {
   const saved = [];
   const updated = [];
   const actions = {
@@ -64,7 +64,8 @@ async function openAdd(props = {}) {
     addCardTo: async (deck, fields) => (saved.push(fields), { card: { id: String(saved.length + 1), ...fields } }),
     existingDeck: async () => null,
     startDeck: async ({ name }) => ({ deck: { name, directions: "both" }, removed: [] }),
-    addCardsTo: async (deck, list) => ({ added: list.map((fields) => (saved.push(fields), { id: String(saved.length + 1), ...fields })) })
+    addCardsTo: async (deck, list) => ({ added: list.map((fields) => (saved.push(fields), { id: String(saved.length + 1), ...fields })) }),
+    ...more
   };
   const stdout = Object.assign(new PassThrough(), { columns: 80, rows: 30, isTTY: true });
   let output = "";
@@ -280,5 +281,60 @@ test("the welcome offers a first deck from AI, and it opens with the request in 
   assert.match(add.screen(), /Enter asks AI for its first words/);
   assert.match(add.screen(), /enter\sask\sAI/);
   assert.doesNotMatch(add.screen(), /Paste/, "the ways to add a card make way for the request");
+  add.close();
+});
+
+test("words dracosh add kept for later start in the field, with AI's suggestion; Esc drops one", async () => {
+  const left = [{ text: "pies", deck: "Polish" }, { text: "żaba", deck: "Polish" }, { text: "Hund", deck: "Deutsch" }];
+  const done = [];
+  const waiting = { list: async () => left.filter((word) => !done.includes(word)), done: async (word) => done.push(word) };
+  const add = await openAdd({ waiting });
+  await add.type("", 700);
+  assert.match(add.screen(), /❯ pies = dog/, "the word and AI's suggestion");
+  assert.match(add.screen(), /From dracosh add: "pies" · esc drops it · 1 more waiting/);
+  await add.type("\t");
+  await add.type("\r", 300);
+  assert.deepEqual(add.saved.map((card) => card.front), ["pies"]);
+  assert.deepEqual(done.map((word) => word.text), ["pies"]);
+  await add.type("", 500);
+  assert.match(add.screen(), /❯ żaba = /);
+  assert.doesNotMatch(add.screen(), /more waiting/);
+  await add.type("\x1b", 300);
+  assert.deepEqual(done.map((word) => word.text), ["pies", "żaba"]);
+  assert.match(add.screen(), /"żaba" dropped from the waiting list/);
+  add.close();
+});
+
+test("in a deck with the language you're learning on the back, a waiting word starts on the back; a skipped one makes way for the next", async () => {
+  const left = [{ text: "perro", deck: "Polish" }, { text: "gato", deck: "Polish" }];
+  const done = [];
+  const waiting = { list: async () => left.filter((word) => !done.includes(word)), done: async (word) => done.push(word) };
+  const languagesOf = async () => ({ front: "pl", back: "es", learning: { side: "back", lang: "es", sure: true } });
+  const add = await openAdd({ waiting, ai: null, more: { languagesOf } });
+  await add.type("", 300);
+  assert.match(add.screen(), /❯\s+= perro/, "the front comes first, before the word");
+  await add.type("pies");
+  assert.match(add.screen(), /❯ pies = perro/);
+  await add.type("\x15", 150); // cleared after an edit: skipped, kept for later
+  assert.match(add.screen(), /❯\s+= gato/, "the next word takes its place");
+  assert.deepEqual(done, []);
+  add.close();
+});
+
+test("a waiting word whose back is typed in a second step is the one taken off the list", async () => {
+  const left = [{ text: "perro", deck: "Polish" }, { text: "gato", deck: "Polish" }];
+  const done = [];
+  const waiting = { list: async () => left.filter((word) => !done.includes(word)), done: async (word) => done.push(word) };
+  const add = await openAdd({ waiting, ai: null });
+  await add.type("", 300);
+  assert.match(add.screen(), /❯ perro = /);
+  await add.type("\r", 200); // no back yet: it's asked next
+  await add.type("x");
+  await add.type("\x1b", 200); // the back cleared: the next waiting word stays out of it
+  assert.doesNotMatch(add.screen(), /gato/);
+  await add.type("dog");
+  await add.type("\r", 300);
+  assert.deepEqual(add.saved.map((card) => [card.front, card.back]), [["perro", ["dog"]]]);
+  assert.deepEqual(done.map((word) => word.text), ["perro"]);
   add.close();
 });

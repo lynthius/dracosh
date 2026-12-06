@@ -397,7 +397,13 @@
       "nothingKept": "Noch nichts behalten: Leertaste behält eine Karte, a alle.",
       "listOff": "KI-Hilfe ist aus: Schalte sie unter /settings → KI-Hilfe ein, um eine Liste zu bekommen.",
       "needRequest": "Schreib nach dem ?, worum du die KI bittest, z. B. ?Küchenwörter."
-    }
+    },
+    "waiting": "Aus dracosh add: „{text}“ · esc verwirft es",
+    "waitingLeft": {
+      "one": "noch {count} wartet",
+      "other": "noch {count} warten"
+    },
+    "waitingDropped": "„{text}“ von der Warteliste entfernt."
   },
   "quiz": {
     "youWrote": "deine Antwort: ",

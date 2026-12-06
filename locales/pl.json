@@ -423,7 +423,15 @@
       "nothingKept": "Nic jeszcze nie zaznaczono: spacja zaznacza kartę, a wszystkie.",
       "listOff": "Pomoc AI jest wyłączona: włącz ją w /settings → Pomoc AI, żeby prosić o listę.",
       "needRequest": "Po ? wpisz, o co poprosić AI, np. ?słówka z kuchni."
-    }
+    },
+    "waiting": "Z dracosh add: „{text}” · esc usuwa je z listy",
+    "waitingLeft": {
+      "one": "czeka jeszcze {count}",
+      "few": "czekają jeszcze {count}",
+      "many": "czeka jeszcze {count}",
+      "other": "czeka jeszcze {count}"
+    },
+    "waitingDropped": "Usunięto „{text}” z czekających słów."
   },
   "quiz": {
     "youWrote": "twoja odpowiedź: ",

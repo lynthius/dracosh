@@ -410,7 +410,14 @@
       "nothingKept": "Rien de gardé pour l'instant : espace garde une carte, a les garde toutes.",
       "listOff": "L'aide IA est désactivée : active-la dans /settings → Aide IA pour demander une liste.",
       "needRequest": "Après le ?, écris ce que tu demandes à l'IA, par ex. ?mots de cuisine."
-    }
+    },
+    "waiting": "Depuis dracosh add : « {text} » · échap le retire",
+    "waitingLeft": {
+      "one": "encore {count} en attente",
+      "many": "encore {count} en attente",
+      "other": "encore {count} en attente"
+    },
+    "waitingDropped": "« {text} » retiré de la liste d'attente."
   },
   "quiz": {
     "youWrote": "ta réponse : ",

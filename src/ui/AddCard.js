@@ -66,7 +66,8 @@ function withRepeats(items) {
 // `suggest` (from the welcome): { name, example, request? }, a deck name to start from, a card in your
 // pair and, for a first deck from AI help, what to ask it for.
 // `into`: straight to adding cards to this deck (+ Add cards in /cards). `ai`: settings.ai, for
-// suggestions while a card is typed (null: none).
+// suggestions while a card is typed (null: none). `waiting`: { list, done } for the words `dracosh add`
+// kept for later (src/quickadd.js): the deck's next one starts in the field.
 // the ways to add a card, a name and what to type side by side
 function Ways({ example, ai }) {
   const rows = [
@@ -89,7 +90,7 @@ function Ways({ example, ai }) {
   `;
 }
 
-export function AddCard({ current, actions, onDone, startNew = false, suggest = null, into = null, ai = null }) {
+export function AddCard({ current, actions, onDone, startNew = false, suggest = null, into = null, ai = null, waiting = null }) {
   const panel = usePanelWidth();
   const [step, setStep] = useState("loading"); // loading | pick | deck | line | back | direction | review | fix | saving
   const [decks, setDecks] = useState([]);
@@ -121,6 +122,25 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
   const lookup = useRef(0);
   const taken = useRef(new Set()); // the fronts whose suggestion was taken (Tab) in this /add
   const help = useAssist({ ai, actions, deck, step, typed, draft, added });
+  const [offered, setOffered] = useState(null); // { word, left, line }: a word `dracosh add` kept, in the field as `line`
+  const skipped = useRef(new Set()); // waiting words put aside in this /add (they stay on the list)
+  const offering = useRef(0); // the latest offer: one coming back after another, a ↑ or typing is dropped
+
+  // the deck's next waiting word, as the start of a card line ("perro = "), with AI's suggestion after it;
+  // in a deck with the language you're learning on the back, as its back (" = perro", the cursor before it)
+  function offerWaiting(deckName) {
+    if (!waiting) return;
+    const mark = ++offering.current;
+    Promise.all([waiting.list(), actions.languagesOf(deckName).catch(() => null)]).then(([words, found]) => {
+      if (mark !== offering.current) return;
+      const mine = words.filter((word) => word.deck === deckName && !skipped.current.has(frontKey(word.text)));
+      if (!mine.length) return setOffered(null);
+      const onBack = found?.learning?.side === "back";
+      const line = onBack ? ` = ${mine[0].text}` : `${mine[0].text} = `;
+      setOffered({ word: mine[0], left: mine.length - 1, line });
+      clearField(line, onBack);
+    }, () => {});
+  }
 
   useEffect(() => {
     actions.ownDecks().then(
@@ -139,14 +159,29 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
   // `dropped`: a card was half written (its front typed, or a paste not added) when /add ended
   const finish = () => onDone({ deck: newDeck?.name ?? null, removed: newDeck?.removed ?? [], stale: stale.current, added: added.length, dropped: Boolean(draft || pasted) });
 
-  const clearField = (initial = "") => {
-    setField((f) => ({ key: f.key + 1, initial }));
+  const clearField = (initial = "", atStart = false) => {
+    setField((f) => ({ key: f.key + 1, initial, atStart }));
     setTyped(initial);
     setDuplicate(null);
   };
 
   // the field changed: the preview follows, and a front already in the deck is flagged as you type
   function onType(value) {
+    // a waiting word cleared as it was offered (Esc) is dropped from the list; changed first, it's only put aside
+    // either way the next one takes its place
+    if (offered && !value.trim() && step === "line" && !editing) {
+      const word = offered.word;
+      setOffered(null);
+      if (typed === offered.line) {
+        waiting.done(word).then(
+          () => setMessage(t("add.waitingDropped", { text: word.text })),
+          (err) => (skipped.current.add(frontKey(word.text)), setError(err.message))
+        ).then(() => offerWaiting(deck.name));
+      } else {
+        skipped.current.add(frontKey(word.text));
+        offerWaiting(deck.name);
+      }
+    } else if (value.trim()) offering.current++; // typing your own card: no waiting word lands over it
     setTyped(value);
     setError("");
     if (step !== "line") return;
@@ -190,6 +225,7 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
     }
     setStep("line");
     noticeLanguages();
+    offerWaiting(deck.name);
   };
 
   // As cards come in, the guess at the deck's languages firms up: a new guess is said once, so a
@@ -227,6 +263,11 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
       }
       const { card, duplicate: existing } = await actions.addCardTo(deck.name, fields);
       if (existing) return setError(t("add.duplicateCard", { front: existing.front, deck: deck.name }));
+      // the waiting word this card was started from (its front or one of its answers) is off the list
+      if (offered && [card.front, ...(card.back ?? [])].some((side) => frontKey(side) === frontKey(offered.word.text))) {
+        await waiting.done(offered.word).catch(() => {});
+      }
+      setOffered(null);
       setDraft(null);
       setAdded((list) => [...list, card]);
       setMessage("");
@@ -311,6 +352,7 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
   function recall() {
     const last = added.at(-1);
     if (!last || step !== "line") return;
+    offering.current++;
     setEditing(last);
     setMessage(t("add.fixing", { front: plainFront(last.front) }));
     clearField(formatLine(last));
@@ -322,6 +364,7 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
     actions.languagesOf(list[index].name).then((found) => (shownPair.current = pairText(found)), () => {});
     clearField();
     setStep("line");
+    offerWaiting(list[index].name);
   }
 
   // Keys that aren't an answer to the question (the next card, typed straight away) keep the first
@@ -516,6 +559,7 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
         `}
         ${message && html`<${Box} marginTop=${1}><${Text} color=${theme.good}>${message}<//><//>`}
         ${languageNote && step === "line" && html`<${Text} dimColor>${t("add.languagesNow", { pair: languageNote })}<//>`}
+        ${offered && step === "line" && !editing && html`<${Box} marginTop=${1}><${Text} color=${theme.accent}>${t("add.waiting", { text: offered.word.text })}${offered.left ? ` · ${t("add.waitingLeft", { count: offered.left })}` : ""}<//><//>`}
         ${step === "back" && draft && html`<${Box} marginTop=${1}><${Text} dimColor>${draft.front}  =<//><//>`}
         ${fieldLabel &&
         html`
@@ -529,6 +573,7 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
                 key=${`${fieldLabel}-${field.key}`}
                 plain
                 initial=${field.ahead ? (shownAhead.current = typedAhead.current) : field.initial}
+                atStart=${!field.ahead && field.atStart}
                 onSubmit=${submit}
                 onExit=${back}
                 onChange=${onType}

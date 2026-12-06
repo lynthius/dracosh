@@ -394,7 +394,13 @@
       "nothingKept": "Nothing kept yet: space keeps a card, a keeps them all.",
       "listOff": "AI help is off: turn it on in /settings → AI help to ask for a list.",
       "needRequest": "Type what to ask AI for after the ?, like ?kitchen words."
-    }
+    },
+    "waiting": "From dracosh add: \"{text}\" · esc drops it",
+    "waitingLeft": {
+      "one": "{count} more waiting",
+      "other": "{count} more waiting"
+    },
+    "waitingDropped": "\"{text}\" dropped from the waiting list."
   },
   "quiz": {
     "youWrote": "you wrote ",

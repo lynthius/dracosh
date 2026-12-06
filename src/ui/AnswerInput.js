@@ -45,9 +45,9 @@ export function nextPart(value, cursor) {
 // `cardLine`: the field holds a card line ("front = back // example"), and Tab goes to its next part,
 // adding the " = " or " // " that starts it. `secret`: shown as dots (an API key). `ghost`: a suggestion
 // shown dimmed after the text while the cursor is at its end; Tab or → takes it in (`onGhost` hears that)
-export function AnswerInput({ onSubmit, onCommand, onExit, onEdit, onCancel, onChange, onRecall, onPaste, commands = COMMANDS, initial = "", commandOnly = false, plain = false, escLeaves = false, cardLine = false, secret = false, ghost = "", onGhost }) {
+export function AnswerInput({ onSubmit, onCommand, onExit, onEdit, onCancel, onChange, onRecall, onPaste, commands = COMMANDS, initial = "", atStart = false, commandOnly = false, plain = false, escLeaves = false, cardLine = false, secret = false, ghost = "", onGhost }) {
   const [value, setValue] = useState(initial);
-  const [cursor, setCursor] = useState(initial.length);
+  const [cursor, setCursor] = useState(atStart ? 0 : initial.length); // atStart: " = perro", the front goes first
   const [selected, setSelected] = useState(0);
   const isCommand = !plain && value.startsWith("/");
   const matches = isCommand ? matchCommands(value, commands) : [];

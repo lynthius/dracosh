@@ -27,7 +27,7 @@ import * as manage from "./manage.js";
 import { findDeck } from "./library.js";
 import { loadAllWords, loadWords, missingDeck } from "./words.js";
 import { runExport, runImport } from "./transfer.js";
-import { runQuickAdd } from "./quickadd.js";
+import { doneWaiting, runQuickAdd, waitingWords } from "./quickadd.js";
 
 const help = () => t("cli.help", { interval: formatInterval(DEFAULTS.everyMs), volume: DEFAULTS.volume });
 
@@ -235,7 +235,7 @@ async function main() {
   }
 
   // the session summary screen stays on screen after exit, so nothing more to print here
-  const app = render(React.createElement(App, { session, deck: deck.name, initialSettings: settings, initialMix: mix, alerts, persistSettings, library: manage, onSwitchDeck: (name) => (active = name), onMix: (decks) => (mix = decks) }));
+  const app = render(React.createElement(App, { session, deck: deck.name, initialSettings: settings, initialMix: mix, alerts, persistSettings, library: manage, onSwitchDeck: (name) => (active = name), onMix: (decks) => (mix = decks), waiting: { list: waitingWords, done: doneWaiting } }));
   await app.waitUntilExit();
   checking?.abort(); // a slow npm doesn't keep the closed quiz waiting
 }
