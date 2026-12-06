@@ -492,7 +492,17 @@
       }
     },
     "previewNoImport": "L'aperçu ne peut pas importer de cartes ; lance dracosh pour ça.",
-    "fromAi": "✦ L'IA a écrit cette carte, pas encore vérifiée : /cards"
+    "fromAi": "✦ L'IA a écrit cette carte, pas encore vérifiée : /cards",
+    "arrived": {
+      "one": "+ {count} nouvelle carte dans « {deck} » : {cards}",
+      "many": "+ {count} nouvelles cartes dans « {deck} » : {cards}",
+      "other": "+ {count} nouvelles cartes dans « {deck} » : {cards}"
+    },
+    "arrivedLater": {
+      "one": "+ {count} nouvelle carte dans « {deck} » : {cards} (elle arrive demain)",
+      "many": "+ {count} nouvelles cartes dans « {deck} » : {cards} (elles arrivent demain)",
+      "other": "+ {count} nouvelles cartes dans « {deck} » : {cards} (elles arrivent demain)"
+    }
   },
   "dragon": {
     "stages": {

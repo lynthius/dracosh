@@ -474,7 +474,15 @@
       }
     },
     "previewNoImport": "Die Vorschau kann keine Karten importieren; starte dafür dracosh.",
-    "fromAi": "✦ Die KI hat diese Karte geschrieben, noch nicht geprüft: /cards"
+    "fromAi": "✦ Die KI hat diese Karte geschrieben, noch nicht geprüft: /cards",
+    "arrived": {
+      "one": "+ {count} neue Karte in „{deck}“: {cards}",
+      "other": "+ {count} neue Karten in „{deck}“: {cards}"
+    },
+    "arrivedLater": {
+      "one": "+ {count} neue Karte in „{deck}“: {cards} (sie kommt morgen)",
+      "other": "+ {count} neue Karten in „{deck}“: {cards} (sie kommen morgen)"
+    }
   },
   "dragon": {
     "stages": {

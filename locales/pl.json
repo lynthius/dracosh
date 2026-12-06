@@ -510,7 +510,19 @@
       }
     },
     "previewNoImport": "Podgląd nie importuje kart; do tego uruchom dracosh.",
-    "fromAi": "✦ Tę kartę napisało AI i nie jest jeszcze sprawdzona: /cards"
+    "fromAi": "✦ Tę kartę napisało AI i nie jest jeszcze sprawdzona: /cards",
+    "arrived": {
+      "one": "+ {count} nowa karta w „{deck}”: {cards}",
+      "few": "+ {count} nowe karty w „{deck}”: {cards}",
+      "many": "+ {count} nowych kart w „{deck}”: {cards}",
+      "other": "+ {count} nowej karty w „{deck}”: {cards}"
+    },
+    "arrivedLater": {
+      "one": "+ {count} nowa karta w „{deck}”: {cards} (pojawi się jutro)",
+      "few": "+ {count} nowe karty w „{deck}”: {cards} (pojawią się jutro)",
+      "many": "+ {count} nowych kart w „{deck}”: {cards} (pojawią się jutro)",
+      "other": "+ {count} nowej karty w „{deck}”: {cards} (pojawią się jutro)"
+    }
   },
   "dragon": {
     "stages": {

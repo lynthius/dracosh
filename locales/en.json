@@ -471,7 +471,15 @@
       }
     },
     "previewNoImport": "The preview can't import cards; run dracosh for that.",
-    "fromAi": "✦ AI wrote this card and it isn't checked yet: /cards"
+    "fromAi": "✦ AI wrote this card and it isn't checked yet: /cards",
+    "arrived": {
+      "one": "+ {count} new card in {deck}: {cards}",
+      "other": "+ {count} new cards in {deck}: {cards}"
+    },
+    "arrivedLater": {
+      "one": "+ {count} new card in {deck}: {cards} (it comes tomorrow)",
+      "other": "+ {count} new cards in {deck}: {cards} (they come tomorrow)"
+    }
   },
   "dragon": {
     "stages": {

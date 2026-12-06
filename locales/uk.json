@@ -510,7 +510,19 @@
       }
     },
     "previewNoImport": "Попередній перегляд не імпортує карток; для цього запусти dracosh.",
-    "fromAi": "✦ Цю картку написав ШІ, її ще не перевірено: /cards"
+    "fromAi": "✦ Цю картку написав ШІ, її ще не перевірено: /cards",
+    "arrived": {
+      "one": "+ {count} нова картка в «{deck}»: {cards}",
+      "few": "+ {count} нові картки в «{deck}»: {cards}",
+      "many": "+ {count} нових карток у «{deck}»: {cards}",
+      "other": "+ {count} нової картки в «{deck}»: {cards}"
+    },
+    "arrivedLater": {
+      "one": "+ {count} нова картка в «{deck}»: {cards} (вона з'явиться завтра)",
+      "few": "+ {count} нові картки в «{deck}»: {cards} (вони з'являться завтра)",
+      "many": "+ {count} нових карток у «{deck}»: {cards} (вони з'являться завтра)",
+      "other": "+ {count} нової картки в «{deck}»: {cards} (вони з'являться завтра)"
+    }
   },
   "dragon": {
     "stages": {

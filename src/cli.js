@@ -7,7 +7,7 @@ import { createAlerts } from "./alerts.js";
 import { detectBackground } from "./background.js";
 import { issueBody, issueUrl, openInBrowser } from "./bug.js";
 import { checkAll, report } from "./doctor.js";
-import { existsSync } from "node:fs";
+import { existsSync, unwatchFile, watchFile } from "node:fs";
 import { language, setLanguage, t } from "./i18n.js";
 import { BACKUP_DIR, dailyBackup, listBackups, restoreBackup, saveUpgraded } from "./backup.js";
 import { ensureProgress, snapshot } from "./progress.js";
@@ -234,8 +234,17 @@ async function main() {
     refreshUpdate({ signal: checking.signal }).catch(() => {});
   }
 
+  // the library file changed (a card from `dracosh add` in another window): `then` runs; → stops watching
+  const watchLibrary = (then) => {
+    const changed = (now, before) => now.mtimeMs !== before.mtimeMs && then();
+    watchFile(DATA_FILES.library, { interval: 2000 }, changed);
+    return () => unwatchFile(DATA_FILES.library, changed);
+  };
+  // a change made in this window doesn't count as cards that came in from outside
+  const reads = new Set(["allDecks", "ownDecks", "languagesOf", "existingDeck", "existingCard", "previewImport", "cardsIn", "trash", "backupBeforeReset"]);
+  const actions = Object.fromEntries(Object.entries(manage).map(([name, value]) => [name, typeof value === "function" && !reads.has(name) ? (...args) => (session.quietly(), value(...args)) : value]));
   // the session summary screen stays on screen after exit, so nothing more to print here
-  const app = render(React.createElement(App, { session, deck: deck.name, initialSettings: settings, initialMix: mix, alerts, persistSettings, library: manage, onSwitchDeck: (name) => (active = name), onMix: (decks) => (mix = decks), waiting: { list: waitingWords, done: doneWaiting } }));
+  const app = render(React.createElement(App, { session, deck: deck.name, initialSettings: settings, initialMix: mix, alerts, persistSettings, library: actions, onSwitchDeck: (name) => (active = name), onMix: (decks) => (mix = decks), waiting: { list: waitingWords, done: doneWaiting }, watchLibrary }));
   await app.waitUntilExit();
   checking?.abort(); // a slow npm doesn't keep the closed quiz waiting
 }
