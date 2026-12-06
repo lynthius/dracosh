@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 process.env.DRACOSH_HOME = mkdtempSync(join(tmpdir(), "dracosh-"));
 after(() => rmSync(process.env.DRACOSH_HOME, { recursive: true, force: true }));
-const { cleanText, describeOutcome, draftCard, quickAdd, readText, runQuickAdd, shortcutLines, stableNode, waitingWords, WAITING_FILE } = await import("../src/quickadd.js");
+const { cleanText, describeOutcome, draftCard, hotkeyLines, quickAdd, readText, runQuickAdd, stableNode, waitingWords, WAITING_FILE } = await import("../src/quickadd.js");
 const { saveKey } = await import("../src/ai.js");
 const { t } = await import("../src/i18n.js");
 const { addCard, createDeck, emptyLibrary } = await import("../src/library.js");
@@ -384,35 +384,35 @@ test("adds running at the same moment each keep their card, and words waiting ea
   }
 });
 
-test("dracosh add --shortcut: the line with full paths, quoted, and what would stop it from working", async () => {
+test("dracosh add --hotkey: the line with full paths, quoted, and what would stop it from working", async () => {
   const lib = emptyLibrary();
   createDeck(lib, { name: `Mi "español" $HOME`, languages: { front: "es", back: "pl" } });
   await saveLibrary(lib);
   const at = { node: "/usr/local/bin/node", script: "/opt/it's/dracosh/src/cli.js", env: {} };
-  const mac = await shortcutLines({ ...at, platform: "darwin", deck: `mi "español" $home`, settings: { ai: null } });
+  const mac = await hotkeyLines({ ...at, platform: "darwin", deck: `mi "español" $home`, settings: { ai: null } });
   assert.match(mac[0], /Quick Action in Shortcuts/);
   assert.equal(mac[2], String.raw`  '/usr/local/bin/node' '/opt/it'\''s/dracosh/src/cli.js' add -y --deck='Mi "español" $HOME'`, "the deck's own name");
   assert.match(mac.at(-1), /AI help is off/);
-  await assert.rejects(shortcutLines({ ...at, platform: "darwin", deck: "Nope", settings: {} }), /Nope/, "a deck that isn't there fails now");
+  await assert.rejects(hotkeyLines({ ...at, platform: "darwin", deck: "Nope", settings: {} }), /Nope/, "a deck that isn't there fails now");
 
-  const linux = await shortcutLines({ ...at, platform: "linux", env: { DRACOSH_HOME: "/tmp/d" }, settings: { ai: null } });
+  const linux = await hotkeyLines({ ...at, platform: "linux", env: { DRACOSH_HOME: "/tmp/d" }, settings: { ai: null } });
   assert.match(linux[0], /needs xclip/);
   assert.equal(linux[2], String.raw`  sh -c 'xclip -o | DRACOSH_HOME='\''/tmp/d'\'' '\''/usr/local/bin/node'\'' '\''/opt/it'\''\'\'''\''s/dracosh/src/cli.js'\'' add -y'`, "quoted once more for sh -c; a home of its own goes along");
-  const wayland = await shortcutLines({ ...at, platform: "linux", env: { WAYLAND_DISPLAY: "wayland-0" }, settings: { ai: null } });
+  const wayland = await hotkeyLines({ ...at, platform: "linux", env: { WAYLAND_DISPLAY: "wayland-0" }, settings: { ai: null } });
   assert.match(wayland[2], /^ {2}sh -c 'wl-paste -p -n \| /);
-  assert.deepEqual(await shortcutLines({ ...at, platform: "win32", settings: {} }), [t("quickAdd.shortcut.windows")]);
+  assert.deepEqual(await hotkeyLines({ ...at, platform: "win32", settings: {} }), [t("quickAdd.hotkey.windows")]);
 
-  const npx = await shortcutLines({ ...at, script: "/Users/a/.npm/_npx/1a2b/node_modules/dracosh/src/cli.js", platform: "darwin", settings: { ai: { provider: "ollama", model: "m" } } });
+  const npx = await hotkeyLines({ ...at, script: "/Users/a/.npm/_npx/1a2b/node_modules/dracosh/src/cli.js", platform: "darwin", settings: { ai: { provider: "ollama", model: "m" } } });
   assert.equal(npx.length, 5);
   assert.match(npx.at(-1), /npm install -g dracosh/, "npx's cache can go away");
 
   const cloud = { ai: { provider: "openai", model: "m" } };
-  assert.match((await shortcutLines({ ...at, platform: "darwin", settings: cloud })).at(-1), /save your OpenAI key in Dracosh/, "a key only in the environment isn't seen");
+  assert.match((await hotkeyLines({ ...at, platform: "darwin", settings: cloud })).at(-1), /save your OpenAI key in Dracosh/, "a key only in the environment isn't seen");
   const custom = { ai: { provider: "custom", model: "m", url: "http://127.0.0.1:9/v1" } };
-  assert.equal((await shortcutLines({ ...at, platform: "darwin", settings: custom })).length, 3, "a server that needs no key");
-  assert.equal((await shortcutLines({ ...at, platform: "darwin", settings: custom, env: { DRACOSH_AI_KEY: "k" } })).length, 5, "its key only in the environment");
+  assert.equal((await hotkeyLines({ ...at, platform: "darwin", settings: custom })).length, 3, "a server that needs no key");
+  assert.equal((await hotkeyLines({ ...at, platform: "darwin", settings: custom, env: { DRACOSH_AI_KEY: "k" } })).length, 5, "its key only in the environment");
   await saveKey("openai", "sk-test");
-  assert.equal((await shortcutLines({ ...at, platform: "darwin", settings: cloud })).length, 3, "a saved key: nothing to add");
+  assert.equal((await hotkeyLines({ ...at, platform: "darwin", settings: cloud })).length, 3, "a saved key: nothing to add");
 });
 
 test("the node in the line is the one your PATH names, not the versioned file it links to", { skip: process.platform === "win32" }, () => {

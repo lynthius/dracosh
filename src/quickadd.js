@@ -302,11 +302,11 @@ export function stableNode(node = process.execPath, path = process.env.PATH ?? "
 
 const quote = (text) => `'${String(text).replace(/'/g, "'\\''")}'`;
 
-// `dracosh add --shortcut`: the command for a keyboard shortcut that adds the selected text, with full
+// `dracosh add --hotkey`: the command for a keyboard shortcut that adds the selected text, with full
 // paths (a shortcut runs without your shell's PATH), and what would stop it from working → lines to print.
 // `script`: this cli.js; `env`: for DRACOSH_HOME, which the shortcut wouldn't see either.
-export async function shortcutLines({ deck, settings, script, node = stableNode(), platform = process.platform, env = process.env }) {
-  if (platform === "win32") return [t("quickAdd.shortcut.windows")];
+export async function hotkeyLines({ deck, settings, script, node = stableNode(), platform = process.platform, env = process.env }) {
+  if (platform === "win32") return [t("quickAdd.hotkey.windows")];
   const named = deck ? await startingDeck({ deck, settings }) : null; // a deck that isn't there fails now, not in the shortcut
   const home = env.DRACOSH_HOME ? `DRACOSH_HOME=${quote(resolve(env.DRACOSH_HOME))} ` : "";
   const command = `${home}${quote(node)} ${quote(script)} add -y${named ? ` --deck=${quote(named)}` : ""}`;
@@ -314,18 +314,18 @@ export async function shortcutLines({ deck, settings, script, node = stableNode(
   const paste = env.WAYLAND_DISPLAY ? "wl-paste -p -n" : "xclip -o";
   const lines =
     platform === "darwin"
-      ? [t("quickAdd.shortcut.mac"), "", `  ${command}`]
+      ? [t("quickAdd.hotkey.mac"), "", `  ${command}`]
       : platform === "linux"
-        ? [t("quickAdd.shortcut.linux", { tool: paste.split(" ")[0] }), "", `  sh -c ${quote(`${paste} | ${command}`)}`]
-        : [t("quickAdd.shortcut.anywhere"), "", `  ${command}`];
+        ? [t("quickAdd.hotkey.linux", { tool: paste.split(" ")[0] }), "", `  sh -c ${quote(`${paste} | ${command}`)}`]
+        : [t("quickAdd.hotkey.anywhere"), "", `  ${command}`];
   const notes = [];
-  if (/[\\/](_npx|dlx)[\\/]|[\\/]bunx-/.test(script)) notes.push(t("quickAdd.shortcut.npx"));
+  if (/[\\/](_npx|dlx)[\\/]|[\\/]bunx-/.test(script)) notes.push(t("quickAdd.hotkey.npx"));
   const ai = settings.ai;
   const provider = PROVIDERS[ai?.provider];
   // a key the model needs, or one you gave it only in the environment, which a shortcut doesn't see
   const needsKey = provider && (provider.needsKey || Boolean(provider.keyEnv && env[provider.keyEnv]?.trim()));
-  if (!ai) notes.push(t("quickAdd.shortcut.noAi"));
-  else if (needsKey && !(await keySaved(ai.provider, ai.url))) notes.push(t("quickAdd.shortcut.key", { provider: providerName(ai.provider) }));
+  if (!ai) notes.push(t("quickAdd.hotkey.noAi"));
+  else if (needsKey && !(await keySaved(ai.provider, ai.url))) notes.push(t("quickAdd.hotkey.key", { provider: providerName(ai.provider) }));
   return notes.length ? [...lines, "", ...notes] : lines;
 }
 

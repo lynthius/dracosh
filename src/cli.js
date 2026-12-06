@@ -28,7 +28,7 @@ import * as manage from "./manage.js";
 import { findDeck } from "./library.js";
 import { loadAllWords, loadWords, missingDeck } from "./words.js";
 import { runExport, runImport } from "./transfer.js";
-import { doneWaiting, runQuickAdd, shortcutLines, waitingWords } from "./quickadd.js";
+import { doneWaiting, hotkeyLines, runQuickAdd, waitingWords } from "./quickadd.js";
 
 const help = () => t("cli.help", { interval: formatInterval(DEFAULTS.everyMs), volume: DEFAULTS.volume });
 
@@ -162,7 +162,7 @@ async function main() {
       stats: { type: "boolean", default: false },
       data: { type: "boolean", default: false },
       preview: { type: "boolean", default: false },
-      shortcut: { type: "boolean", default: false },
+      hotkey: { type: "boolean", default: false },
       yes: { type: "boolean", short: "y", default: false },
       help: { type: "boolean", short: "h", default: false }
     }
@@ -175,9 +175,9 @@ async function main() {
   if ((command === "import" || command === "export") && args.length > 1) throw new Error(t("cli.oneFile", { command }));
   if (command === "import") return runImport(args[0], values);
   if (command === "export") return runExport(args[0], values);
-  if (values.shortcut && (command !== "add" || args.length)) throw new Error(t("quickAdd.shortcut.alone"));
-  if (values.shortcut) {
-    const lines = await shortcutLines({ deck: values.deck, settings: normalizeSettings(await loadSettingsRaw()), script: fileURLToPath(import.meta.url) });
+  if (values.hotkey && (command !== "add" || args.length)) throw new Error(t("quickAdd.hotkey.alone"));
+  if (values.hotkey) {
+    const lines = await hotkeyLines({ deck: values.deck, settings: normalizeSettings(await loadSettingsRaw()), script: fileURLToPath(import.meta.url) });
     return console.log(lines.join("\n"));
   }
   if (command === "add") {
