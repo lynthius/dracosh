@@ -38,6 +38,8 @@ const splitAnswers = (text) => text.split(";").map((part) => show(part).trim()).
 // so /add asks for the back next (a cloze card doesn't need one: the gaps are its answers).
 export function parseLine(line, { separator = " = " } = {}) {
   let hidden = hide(String(line ?? "").trim());
+  // "= kot" is a back still waiting for its front
+  if (separator === " = " && hidden.startsWith("= ")) hidden = ` ${hidden}`;
   // "kot =" is a front still waiting for its back
   if (separator === " = " && !hidden.includes(separator) && hidden.endsWith(" =")) hidden = hidden.slice(0, -2).trimEnd();
   // without a back, " // " still starts the example: "Ella {{come}} pan. // She eats bread."
@@ -67,8 +69,9 @@ export function parseBack(text) {
 // otherwise read as an escape (before = ; // {{ \ or at the end of a piece).
 const backslashes = (text, { cloze = false } = {}) => text.replace(cloze ? /\\(?=[=;\\]|\/\/|$)/g : /\\(?=[=;\\]|\/\/|\{\{|$)/g, "\\\\");
 export function formatLine({ front, back = [], example = "", cloze = false }) {
-  // " //" in the front is escaped too: without a back it would start the example
-  let line = backslashes(front, { cloze }).replace(/ =/g, " \\=").replace(/(^|\s)\/\//g, "$1\\//");
+  // " //" in the front is escaped too: without a back it would start the example; "=" at its start
+  // would read as a back without a front
+  let line = backslashes(front, { cloze }).replace(/(^| )=/g, "$1\\=").replace(/(^|\s)\/\//g, "$1\\//");
   if (!cloze) line = line.replace(/\{\{/g, "\\{{");
   const backText = back.map((answer) => backslashes(answer).replace(/;/g, "\\;").replace(/(^|\s)\/\//g, "$1\\//")).join("; ");
   // a cloze card needs no back, so its example can follow right after the front (unless an "=" in it
