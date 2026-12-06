@@ -67,6 +67,7 @@ dracosh --preview
 dracosh restore            # list your backups; dracosh restore 2 brings one back
 dracosh doctor             # check sound, voices, notifications, AI help and your data; says what to fix
 dracosh bug                # report a bug: opens a GitHub issue with your system's details filled in
+dracosh add perro          # add a word without opening the quiz, see Add a word from anywhere below
 dracosh import words.csv   # add cards from a file, see Import and export below
 dracosh export spanish.txt --deck "Spanish"
 ```
@@ -108,6 +109,32 @@ Any card can be checked too: open it in `/cards` and pick "Check with AI". It lo
 Only the word or request you typed and a few cards of the same deck are sent (for a list, also the fronts it shouldn't repeat; for a check, the card), so a request costs very little; a small model is plenty, and one that doesn't think first answers fastest. Nothing is added by AI alone: you keep or take every card.
 
 What it costs stays in sight: `/settings` shows "free" next to a model on your computer and "paid per use" next to a cloud one, and when you pick a cloud model the small, cheap ones come first. If something goes wrong, the message says what to do: a missing or wrong key, a local server that isn't running, too many requests, or an account out of credit.
+
+## Add a word from anywhere
+
+`dracosh add perro` in any terminal opens a small window: the deck and the direction on top, and the card AI help wrote under it, like "el perro = pies" with an example. Enter adds it, `e` fixes it first, `s` turns it round (for a word typed in your own language), ←/→ picks another deck for this word, and Esc adds nothing. `dracosh add` with no word adds one after another until Esc. A whole card line (`perro = pies`) goes in as typed. The deck is the one from `--deck`, otherwise the one you practise.
+
+It works while the quiz runs in another window: the quiz picks the card up at its next question and says so in one line.
+
+When AI help is off or can't answer (offline, too slow, or the word isn't in the language you're learning), the word isn't lost: it waits, and `/add` in that deck offers it, already in the field, for you to write its other side.
+
+### Add selected text with a keyboard shortcut
+
+`dracosh add -y` adds the text it gets on standard input without asking, and a notification says what happened: the card it added, a card that was already there, or a word kept for `/add`. A keyboard shortcut runs without your shell's PATH and environment, so `dracosh add --hotkey` prints the command with full paths. Two things to have in place first:
+
+- Install Dracosh with `npm install -g dracosh`. A line printed from `npx` stops working when npx clears its cache.
+- Save your AI key in `/settings` → AI help. A key that's only in an environment variable isn't seen by the shortcut.
+
+On macOS, with Shortcuts:
+
+1. Run `dracosh add --hotkey` (with `--deck "Spanish"` to always add to one deck) and copy the line it prints.
+2. In Shortcuts, turn on Settings → Advanced → Allow Running Scripts.
+3. Make a new shortcut. In its details (ⓘ), turn on Use as Quick Action with Services Menu, then click Add Keyboard Shortcut and press the keys you want (a few are taken by the system).
+4. At the top of the shortcut, click what it receives and leave only Text: "Receive Text from Quick Actions".
+5. Add a Run Shell Script action: Input "Shortcut Input", Pass Input "to stdin", and paste the line.
+6. Select a word in any app and press the keys.
+
+On Linux, `dracosh add --hotkey` prints `sh -c '…'` around `xclip -o` (or `wl-paste -p` on Wayland, from `wl-clipboard`). Add it as a custom shortcut in your desktop's keyboard settings: it adds the text you selected last.
 
 ## Natural voices
 
@@ -213,7 +240,7 @@ The other languages live next to it in `locales/`, the tour included. `npm test`
 
 Coming next, roughly in this order:
 
-- 1.1: `dracosh add`, to add a word without opening the quiz, with its translation from AI help; also from text you select anywhere on macOS.
+- 1.2: when a word you add with a keyboard shortcut isn't in the language you're learning, the notification says so, instead of only that AI help couldn't write its card.
 
 ## License
 
