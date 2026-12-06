@@ -1,6 +1,7 @@
 import { rename } from "node:fs/promises";
-import { join } from "node:path";
-import { AiError, PROVIDERS } from "./ai.js";
+import { realpathSync } from "node:fs";
+import { delimiter, isAbsolute, join, resolve } from "node:path";
+import { AiError, keySaved, providerName, PROVIDERS } from "./ai.js";
 import { deckKind, quickCard, suggestCard } from "./assist.js";
 import { dailyBackup } from "./backup.js";
 import { formatLine, gapsOf, parseBack, parseLine } from "./cardline.js";
@@ -284,6 +285,50 @@ function readInput(stream) {
 // `settings`: the settings, or a function that loads them (a damaged file is then told like any error).
 // `dialog(text, deck, settings)`: the terminal's screen (src/ui/QuickAdd.js), when there's a terminal to
 // answer it → { added: [outcomes], error? }
+// this node as your PATH names it ("/opt/homebrew/bin/node"), so the line outlives an upgrade that
+// moves the versioned file it points to
+export function stableNode(node = process.execPath, path = process.env.PATH ?? "") {
+  const real = (file) => {
+    try {
+      return realpathSync(file);
+    } catch {
+      return null;
+    }
+  };
+  const target = real(node);
+  const named = path.split(delimiter).filter((dir) => isAbsolute(dir)).map((dir) => join(dir, process.platform === "win32" ? "node.exe" : "node"));
+  return named.find((file) => target && real(file) === target) ?? node;
+}
+
+const quote = (text) => `'${String(text).replace(/'/g, "'\\''")}'`;
+
+// `dracosh add --shortcut`: the command for a keyboard shortcut that adds the selected text, with full
+// paths (a shortcut runs without your shell's PATH), and what would stop it from working → lines to print.
+// `script`: this cli.js; `env`: for DRACOSH_HOME, which the shortcut wouldn't see either.
+export async function shortcutLines({ deck, settings, script, node = stableNode(), platform = process.platform, env = process.env }) {
+  if (platform === "win32") return [t("quickAdd.shortcut.windows")];
+  const named = deck ? await startingDeck({ deck, settings }) : null; // a deck that isn't there fails now, not in the shortcut
+  const home = env.DRACOSH_HOME ? `DRACOSH_HOME=${quote(resolve(env.DRACOSH_HOME))} ` : "";
+  const command = `${home}${quote(node)} ${quote(script)} add -y${named ? ` --deck=${quote(named)}` : ""}`;
+  // on Wayland the selection is read with wl-paste (wl-clipboard), on X with xclip
+  const paste = env.WAYLAND_DISPLAY ? "wl-paste -p -n" : "xclip -o";
+  const lines =
+    platform === "darwin"
+      ? [t("quickAdd.shortcut.mac"), "", `  ${command}`]
+      : platform === "linux"
+        ? [t("quickAdd.shortcut.linux", { tool: paste.split(" ")[0] }), "", `  sh -c ${quote(`${paste} | ${command}`)}`]
+        : [t("quickAdd.shortcut.anywhere"), "", `  ${command}`];
+  const notes = [];
+  if (/[\\/](_npx|dlx)[\\/]|[\\/]bunx-/.test(script)) notes.push(t("quickAdd.shortcut.npx"));
+  const ai = settings.ai;
+  const provider = PROVIDERS[ai?.provider];
+  // a key the model needs, or one you gave it only in the environment, which a shortcut doesn't see
+  const needsKey = provider && (provider.needsKey || Boolean(provider.keyEnv && env[provider.keyEnv]?.trim()));
+  if (!ai) notes.push(t("quickAdd.shortcut.noAi"));
+  else if (needsKey && !(await keySaved(ai.provider, ai.url))) notes.push(t("quickAdd.shortcut.key", { provider: providerName(ai.provider) }));
+  return notes.length ? [...lines, "", ...notes] : lines;
+}
+
 export async function runQuickAdd(args, { deck } = {}, settings = {}, { stdin = process.stdin, stdout = process.stdout, notify = notifyOnce, dialog = null } = {}) {
   const watched = Boolean(stdout.isTTY);
   try {
