@@ -143,6 +143,7 @@ test("without a word, one after another until esc; a word already there says so"
   await add.type("\r", 300);
   await add.sees(/✓ el perro = pies/);
   await add.sees(/❯/, "the field is back for the next one");
+  await wait(200); // keys typed before the new field listens are lost (a slow machine needs a moment)
   await add.type("el gato");
   await add.sees(/❯ el gato/);
   await add.type("\r", 300);

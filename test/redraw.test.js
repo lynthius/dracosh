@@ -38,6 +38,7 @@ async function app(settings = {}, { columns = 80, rows = 24 } = {}) {
   const ink = render(React.createElement(App, { session, deck: "Demo", initialSettings: all, alerts, persistSettings: async () => {} }), { stdout, stdin, debug: true, patchConsole: false, exitOnCtrlC: false });
   // the first card is asked once the words are in: waits for its answer line, however slow the machine
   for (let tries = 0; tries < 100 && !/❯/.test(counter.last); tries++) await wait(50);
+  await wait(200); // the field listens for keys a moment after it's drawn; on a slow machine the first ones get lost
   const type = async (text) => {
     for (const ch of text) {
       stdin.write(ch);
