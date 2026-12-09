@@ -8,7 +8,7 @@ import { formatLine, gapsOf, parseBack, parseLine } from "./cardline.js";
 import { t } from "./i18n.js";
 import { frontKey } from "./judge.js";
 import { deckLanguages, homeLanguages, isKnown, learningSide } from "./language.js";
-import { cardsOf, findDeck, sameName } from "./library.js";
+import { cardsOf, findDeck, plainText, sameName } from "./library.js";
 import { withFileLock } from "./lock.js";
 import { libraryActions } from "./manage.js";
 import { notifyOnce } from "./notify.js";
@@ -368,7 +368,7 @@ export async function runQuickAdd(args, { deck } = {}, settings = {}, { stdin = 
     }
     const line = describeOutcome(outcome);
     console.log(line);
-    if (outcome.error && watched) console.error(outcome.error.message);
+    if (outcome.error && watched) console.error(plainText(outcome.error.message));
     if (!watched) await notify(line);
     process.exitCode = outcome.status === "added" ? 0 : 2;
   } catch (err) {

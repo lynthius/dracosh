@@ -1,5 +1,6 @@
 import { t } from "./i18n.js";
 import { randomBytes } from "node:crypto";
+import { stripVTControlCharacters } from "node:util";
 import { frontKey } from "./judge.js";
 import { gapsOf } from "./cardline.js";
 
@@ -30,8 +31,15 @@ export const newId = (prefix) => `${prefix}${Date.now().toString(36)}${randomByt
 
 export const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+// card text and deck names never carry control characters: an escape sequence from a shared deck or
+// a model's answer could clear the screen, change the title or write the clipboard when it's shown
+// (whole sequences first, so "\x1b[31mred" is "red", then any control character left)
+const CONTROL = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g;
+export const plainText = (value) => stripVTControlCharacters(String(value ?? "")).replace(CONTROL, "");
+const plainCard = (card) => ({ ...card, front: plainText(card.front), back: card.back.map(plainText), ...(isText(card.example) && { example: plainText(card.example) }), ...(Array.isArray(card.tags) && { tags: card.tags.map(plainText) }) });
+
 function cleanList(values) {
-  const list = (Array.isArray(values) ? values : [values]).map((v) => String(v ?? "").trim()).filter(Boolean);
+  const list = (Array.isArray(values) ? values : [values]).map((v) => plainText(v).trim()).filter(Boolean);
   return [...new Set(list)];
 }
 
@@ -67,8 +75,9 @@ export function upgradeLibrary(raw) {
       return null;
     }
   };
-  const trash = cleanTrash(raw.trash);
-  return { version: LIBRARY_VERSION, decks: decks.map((deck) => ({ ...deck, languages: tidy(deck.languages) })), cards, ...(trash.length && { trash }) };
+  const trash = cleanTrash(raw.trash).map((entry) => ({ ...entry, deck: { ...entry.deck, name: plainText(entry.deck.name) }, cards: entry.cards.map(plainCard) }));
+  // a library saved before control characters were kept out, or a backup from elsewhere
+  return { version: LIBRARY_VERSION, decks: decks.map((deck) => ({ ...deck, name: plainText(deck.name), languages: tidy(deck.languages) })), cards: cards.map(plainCard), ...(trash.length && { trash }) };
 }
 
 // The trash: decks and cards deleted in the last TRASH_DAYS, each with their progress, so they can come
@@ -179,7 +188,7 @@ export function restoreDeck(library, entryId) {
 
 // A deck's new name: not empty, not too long, and not another deck's → the deck
 export function renameDeck(library, deckId, name) {
-  const trimmed = String(name ?? "").trim();
+  const trimmed = plainText(name).trim();
   if (!trimmed) throw new Error(t("errors.deckNeedsName"));
   if (Array.from(trimmed).length > MAX_DECK_NAME) throw new Error(t("errors.deckNameTooLong", { max: MAX_DECK_NAME }));
   const deck = library.decks.find((d) => d.id === deckId);
@@ -194,7 +203,7 @@ export const findDeck = (library, nameOrId) =>
   library.decks.find((deck) => deck.id === nameOrId) ?? library.decks.find((deck) => sameName(deck.name, nameOrId)) ?? null;
 
 export function createDeck(library, { name, type = "translation", languages = null, directions = "both", tour = false, now = Date.now() }) {
-  const trimmed = String(name ?? "").trim();
+  const trimmed = plainText(name).trim();
   if (!trimmed) throw new Error(t("errors.deckNeedsName"));
   if (Array.from(trimmed).length > MAX_DECK_NAME) throw new Error(t("errors.deckNameTooLong", { max: MAX_DECK_NAME }));
   const existing = findDeck(library, trimmed);
@@ -262,7 +271,7 @@ export const frontIndex = (library, deckId) => new Map(cardsOf(library, deckId).
 // `fromAnki`: it came from a note of Anki's own (see apkg.js), which Anki still has
 export function addCard(library, deckId, { front, back, example = "", tags = [], cloze = false, id, guid, fromAnki = false, ai = false, now = Date.now() }, index = null) {
   if (!library.decks.some((deck) => deck.id === deckId)) throw new Error("That deck doesn't exist.");
-  const cleanFront = String(front ?? "").trim();
+  const cleanFront = plainText(front).trim();
   const cleanBack = cleanList(back);
   const isCloze = Boolean(cloze) && gapsOf(cleanFront).length > 0;
   if (!cleanFront) throw new Error(t("errors.cardNeedsFront"));
@@ -271,7 +280,7 @@ export function addCard(library, deckId, { front, back, example = "", tags = [],
   const duplicate = findDuplicate(library, deckId, cleanFront, index);
   if (duplicate) return { card: null, duplicate };
 
-  const card = { id: id ? String(id) : newId("c"), deckId, front: cleanFront, back: cleanBack, example: String(example).trim(), tags: cleanList(tags), ...(isCloze && { cloze: true }), ...(guid && { guid: String(guid) }), ...(fromAnki && { fromAnki: true }), ...(ai && { ai: true }), created: now, updated: now };
+  const card = { id: id ? String(id) : newId("c"), deckId, front: cleanFront, back: cleanBack, example: plainText(example).trim(), tags: cleanList(tags), ...(isCloze && { cloze: true }), ...(guid && { guid: String(guid) }), ...(fromAnki && { fromAnki: true }), ...(ai && { ai: true }), created: now, updated: now };
   if (id && library.cards.some((c) => c.id === card.id)) throw new Error(`A card with id ${card.id} already exists.`);
   library.cards.push(card);
   index?.set(frontKey(cleanFront), card);
@@ -281,7 +290,7 @@ export function addCard(library, deckId, { front, back, example = "", tags = [],
 export function updateCard(library, cardId, patch, now = Date.now()) {
   const card = library.cards.find((c) => c.id === cardId);
   if (!card) throw new Error("That card doesn't exist.");
-  const front = patch.front !== undefined ? String(patch.front).trim() : card.front;
+  const front = patch.front !== undefined ? plainText(patch.front).trim() : card.front;
   const back = patch.back !== undefined ? cleanList(patch.back) : card.back;
   const cloze = (patch.cloze !== undefined ? Boolean(patch.cloze) : Boolean(card.cloze)) && gapsOf(front).length > 0;
   if (!front) throw new Error(t("errors.cardNeedsFront"));
@@ -291,7 +300,7 @@ export function updateCard(library, cardId, patch, now = Date.now()) {
   Object.assign(card, { front, back });
   if (cloze) card.cloze = true;
   else delete card.cloze;
-  if (patch.example !== undefined) card.example = String(patch.example).trim();
+  if (patch.example !== undefined) card.example = plainText(patch.example).trim();
   if (patch.tags !== undefined) card.tags = cleanList(patch.tags);
   // a card written by AI help stays marked (`ai`) until it's changed or checked
   if (patch.ai) card.ai = true;

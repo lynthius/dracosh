@@ -25,7 +25,7 @@ import { checksForUpdates, knownUpdate, refreshUpdate, updateLine } from "./upda
 import { applyTheme, setBackground } from "./ui/kit.js";
 import { ALREADY_RUNNING, acquireLock, runningPid } from "./lock.js";
 import * as manage from "./manage.js";
-import { findDeck } from "./library.js";
+import { findDeck, plainText } from "./library.js";
 import { loadAllWords, loadWords, missingDeck } from "./words.js";
 import { runExport, runImport } from "./transfer.js";
 import { doneWaiting, hotkeyLines, runQuickAdd, waitingWords } from "./quickadd.js";
@@ -263,6 +263,6 @@ main().catch((err) => {
     console.error(t("cli.cantUseFolder", { home: HOME, code: err.code }));
     process.exit(1);
   }
-  console.error(err.message);
+  console.error(plainText(err.message));
   process.exit(1);
 });

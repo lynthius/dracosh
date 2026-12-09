@@ -13,7 +13,7 @@ import { ankiDecks, connect, exportDeck, importIntoAnki, noteType } from "./anki
 import { loadSqlite } from "./sqlite.js";
 import { EXPORT_FORMATS, toAnki, toCsv, toDracoshText } from "./exporter.js";
 import { deckLanguages, isKnown, languageName } from "./language.js";
-import { cardsOf, findDeck, MAX_DECK_NAME } from "./library.js";
+import { cardsOf, findDeck, MAX_DECK_NAME, plainText } from "./library.js";
 import { ALREADY_RUNNING, runningPid, withFileLock } from "./lock.js";
 import { checkState, damaged, DATA_FILES, HOME, loadLibrary, loadState, readJson, saveLibrary, saveState } from "./store.js";
 import { upgradeLibrary } from "./library.js";
@@ -31,7 +31,7 @@ const looksUtf16 = (bytes) => {
   const zeros = (offset) => sample.filter((byte, i) => i % 2 === offset && byte === 0).length;
   return sample.length >= 4 && Math.max(zeros(0), zeros(1)) > sample.length * 0.3 && Math.min(zeros(0), zeros(1)) === 0;
 };
-const out = (text = "") => console.log(text);
+const out = (text = "") => console.log(plainText(text)); // card text from a file is shown, never run by the terminal
 
 // Ctrl+C or Ctrl+D at a question stops here, before anything is written
 async function ask(question) {

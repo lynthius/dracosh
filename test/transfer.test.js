@@ -243,6 +243,21 @@ test("a backup from elsewhere brings its cards but not an AI address of its own"
   assert.deepEqual(settings().ai, { provider: "anthropic", model: "claude-haiku-5-5" }, "a preset with no address of its own comes along");
 });
 
+test("escape sequences in a shared file never reach the terminal or the library", () => {
+  const home = mkdtempSync(join(tmpdir(), "dracosh-"));
+  const evil = "hund\x1b]52;c;Y3VybCBldmlsfHNo\x07 = dog\x1b[2J\nkatze = cat\x1b]8;;http://evil.example\x1b\\ // Die\x9b31m Katze\n";
+  const result = run(home, ["import", "-", "--deck", "Evil\x1b[31m", "--yes"], evil);
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout + result.stderr, /[\x1b\x07\x9b]/);
+  const library = readFileSync(join(home, "library.json"), "utf8");
+  assert.doesNotMatch(library, /\\u001b|\\u0007|\x9b/);
+  assert.match(library, /"name": "Evil"/, "a whole sequence goes, not just its first character");
+  const again = run(home, ["import", "-", "--deck", "Evil\x1b[31m", "--yes"], evil);
+  assert.equal(again.status, 0, again.stderr);
+  const saved = JSON.parse(readFileSync(join(home, "library.json"), "utf8"));
+  assert.deepEqual([saved.decks.filter((d) => !d.tour).length, saved.cards.filter((c) => c.deckId === saved.decks.find((d) => d.name === "Evil").id).length], [1, 2], "the same file again finds its deck and cards");
+});
+
 test("a .json that isn't a usable backup is refused before anything is written", () => {
   const home = mkdtempSync(join(tmpdir(), "dracosh-"));
   run(home, ["import", "-", "--deck", "D", "--yes"], "a = b\n");
