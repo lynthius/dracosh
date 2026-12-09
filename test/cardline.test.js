@@ -58,6 +58,7 @@ test("a card turned back into a line reads the same again", () => {
 
 test("edge cases: a trailing ' =', an example right after ' =', escaped braces next to a gap, empty and nested gaps", () => {
   assert.deepEqual(card("kot ="), { front: "kot", back: [], example: "", cloze: false, hasBack: false });
+  assert.deepEqual(card(" = cat // My cat."), { front: "", back: ["cat"], example: "My cat.", cloze: false, hasBack: true }, "a back still waiting for its front");
   assert.deepEqual(card("kot = // Mój kot śpi."), { front: "kot", back: [], example: "Mój kot śpi.", cloze: false, hasBack: true });
   const escaped = parseLine("\\{{a}} {{b}} c");
   assert.deepEqual([escaped.front, gapsOf(escaped.front)], ["\\{{a}} {{b}} c", ["b"]], "the escaped braces stay text");

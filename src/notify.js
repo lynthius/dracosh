@@ -42,3 +42,10 @@ export function createNotifier({ kind = findNotifier(), run = execFile, bell = r
     }
   };
 }
+
+// One notification from a run that ends right after it (dracosh add from a Quick Action): waits for
+// it, so quitting doesn't cut it off. → whether it showed
+export function notifyOnce(text, { kind = findNotifier(), run = execFile } = {}) {
+  if (!COMMANDS[kind]) return Promise.resolve(false);
+  return new Promise((resolve) => run(kind, COMMANDS[kind](text), { windowsHide: true, timeout: TIMEOUT_MS }, (err) => resolve(!err)));
+}

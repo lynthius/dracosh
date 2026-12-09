@@ -2,7 +2,7 @@ import { t as say } from "./i18n.js"; // `t` and `text` are taken here (the cloc
 import { blankGap, plainFront } from "./cardline.js";
 import { ALMOST, closestCandidate, judge } from "./judge.js";
 import { addVacation, applyAnswer, applyCaughtUp, markWorkWaiting, applyOverrule, calendarMonth, cancelVacations, dropElement, ensureProgress, markBadgesSeen, missedOn, recordMiss, snapshot, undoMiss, unseenBadges, vacationInfo } from "./progress.js";
-import { describeDue, grade, intervalDays, itemKey, nextDueAt, pickNext, Rating, ratingFor, startOfTomorrow } from "./scheduler.js";
+import { describeDue, grade, intervalDays, itemKey, NEW_PER_DAY, newToday, nextDueAt, pickNext, Rating, ratingFor, startOfTomorrow } from "./scheduler.js";
 import { recordAnswer, saveState, STATE_VERSION } from "./store.js";
 import { createTipDeck } from "./tips.js";
 import { dayKey } from "./dates.js";
@@ -48,6 +48,20 @@ export function createSession({ loadWords, loadAllWords, state, getSettings, sav
   let lastWrong = null; // the latest wrong answer, until the next question: /correct can still overrule it
   let current = { words: [], deck: null }; // the deck the last question came from
 
+  // Cards that came in from outside since the last question (`dracosh add` in another window), for a
+  // line under the next one. Changes made in this window (`quietly`) and a switch to another deck say nothing.
+  let known = null; // { deck, ids }: the cards of the last question's deck(s)
+  let quiet = true;
+  function arrivals(words, deck) {
+    const before = known;
+    known = { deck: deck?.name, ids: new Set(words.map((word) => word.noteId)) };
+    const fresh = quiet || !before || before.deck !== deck?.name || deck?.tour ? [] : words.filter((word) => !before.ids.has(word.noteId));
+    quiet = false;
+    if (!fresh.length) return null;
+    // today's new cards used up: these wait for tomorrow
+    return { deck: deck.name, fronts: fresh.map((word) => plainFront(word.word)), later: newToday(state, now()) >= NEW_PER_DAY };
+  }
+
   // When nothing is waiting in any of your decks before tomorrow, the day is done → { done, cheers }
   async function settleDay() {
     const decks = loadAllWords ? await loadAllWords() : [current].filter((d) => !d.deck?.tour);
@@ -79,6 +93,7 @@ export function createSession({ loadWords, loadAllWords, state, getSettings, sav
     const { words, deck } = await loadWords();
     current = { words, deck };
     inTour = Boolean(deck?.tour);
+    const arrived = arrivals(words, deck);
     const item = pickNext({ words, state, now: now(), lastNoteId, directions: directionsOf(deck), tour: deck?.tour });
     if (item && !deck?.tour) markWorkWaiting(ensureProgress(state, now()), dayKey(now())); // not a rest day after all
     // nothing to ask is a normal state, not an error: the UI shows a way on (a finished tour, a new
@@ -86,7 +101,7 @@ export function createSession({ loadWords, loadAllWords, state, getSettings, sav
     if (!item) {
       // new cards held back by the daily limit, so "all done" doesn't hide them
       const heldNew = deck?.tour ? 0 : words.filter((word) => !(word.directions ?? directionsOf(deck)).some((d) => state.items[itemKey(word.noteId, d)])).length;
-      const empty = { empty: true, tour: Boolean(deck?.tour), count: words.length, nextDue: null, cheers: [], dayDone: false, heldNew };
+      const empty = { empty: true, tour: Boolean(deck?.tour), count: words.length, nextDue: null, cheers: [], dayDone: false, heldNew, arrived };
       if (!deck?.tour && words.length) {
         empty.nextDue = nextDueAt({ words, state, now: now(), directions: directionsOf(deck) });
         const day = await settleDay();
@@ -121,6 +136,7 @@ export function createSession({ loadWords, loadAllWords, state, getSettings, sav
       promptLanguage: (forward ? from?.languages?.front : from?.languages?.back) ?? null,
       learningLanguage: from?.learning?.lang ?? null,
       wordCount: words.length,
+      arrived, // { deck, fronts, later } or null
       tour: Boolean(deck?.tour) // the tour marks what to type with `backticks`
     };
   }
@@ -347,5 +363,5 @@ export function createSession({ loadWords, loadAllWords, state, getSettings, sav
     await settleDay(); // nothing askable after all (a direction switched off): the quiet stretch goes on
   }
 
-  return { totals, next, answer, workAdded, reveal, selfGrade, setDirections, forgetKeys, progressOf, restoreProgress, overrule, canOverrule, wrongAnswer, stats, month, missed, nextTip, pause, isFirstRun, markHatched, welcomeStep, setWelcomeStep, openBadges, defaultLook, forget, reset, inTour: () => inTour };
+  return { totals, next, quietly: () => (quiet = true), answer, workAdded, reveal, selfGrade, setDirections, forgetKeys, progressOf, restoreProgress, overrule, canOverrule, wrongAnswer, stats, month, missed, nextTip, pause, isFirstRun, markHatched, welcomeStep, setWelcomeStep, openBadges, defaultLook, forget, reset, inTour: () => inTour };
 }

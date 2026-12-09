@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createSession } from "../src/session.js";
 import { DEFAULTS } from "../src/settings.js";
+import { dayKey } from "../src/dates.js";
 
 const words = [
   { noteId: 1, word: "genuine", translations: ["autentyczny", "szczery"], example: "Her apology felt genuine." },
@@ -443,4 +444,26 @@ test("a deck's progress can be taken along to the trash and given back", async (
   await session.restoreProgress(kept);
   assert.deepEqual(state.items[key], kept.items[key]);
   assert.deepEqual(state.accepted[key], ["x"]);
+});
+
+test("cards that came in from another window are told once at the next question; this window's own changes aren't", async () => {
+  let list = [...words];
+  let deckName = "Hiszpański";
+  const state = { items: {}, newToday: { date: "", count: 0 } };
+  const session = createSession({ loadWords: async () => ({ words: list, deck: { name: deckName, directions: "both" } }), state, getSettings: () => DEFAULTS, save: async () => {}, now: () => NOON });
+  assert.equal((await session.next()).arrived, null, "the first question has nothing to compare with");
+  list = [...list, { noteId: 3, word: "el perro", translations: ["pies"] }, { noteId: 4, word: "la {{mesa}}", translations: [], cloze: ["mesa"] }];
+  assert.deepEqual((await session.next()).arrived, { deck: "Hiszpański", fronts: ["el perro", "la mesa"], later: false });
+  assert.equal((await session.next()).arrived, null, "said once");
+  session.quietly(); // /add in this window
+  list = [...list, { noteId: 5, word: "el sol", translations: ["słońce"] }];
+  assert.equal((await session.next()).arrived, null);
+  deckName = "Deutsch";
+  list = [...list, { noteId: 6, word: "der Hund", translations: ["pies"] }];
+  assert.equal((await session.next()).arrived, null, "another deck isn't news");
+  state.newToday = { date: dayKey(NOON), count: 20 }; // today's new cards used up: nothing to ask
+  list = [...list, { noteId: 7, word: "die Katze", translations: ["kot"] }];
+  const empty = await session.next().catch((err) => err);
+  assert.equal(empty.empty, true);
+  assert.deepEqual(empty.arrived, { deck: "Deutsch", fronts: ["die Katze"], later: true }, "they come tomorrow");
 });

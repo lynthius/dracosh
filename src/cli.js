@@ -2,12 +2,13 @@
 import { render } from "ink";
 import React from "react";
 import { parseArgs } from "node:util";
+import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline/promises";
 import { createAlerts } from "./alerts.js";
 import { detectBackground } from "./background.js";
 import { issueBody, issueUrl, openInBrowser } from "./bug.js";
 import { checkAll, report } from "./doctor.js";
-import { existsSync } from "node:fs";
+import { existsSync, unwatchFile, watchFile } from "node:fs";
 import { language, setLanguage, t } from "./i18n.js";
 import { BACKUP_DIR, dailyBackup, listBackups, restoreBackup, saveUpgraded } from "./backup.js";
 import { ensureProgress, snapshot } from "./progress.js";
@@ -19,13 +20,15 @@ import { seedLibrary } from "./starter.js";
 import { DATA_FILES, HOME, loadLibrary, loadSettingsRaw, loadState, patchSettings, saveLibrary } from "./store.js";
 import { App } from "./ui/App.js";
 import { Preview } from "./ui/Preview.js";
+import { QuickAdd } from "./ui/QuickAdd.js";
 import { checksForUpdates, knownUpdate, refreshUpdate, updateLine } from "./update.js";
-import { setBackground } from "./ui/kit.js";
+import { applyTheme, setBackground } from "./ui/kit.js";
 import { ALREADY_RUNNING, acquireLock, runningPid } from "./lock.js";
 import * as manage from "./manage.js";
 import { findDeck } from "./library.js";
 import { loadAllWords, loadWords, missingDeck } from "./words.js";
 import { runExport, runImport } from "./transfer.js";
+import { doneWaiting, hotkeyLines, runQuickAdd, waitingWords } from "./quickadd.js";
 
 const help = () => t("cli.help", { interval: formatInterval(DEFAULTS.everyMs), volume: DEFAULTS.volume });
 
@@ -130,6 +133,16 @@ async function restore(choice, { yes }) {
   console.log(t("cli.restore.done"));
 }
 
+// dracosh add in a terminal: its screen, in the quiz's colours → { added, error }
+async function quickAddScreen(text, deck, settings) {
+  if (settings.theme === "auto") setBackground(await detectBackground());
+  applyTheme(settings.theme, settings.colors);
+  let result = {};
+  const app = render(React.createElement(QuickAdd, { text, deck, settings, onExit: (done) => (result = done) }));
+  await app.waitUntilExit();
+  return result;
+}
+
 async function main() {
   const early = normalizeSettings(await loadSettingsRaw().catch(() => ({})));
   setLanguage(early.language);
@@ -149,6 +162,7 @@ async function main() {
       stats: { type: "boolean", default: false },
       data: { type: "boolean", default: false },
       preview: { type: "boolean", default: false },
+      hotkey: { type: "boolean", default: false },
       yes: { type: "boolean", short: "y", default: false },
       help: { type: "boolean", short: "h", default: false }
     }
@@ -161,6 +175,15 @@ async function main() {
   if ((command === "import" || command === "export") && args.length > 1) throw new Error(t("cli.oneFile", { command }));
   if (command === "import") return runImport(args[0], values);
   if (command === "export") return runExport(args[0], values);
+  if (values.hotkey && (command !== "add" || args.length)) throw new Error(t("quickAdd.hotkey.alone"));
+  if (values.hotkey) {
+    const lines = await hotkeyLines({ deck: values.deck, settings: normalizeSettings(await loadSettingsRaw()), script: fileURLToPath(import.meta.url) });
+    return console.log(lines.join("\n"));
+  }
+  if (command === "add") {
+    const dialog = process.stdin.isTTY && process.stdout.isTTY && !values.yes ? quickAddScreen : null;
+    return runQuickAdd(args, values, async () => normalizeSettings(await loadSettingsRaw()), { dialog });
+  }
   if (command) throw new Error(t("cli.unknownCommand", { command }));
   if (values.data) return printData();
 
@@ -218,8 +241,17 @@ async function main() {
     refreshUpdate({ signal: checking.signal }).catch(() => {});
   }
 
+  // the library file changed (a card from `dracosh add` in another window): `then` runs; → stops watching
+  const watchLibrary = (then) => {
+    const changed = (now, before) => now.mtimeMs !== before.mtimeMs && then();
+    watchFile(DATA_FILES.library, { interval: 2000 }, changed);
+    return () => unwatchFile(DATA_FILES.library, changed);
+  };
+  // a change made in this window doesn't count as cards that came in from outside
+  const reads = new Set(["allDecks", "ownDecks", "languagesOf", "existingDeck", "existingCard", "previewImport", "cardsIn", "trash", "backupBeforeReset"]);
+  const actions = Object.fromEntries(Object.entries(manage).map(([name, value]) => [name, typeof value === "function" && !reads.has(name) ? (...args) => (session.quietly(), value(...args)) : value]));
   // the session summary screen stays on screen after exit, so nothing more to print here
-  const app = render(React.createElement(App, { session, deck: deck.name, initialSettings: settings, initialMix: mix, alerts, persistSettings, library: manage, onSwitchDeck: (name) => (active = name), onMix: (decks) => (mix = decks) }));
+  const app = render(React.createElement(App, { session, deck: deck.name, initialSettings: settings, initialMix: mix, alerts, persistSettings, library: actions, onSwitchDeck: (name) => (active = name), onMix: (decks) => (mix = decks), waiting: { list: waitingWords, done: doneWaiting }, watchLibrary }));
   await app.waitUntilExit();
   checking?.abort(); // a slow npm doesn't keep the closed quiz waiting
 }

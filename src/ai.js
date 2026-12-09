@@ -86,6 +86,12 @@ export async function saveKey(provider, key, url) {
   await writeKeys(keys);
 }
 
+// a key saved in Dracosh (not only in the environment, which a keyboard shortcut doesn't see)
+export async function keySaved(provider, url) {
+  const saved = (await readKeys())[slot(provider, url)];
+  return typeof saved === "string" && Boolean(saved);
+}
+
 export async function forgetKey(provider, url) {
   const keys = await readKeys();
   if (!(slot(provider, url) in keys)) return;

@@ -220,6 +220,13 @@ function Countdown({ frame, left, of, width }) {
   `;
 }
 
+// cards from `dracosh add` in another window: "+ 2 new cards in Hiszpański: el perro, la mesa", on one line
+function arrivedLine({ deck, fronts, later }, width) {
+  const key = later ? "quiz.arrivedLater" : "quiz.arrived"; // (today's new cards used up: they come tomorrow)
+  const room = Math.max(12, width - 2 - cellWidth(t(key, { count: fronts.length, deck, cards: "" })));
+  return t(key, { count: fronts.length, deck, cards: cutToWidth(fronts.join(", "), room) });
+}
+
 function TipBox({ tip, width }) {
   return html`
     <${Box} flexDirection="column" paddingX=${1} marginTop=${1} width=${width}>
@@ -232,7 +239,7 @@ function TipBox({ tip, width }) {
 // `library` holds the /add actions (src/manage.js) and `onSwitchDeck` points the session at another
 // deck; the preview gallery passes neither.
 // `initialMix`: the decks practised together this run (null with --deck, while settings keep the saved ones)
-export function App({ session, deck: initialDeck, initialSettings, initialMix, alerts, persistSettings, onExit, library, onSwitchDeck, onMix }) {
+export function App({ session, deck: initialDeck, initialSettings, initialMix, alerts, persistSettings, onExit, library, onSwitchDeck, onMix, waiting = null, watchLibrary = null }) {
   const { exit: exitApp } = useApp();
   const exit = onExit ?? exitApp; // the preview gallery runs the quiz as a scene and takes quitting back to its menu
   const { stdout } = useStdout();
@@ -318,6 +325,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
     try {
       const next = await session.next();
       setQuestion(next);
+      if (next.arrived) setNotice(arrivedLine(next.arrived, width));
       setOutcome(null);
       setEmpty(null);
       shownAt.current = Date.now();
@@ -328,6 +336,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
         return waitForNext();
       }
       setQuestion(null);
+      if (err.arrived) setNotice(arrivedLine(err.arrived, width));
       setEmpty({ tour: err.tour, count: err.count, nextDue: err.nextDue, dayDone: err.dayDone, heldNew: err.heldNew });
       setOutcome(err.cheers.length ? { result: "done", cheers: err.cheers } : null);
       if (err.cheers.length) celebrate({ result: "exact", cheers: err.cheers, combo: session.totals.combo });
@@ -375,6 +384,12 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
     if (new Date(now).getHours() >= QUIET_NIGHT_UNTIL) alerts.ask();
     ask();
   }, [now, phase, empty, screen, confirming, ask, alerts]);
+
+  // nothing to practise and a card comes in from another window (`dracosh add`): it's asked right away
+  useEffect(() => {
+    if (!watchLibrary || phase !== "empty" || screen !== "quiz" || confirming) return;
+    return watchLibrary(() => !pauseEnd(Date.now()) && ask()); // (a pause waits: the card comes after it)
+  }, [watchLibrary, phase, screen, confirming, ask]);
 
   useEffect(() => {
     // a /correct question stays open: the next card waits for its answer
@@ -887,7 +902,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
         ${screen === "voice" && html`<${VoiceSetup} current=${settings.voice} speakOn=${settings.speak} play=${alerts.playFile} onSave=${(voice) => changeSettings(voice && !settingsRef.current.speak ? { voice, speak: true } : { voice })} onClose=${(said) => (setScreen("settings"), said && setNotice(said))} />`}
         ${screen === "reset" && html`<${Reset} stats=${stats} actions=${library} onConfirm=${reset} onClose=${() => setScreen("settings")} />`}
         ${screen === "import" && html`<${ImportScreen} actions=${library} fromWelcome=${importFrom === "welcome"} onDone=${importDone} onCancel=${importCancelled} />`}
-        ${screen === "add" && html`<${AddCard} current=${deck} actions=${library} ai=${settings.ai} onDone=${addDone} startNew=${addNew} suggest=${addSuggest} into=${addInto} />`}
+        ${screen === "add" && html`<${AddCard} current=${deck} actions=${library} ai=${settings.ai} onDone=${addDone} startNew=${addNew} suggest=${addSuggest} into=${addInto} waiting=${waiting} />`}
         ${screen === "decks" && html`<${Decks} current=${deck} mix=${mix} onPractise=${practise} actions=${library} onDirections=${async (cardIds, directions) => {
           await session.setDirections(cardIds, directions);
           await session.workAdded();
