@@ -260,7 +260,7 @@
     "progressKept": "La progression de chaque sens est conservée, même si tu le désactives.",
     "askRow": "Sens des questions",
     "languagesRow": "Langues",
-    "detectRow": "Détecter d’après les cartes",
+    "detectRow": "Détecter d'après les cartes",
     "learningRow": "Langue apprise",
     "learningShort": "langue apprise : {language}",
     "renameRow": "Renommer",
@@ -384,7 +384,7 @@
     "languagesNow": "On dirait : {pair}. Sinon, corrige dans /decks →.",
     "languagesSoon": "Langues : je les reconnaîtrai après quelques cartes",
     "learningLine": "Langue apprise : {language}",
-    "learningGuess": "ce n’est qu’une supposition : → modifier",
+    "learningGuess": "ce n'est qu'une supposition : → modifier",
     "ways": {
       "type": "Écris",
       "paste": "Colle",
@@ -448,9 +448,9 @@
       "laterTitle": "Rien à réviser pour l'instant.",
       "laterNext": "La prochaine carte arrive {when}. Elle viendra toute seule.",
       "newTomorrow": {
-        "one": "{count} nouvelle carte attend demain (jusqu’à {max} nouvelles par jour).",
-        "many": "{count} nouvelles cartes attendent demain (jusqu’à {max} nouvelles par jour).",
-        "other": "{count} nouvelles cartes attendent demain (jusqu’à {max} nouvelles par jour)."
+        "one": "{count} nouvelle carte attend demain (jusqu'à {max} nouvelles par jour).",
+        "many": "{count} nouvelles cartes attendent demain (jusqu'à {max} nouvelles par jour).",
+        "other": "{count} nouvelles cartes attendent demain (jusqu'à {max} nouvelles par jour)."
       },
       "dayDoneHeldNext": "Tes cartes reviennent {when}."
     },
@@ -475,9 +475,9 @@
     "escAgain": "Échap encore une fois pour quitter.",
     "correctConfirm": "Compter « {answer} » comme juste et l'accepter désormais ?",
     "almost": {
-      "article": "Presque : attention à l’article.",
+      "article": "Presque : attention à l'article.",
       "umlaut": "Presque : attention au tréma (ä, ö, ü) ; ae, oe, ue marchent aussi.",
-      "article-umlaut": "Presque : attention à l’article et au tréma ; ae, oe, ue marchent aussi.",
+      "article-umlaut": "Presque : attention à l'article et au tréma ; ae, oe, ue marchent aussi.",
       "held": "La carte reviendra {now}, et non {would}.",
       "soon": "dans quelques minutes",
       "days": {
@@ -915,7 +915,7 @@
     "notInTrash": "Ce paquet n'est plus dans la corbeille."
   },
   "cli": {
-    "help": "Dracosh : un entraîneur de vocabulaire et de quiz pour ton terminal\n\nUsage : dracosh [options]\n        dracosh add <mot>         ajouter un mot ou une ligne de carte à un paquet ; l'IA écrit la carte\n        dracosh add --hotkey      afficher la commande pour un raccourci clavier qui ajoute le texte sélectionné\n        dracosh import <fichier|-> ajouter des cartes depuis un fichier (.txt, .csv, .tsv, un paquet Anki .apkg ou .colpkg, exports texte Anki ou Quizlet, une sauvegarde .json), ou « - » pour l'entrée standard\n        dracosh export <fichier>  écrire tes paquets en .apkg (Anki), .txt, .tsv, .csv ou .json (tout)\n        dracosh restore [numéro]  liste tes sauvegardes, ou en restaure une\n        dracosh doctor            vérifier le son, les voix, les notifications, l'IA et tes données\n        dracosh bug               signaler un bug : ouvre un ticket GitHub rempli avec les infos de ton système\n\n  --deck <nom>     réviser ce paquet, pour cette fois seulement (sinon celui choisi dans /decks)\n                   avec add, import ou export : le paquet où ajouter, à remplir ou à écrire\n  --every <durée>  pause entre les questions : 30s, 10m, 1h (par défaut : {interval})\n  --no-sound       couper les sons\n  --volume <0-1>   volume du son (par défaut : {volume})\n  --stats          afficher la progression et quitter\n  --data           montrer où sont gardées tes cartes, ta progression et tes sauvegardes\n  --preview        parcourir toutes les animations et tous les écrans sur des données inventées (rien n'est enregistré)\n  --update         import : les cartes déjà là prennent les réponses du fichier (sinon on te demande)\n  --split          import : une réponse qui en liste plusieurs (« cat, kitty ») devient une réponse par mot\n  --separator <s>  import : ce qui sépare les colonnes : tab, comma, semicolon, pipe, colon, space ou un caractère\n  --encoding <e>   import : un fichier qui n'est pas en UTF-8, p. ex. windows-1252\n  --anki           import ou export : directement depuis ou vers un Anki ouvert (greffon AnkiConnect)\n  -y, --yes        ajouter, importer, exporter ou restaurer sans demander\n  -h, --help       afficher cette aide\n\nLes options remplacent tes réglages enregistrés pour ce lancement seulement. Change-les pour de bon dans /settings.\n\nPendant l'utilisation : Entrée valide (à vide, elle montre la réponse, puis 1 ou 2), « / » ouvre le menu des commandes (/add, /decks, /settings, /stats, /help…),\nÉchap quitte (efface d'abord ce que tu as tapé). Ctrl+C marche aussi.\nEntre deux cartes : Entrée demande la suivante tout de suite, q quitte. /help explique le reste.",
+    "help": "Dracosh : un entraîneur de vocabulaire et de quiz pour ton terminal\n\nUsage : dracosh [options]\n        dracosh add <mot>         ajouter un mot ou une ligne de carte à un paquet ; l'IA écrit la carte\n        dracosh add --hotkey      afficher la commande pour un raccourci clavier qui ajoute le texte sélectionné\n        dracosh import <fichier|-> ajouter des cartes depuis un fichier (.txt, .csv, .tsv, un paquet Anki .apkg ou .colpkg, exports texte Anki ou Quizlet, une sauvegarde .json), ou « - » pour l'entrée standard\n        dracosh export <fichier>  écrire tes paquets en .apkg (Anki), .txt, .tsv, .csv ou .json (tout)\n        dracosh restore [numéro]  liste tes sauvegardes, ou en restaure une\n        dracosh doctor            vérifier le son, les voix, les notifications, l'IA et tes données\n        dracosh bug               signaler un bug : ouvre un ticket GitHub rempli avec les infos de ton système\n\n  --deck <nom>     réviser ce paquet, pour cette fois seulement (sinon celui choisi dans /decks)\n                   avec add, import ou export : le paquet où ajouter, à remplir ou à écrire\n  --every <durée>  pause entre les questions : 30s, 10m, 1h (par défaut : {interval})\n  --no-sound       couper les sons\n  --volume <0-1>   volume du son (par défaut : {volume})\n  --stats          afficher la progression et quitter\n  --data           montrer où sont gardées tes cartes, ta progression et tes sauvegardes\n  --preview        parcourir toutes les animations et tous les écrans sur des données inventées (rien n'est enregistré)\n  --update         import : les cartes déjà là prennent les réponses du fichier (sinon on te demande)\n  --split          import : une réponse qui en liste plusieurs (« cat, kitty ») devient une réponse par mot\n  --separator <s>  import : ce qui sépare les colonnes : tab, comma, semicolon, pipe, colon, space ou un caractère\n  --encoding <e>   import : un fichier qui n'est pas en UTF-8, p. ex. windows-1252\n  --anki           import ou export : directement depuis ou vers un Anki ouvert (greffon AnkiConnect)\n  -y, --yes        ajouter, importer, exporter ou restaurer sans demander\n  -h, --help       afficher cette aide\n\nLes options remplacent tes réglages enregistrés pour ce lancement seulement. Change-les pour de bon dans /settings.\n\nPendant l'utilisation : Entrée valide (à vide, elle montre la réponse, puis 1 ou 2), « / » ouvre le menu des commandes (/add, /decks, /settings, /stats, /help…),\nÉchap quitte (efface d'abord ce que tu as tapé). Ctrl+C marche aussi.\nEntre deux cartes : Entrée demande la suivante tout de suite, q quitte. /help explique le reste.",
     "badEvery": "--every « {value} » invalide. Utilise par ex. 30s, 10m, 1h.",
     "badVolume": "--volume « {value} » invalide. Utilise un nombre de 0 à 1.",
     "unknownCommand": "Commande inconnue « {command} ». Voir dracosh --help.",
@@ -1331,16 +1331,16 @@
   "languages": {
     "notYet": "à déterminer",
     "mixed": "autre ou mélangée",
-    "mixedNote": "sans règles d’une langue",
+    "mixedNote": "sans règles d'une langue",
     "current": "actuelle",
-    "guessed": "d’après tes cartes",
+    "guessed": "d'après tes cartes",
     "frontQuestion": "Quelle langue au recto des cartes de « {deck} » ?",
     "backQuestion": "Quelle langue au verso des cartes de « {deck} » ?",
     "example": "p. ex. {sample}",
     "search": "recherche :",
     "noMatch": "Aucune langue ne correspond à « {query} ».",
     "saved": "Langues de « {deck} » : {pair}.",
-    "detecting": "« {deck} » détecte à nouveau ses langues d’après les cartes.",
+    "detecting": "« {deck} » détecte à nouveau ses langues d'après les cartes.",
     "learningQuestion": "Quelle langue apprends-tu avec « {deck} » ?",
     "learningNote": "Les mots de cette langue sont lus à voix haute si la prononciation est activée dans /settings.",
     "learningSaved": "Langue apprise dans « {deck} » : {language}.",
