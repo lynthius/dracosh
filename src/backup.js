@@ -78,6 +78,21 @@ async function prune() {
   await Promise.all(old.map((name) => rm(join(BACKUP_DIR, name), { force: true })));
 }
 
+// a quiz left open for days still takes each day's backup: before the first save of a new day
+export function withDailyBackup(save, now = Date.now) {
+  let day = dayKey(now());
+  let backup = Promise.resolve();
+  return async (...args) => {
+    const today = dayKey(now());
+    if (today !== day) {
+      day = today;
+      backup = dailyBackup(now()).catch(() => {});
+    }
+    await backup; // a save made meanwhile waits too, so the backup holds the day before as it ended
+    return save(...args);
+  };
+}
+
 // the first start of a day backs up what the day before left behind
 export async function dailyBackup(now = Date.now()) {
   const today = dayKey(now);

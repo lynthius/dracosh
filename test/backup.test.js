@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 process.env.DRACOSH_HOME = mkdtempSync(join(tmpdir(), "dracosh-"));
 const { DATA_FILES, loadLibrary, loadState, saveLibrary, saveState, patchSettings } = await import("../src/store.js");
-const { backupNow, dailyBackup, KEEP, listBackups, restoreBackup, saveUpgraded } = await import("../src/backup.js");
+const { backupNow, dailyBackup, KEEP, listBackups, restoreBackup, saveUpgraded, withDailyBackup } = await import("../src/backup.js");
 const { addCard, createDeck } = await import("../src/library.js");
 
 const DAY = 86_400_000;
@@ -114,6 +114,26 @@ test("progress from Dracosh 0.5 is backed up as it was, then saved for FSRS, onc
   assert.equal(saved.version, 2);
   assert.deepEqual([saved.items["x:en-pl"].phase, saved.items["x:en-pl"].stability], ["review", 30]);
   assert.equal(await saveUpgraded(await loadState(), start + 81 * DAY), false, "nothing more to do");
+});
+
+test("a quiz left open past midnight backs up the day before as it ended, before the new day's first save", async () => {
+  const library = await loadLibrary();
+  if (!library.decks.length) createDeck(library, { name: "Open" });
+  await saveLibrary(library);
+  for (let i = 0; i < KEEP; i++) await backupNow("before-import", start + 90 * DAY + i * 1000); // listing takes a moment
+  const from = start + 100 * DAY;
+  let at = from;
+  const progress = (mark) => ({ version: 2, items: {}, newToday: { date: "", count: 0 }, mark });
+  const save = withDailyBackup(saveState, () => at);
+  const dailies = async () => (await listBackups()).filter((b) => b.reason === "daily" && b.created >= from);
+  await save(progress("evening"));
+  assert.equal((await dailies()).length, 0, "the day it started: the start took that one");
+  at += DAY;
+  await Promise.all([save(progress("morning")), save(progress("morning, a tip"))]); // an answer and a tip at once
+  const [daily, ...more] = await dailies();
+  assert.equal(more.length, 0, "once a day");
+  assert.equal(JSON.parse(readFileSync(daily.file, "utf8")).files.state.mark, "evening", "the day before, as it ended");
+  assert.equal((await loadState()).mark, "morning, a tip", "every save still happens, in order");
 });
 
 test("a damaged progress file isn't taken as the daily backup; one from a newer Dracosh still is", async () => {
