@@ -28,7 +28,7 @@ export const emptyLibrary = () => ({ version: LIBRARY_VERSION, decks: [], cards:
 
 export const newId = (prefix) => `${prefix}${Date.now().toString(36)}${randomBytes(3).toString("hex")}`;
 
-const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 function cleanList(values) {
   const list = (Array.isArray(values) ? values : [values]).map((v) => String(v ?? "").trim()).filter(Boolean);

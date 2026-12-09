@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -114,4 +114,14 @@ test("progress from Dracosh 0.5 is backed up as it was, then saved for FSRS, onc
   assert.equal(saved.version, 2);
   assert.deepEqual([saved.items["x:en-pl"].phase, saved.items["x:en-pl"].stability], ["review", 30]);
   assert.equal(await saveUpgraded(await loadState(), start + 81 * DAY), false, "nothing more to do");
+});
+
+test("a damaged progress file isn't taken as the daily backup; one from a newer Dracosh still is", async () => {
+  const at = start + 200 * DAY;
+  await saveState({ version: 2, items: { x: { due: "soon" } }, newToday: { date: "", count: 0 } });
+  assert.equal(await dailyBackup(at), null, "not a daily one of it");
+  await saveState({ version: 99, items: {}, newToday: { date: "", count: 0 } });
+  const file = await dailyBackup(at + DAY);
+  assert.ok(file);
+  assert.equal(JSON.parse(readFileSync(file, "utf8")).files.state.version, 99);
 });
