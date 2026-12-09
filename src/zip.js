@@ -72,10 +72,11 @@ const LOCAL = 0x04034b50;
 const ZIP64_EXTRA = 0x0001;
 const damaged = (why) => Object.assign(new Error(`Damaged zip file: ${why}`), { code: "DAMAGED_ZIP" });
 
-// readZip(file, names, { first }) → Map of name → Buffer, for just the files asked for (an Anki
+// readZip(file, names, { first, maxSize }) → Map of name → Buffer, for just the files asked for (an Anki
 // package can hold gigabytes of media next to the collection); `first`: only the first of `names`
-// there is. Stored or deflated files, zip64 too (what Anki writes past 4 GB).
-export async function readZip(file, names, { first = false } = {}) {
+// there is; `maxSize`: a file bigger than that is refused (code TOO_BIG). Stored or deflated files,
+// zip64 too (what Anki writes past 4 GB).
+export async function readZip(file, names, { first = false, maxSize = Infinity } = {}) {
   const handle = await open(file, "r");
   try {
     const { size } = await handle.stat();
@@ -140,12 +141,14 @@ export async function readZip(file, names, { first = false } = {}) {
     const files = new Map();
     for (const name of wanted) {
       const { method, packed: packedSize, size: unpackedSize, local } = found.get(name);
+      if (Math.max(unpackedSize, packedSize) > maxSize) throw Object.assign(new Error(`${name} is too big`), { code: "TOO_BIG" });
       const header = await read(local, 30);
       if (header.readUInt32LE(0) !== LOCAL) throw damaged(`no header for ${name}`);
       const packed = await read(local + 30 + header.readUInt16LE(26) + header.readUInt16LE(28), packedSize);
       if (method === STORED) files.set(name, packed);
       else if (method === DEFLATE) {
-        const data = inflateRawSync(packed);
+        // never past the size the zip gives: a small file can't unpack into gigabytes
+        const data = inflateRawSync(packed, { maxOutputLength: Math.max(1, unpackedSize) });
         if (data.length !== unpackedSize) throw damaged(`${name} unpacks to the wrong size`);
         files.set(name, data);
       } else throw damaged(`unsupported compression in ${name}`);

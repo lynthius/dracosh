@@ -1,5 +1,6 @@
 import { ask, PROVIDERS, stream } from "./ai.js";
 import { parseLine } from "./cardline.js";
+import { plainText } from "./library.js";
 import { isKnown, languageName } from "./language.js";
 
 // What AI help writes for a card, and how it's asked. It completes what you start: the back (and an
@@ -14,7 +15,7 @@ const AVOID = 80; // fronts of the deck the model is told not to repeat
 const english = (code) => (isKnown(code) ? languageName(code, "en") : null);
 
 // a line of text from the model, safe to put into a card line: one line, no separators of its own
-const clean = (text) => String(text ?? "").replace(/\s+/g, " ").replace(/ = /g, " ").replace(/ \/\/ /g, " ").trim().slice(0, MAX_TEXT);
+const clean = (text) => plainText(text).replace(/\s+/g, " ").replace(/ = /g, " ").replace(/ \/\/ /g, " ").trim().slice(0, MAX_TEXT);
 const answer = (text) => clean(text).replace(/;/g, ","); // one answer; ";" would split it in two
 
 // the model's answer → { back: [...], example }; JSON when it followed the instructions, a card line

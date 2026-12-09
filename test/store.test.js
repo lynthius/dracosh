@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -25,6 +25,22 @@ test("a save snapshots the state at the moment it is called", async () => {
   state.n = 2; // changed after the call, before the write happened
   await pending;
   assert.equal((await loadState()).n, 1);
+});
+
+test("a broken settings.json is set aside before a change writes over it", async () => {
+  const file = join(process.env.DRACOSH_HOME, "settings.json");
+  const typo = '{ "language": "pl", "dailyGoal": 50, }';
+  writeFileSync(file, typo);
+  await patchSettings({ sound: false });
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), { sound: false });
+  const kept = readdirSync(process.env.DRACOSH_HOME).filter((name) => name.startsWith("settings.json.damaged-"));
+  assert.equal(kept.length, 1);
+  assert.equal(readFileSync(join(process.env.DRACOSH_HOME, kept[0]), "utf8"), typo, "the hand edit is still there to fix");
+  writeFileSync(file, "[]");
+  await patchSettings({ volume: 0.5 });
+  assert.equal(readFileSync(join(process.env.DRACOSH_HOME, kept[0]), "utf8"), typo, "one a day: the first one isn't written over");
+  await patchSettings({ sound: true });
+  assert.equal(readdirSync(process.env.DRACOSH_HOME).filter((name) => name.startsWith("settings.json.damaged-")).length, 1, "a good file isn't set aside");
 });
 
 test("settings changed several times in a row keep every change", async () => {

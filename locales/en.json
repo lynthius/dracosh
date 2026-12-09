@@ -1426,6 +1426,7 @@
     },
     "problemNote": "{issue}: {text}",
     "notAnki": "{file} isn't an Anki package Dracosh can read. In Anki, File → Export → Anki Deck Package (.apkg) makes one.",
+    "ankiTooBig": "{file} is too big to import: Dracosh reads up to 200,000 notes from one Anki package. Export a smaller deck or a subdeck from Anki.",
     "needsNode": "Reading an Anki package needs Node {version} or newer (this is {current}). Update Node, or export the deck from Anki as Notes in Plain Text and import that.",
     "subdecks": "Anki's subdecks become decks of their own here, like \"{deck}\".",
     "hint": "(hint: {hint})",

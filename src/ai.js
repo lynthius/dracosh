@@ -24,7 +24,8 @@ export const cleanUrl = (text) => String(text).trim().replace(/\/+$/, "");
 export function normalizeAi(raw) {
   if (!raw || typeof raw !== "object" || !Object.hasOwn(PROVIDERS, raw.provider)) return null;
   const model = typeof raw.model === "string" && raw.model.trim() ? raw.model.trim() : null;
-  const url = isUrl(raw.url) && PROVIDERS[raw.provider].api === "openai" ? cleanUrl(raw.url) : null;
+  // a cloud preset always talks to its own host: its key is never sent anywhere else
+  const url = isUrl(raw.url) && (raw.provider === "custom" || PROVIDERS[raw.provider].local) ? cleanUrl(raw.url) : null;
   if (!model || (raw.provider === "custom" && !url)) return null;
   return { provider: raw.provider, model, ...(url ? { url } : {}) };
 }

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Box, useInput } from "ink";
 import { MAX_DECK_NAME, typedSides } from "../library.js";
+import { waitsFor } from "../quickadd.js";
 import { blankGap, formatLine, gapsOf, parseBack, parseLine, plainFront } from "../cardline.js";
 import { readCardList } from "../cardlist.js";
 import { frontKey } from "../judge.js";
@@ -133,7 +134,7 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
     const mark = ++offering.current;
     Promise.all([waiting.list(), actions.languagesOf(deckName).catch(() => null)]).then(([words, found]) => {
       if (mark !== offering.current) return;
-      const mine = words.filter((word) => word.deck === deckName && !skipped.current.has(frontKey(word.text)));
+      const mine = words.filter((word) => waitsFor(word, deckName) && !skipped.current.has(frontKey(word.text)));
       if (!mine.length) return setOffered(null);
       const onBack = found?.learning?.side === "back";
       const line = onBack ? ` = ${mine[0].text}` : `${mine[0].text} = `;

@@ -1574,6 +1574,7 @@
     },
     "problemNote": "{issue}: {text}",
     "notAnki": "{file} to nie pakiet Anki, który Dracosh umie odczytać. W Anki zrobisz go przez Plik → Eksportuj → Pakiet talii Anki (.apkg).",
+    "ankiTooBig": "{file} jest za duży do importu: Dracosh czyta z jednego pakietu Anki do 200 000 notatek. Wyeksportuj z Anki mniejszą talię albo podtalię.",
     "needsNode": "Odczyt pakietu Anki wymaga Node {version} lub nowszego (masz {current}). Zaktualizuj Node albo wyeksportuj talię z Anki jako Notatki jako zwykły tekst i zaimportuj ten plik.",
     "subdecks": "Podtalie z Anki stają się tu osobnymi taliami, np. „{deck}”.",
     "hint": "(podpowiedź: {hint})",

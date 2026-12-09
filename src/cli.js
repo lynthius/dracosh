@@ -10,14 +10,14 @@ import { issueBody, issueUrl, openInBrowser } from "./bug.js";
 import { checkAll, report } from "./doctor.js";
 import { existsSync, unwatchFile, watchFile } from "node:fs";
 import { language, setLanguage, t } from "./i18n.js";
-import { BACKUP_DIR, dailyBackup, listBackups, restoreBackup, saveUpgraded } from "./backup.js";
+import { BACKUP_DIR, dailyBackup, listBackups, restoreBackup, saveUpgraded, withDailyBackup } from "./backup.js";
 import { ensureProgress, snapshot } from "./progress.js";
 import { intervalDays, MASTERED_DAYS } from "./scheduler.js";
 import { setOwnLanguage } from "./language.js";
 import { createSession } from "./session.js";
 import { DEFAULTS, formatInterval, normalizeSettings } from "./settings.js";
 import { seedLibrary } from "./starter.js";
-import { DATA_FILES, HOME, loadLibrary, loadSettingsRaw, loadState, patchSettings, saveLibrary } from "./store.js";
+import { DATA_FILES, HOME, loadLibrary, loadSettingsRaw, loadState, patchSettings, saveLibrary, saveState } from "./store.js";
 import { App } from "./ui/App.js";
 import { Preview } from "./ui/Preview.js";
 import { QuickAdd } from "./ui/QuickAdd.js";
@@ -25,7 +25,7 @@ import { checksForUpdates, knownUpdate, refreshUpdate, updateLine } from "./upda
 import { applyTheme, setBackground } from "./ui/kit.js";
 import { ALREADY_RUNNING, acquireLock, runningPid } from "./lock.js";
 import * as manage from "./manage.js";
-import { findDeck } from "./library.js";
+import { findDeck, plainText } from "./library.js";
 import { loadAllWords, loadWords, missingDeck } from "./words.js";
 import { runExport, runImport } from "./transfer.js";
 import { doneWaiting, hotkeyLines, runQuickAdd, waitingWords } from "./quickadd.js";
@@ -222,7 +222,7 @@ async function main() {
   let current = settings; // the session reads settings live, so /settings changes apply immediately
   let active = deck.name; // /add can switch to your first own deck
   let mix = values.deck ? null : settings.mix; // decks practised together (/decks); --deck is one deck
-  const session = createSession({ loadWords: () => loadWords(mix ?? active), loadAllWords, state, getSettings: () => current });
+  const session = createSession({ loadWords: () => loadWords(mix ?? active), loadAllWords, state, getSettings: () => current, save: withDailyBackup(saveState) });
   const alerts = createAlerts({ sound: settings.sound, volume: settings.volume, speak: settings.speak, voice: settings.voice });
   const persistSettings = async (patch) => {
     current = { ...current, ...patch };
@@ -263,6 +263,6 @@ main().catch((err) => {
     console.error(t("cli.cantUseFolder", { home: HOME, code: err.code }));
     process.exit(1);
   }
-  console.error(err.message);
+  console.error(plainText(err.message));
   process.exit(1);
 });
