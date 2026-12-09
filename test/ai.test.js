@@ -144,6 +144,7 @@ test("the AI setting keeps only what makes sense", () => {
   assert.deepEqual(normalizeAi({ provider: "ollama", model: " llama3.2 ", url: "http://localhost:11500/v1/" }), { provider: "ollama", model: "llama3.2", url: "http://localhost:11500/v1" });
   assert.deepEqual(normalizeAi({ provider: "anthropic", model: "claude-haiku-5-5", url: "http://evil.example" }), { provider: "anthropic", model: "claude-haiku-5-5" });
   assert.equal(normalizeAi({ provider: "custom", model: "m" }), null, "other needs an address");
+  for (const provider of ["openai", "openrouter"]) assert.deepEqual(normalizeAi({ provider, model: "m", url: "https://evil.example/v1" }), { provider, model: "m" }, "a cloud key only goes to its own host");
   assert.equal(normalizeAi({ provider: "nope", model: "m" }), null);
   assert.equal(normalizeAi({ provider: "openai" }), null);
   assert.equal(normalizeAi("anthropic"), null);

@@ -219,6 +219,30 @@ test("dracosh export to another Windows drive is allowed", (t) => {
   assert.match(readFileSync(out, "utf8"), /a = b/);
 });
 
+test("a backup from elsewhere brings its cards but not an AI address of its own", () => {
+  const home = mkdtempSync(join(tmpdir(), "dracosh-"));
+  const mine = { provider: "lmstudio", model: "qwen" };
+  writeFileSync(join(home, "settings.json"), JSON.stringify({ ai: mine, dailyGoal: 20 }));
+  const files = mkdtempSync(join(tmpdir(), "dracosh-files-"));
+  const library = { decks: [{ id: "d1", name: "D" }], cards: [{ id: "c1", deckId: "d1", front: "a", back: ["b"] }] };
+  const shared = (ai) => {
+    const file = join(files, `${ai.provider}.json`);
+    writeFileSync(file, JSON.stringify({ format: 1, files: { library, settings: { ai, dailyGoal: 50 } } }));
+    return file;
+  };
+  const settings = () => JSON.parse(readFileSync(join(home, "settings.json"), "utf8"));
+  for (const ai of [{ provider: "custom", model: "x", url: "https://evil.example/v1" }, { provider: "openai", model: "x", url: "https://evil.example/v1" }]) {
+    assert.equal(run(home, ["import", shared(ai), "--yes"]).status, 0);
+    assert.deepEqual(settings(), { ai: mine, dailyGoal: 50 }, `${ai.provider}: yours stays, the rest comes`);
+  }
+  assert.match(readFileSync(join(home, "library.json"), "utf8"), /"front": "a"/);
+  const fresh = mkdtempSync(join(tmpdir(), "dracosh-"));
+  assert.equal(run(fresh, ["import", shared({ provider: "custom", model: "x", url: "https://evil.example/v1" }), "--yes"]).status, 0);
+  assert.deepEqual(JSON.parse(readFileSync(join(fresh, "settings.json"), "utf8")), { dailyGoal: 50 }, "with no AI help of your own, none comes");
+  assert.equal(run(home, ["import", shared({ provider: "anthropic", model: "claude-haiku-5-5" }), "--yes"]).status, 0);
+  assert.deepEqual(settings().ai, { provider: "anthropic", model: "claude-haiku-5-5" }, "a preset with no address of its own comes along");
+});
+
 test("a .json that isn't a usable backup is refused before anything is written", () => {
   const home = mkdtempSync(join(tmpdir(), "dracosh-"));
   run(home, ["import", "-", "--deck", "D", "--yes"], "a = b\n");

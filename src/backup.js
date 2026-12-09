@@ -2,7 +2,7 @@ import { t } from "./i18n.js";
 import { copyFile, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { dayKey } from "./dates.js";
-import { DATA_FILES, HOME, readJson, saveState, writeJson } from "./store.js";
+import { DATA_FILES, HOME, loadSettingsRaw, readJson, saveState, writeJson } from "./store.js";
 
 // A backup is one JSON file in ~/.dracosh/backups holding the library, progress and settings as they
 // were. One is taken on the first start of each day, and right before anything that changes a lot at
@@ -106,11 +106,19 @@ export async function listBackups() {
 
 // Puts a backup's files back. What's there now is backed up first, so a restore can be undone too.
 // A file the backup doesn't have is left as it is: a restore never deletes your cards or progress.
-export async function restoreBackup(file, now = Date.now()) {
+// `foreign`: a file from elsewhere (`dracosh import x.json`): AI help pointed at an address of its own
+// isn't taken from it, so your key can't be sent to a server someone else picked; yours stays.
+export async function restoreBackup(file, now = Date.now(), { foreign = false } = {}) {
   const backup = await readJson(file, null);
   if (backup?.format !== BACKUP_FORMAT || !backup.files) throw new Error(t("errors.notABackup", { file }));
   await backupNow("before-restore", now);
+  const files = { ...backup.files };
+  if (foreign && files.settings?.ai?.url) {
+    const { ai } = await loadSettingsRaw();
+    const { ai: _, ...rest } = files.settings;
+    files.settings = ai ? { ...rest, ai } : rest;
+  }
   for (const [name, target] of Object.entries(DATA_FILES)) {
-    if (backup.files[name]) await writeJson(target, backup.files[name]);
+    if (files[name]) await writeJson(target, files[name]);
   }
 }

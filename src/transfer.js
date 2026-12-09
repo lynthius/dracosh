@@ -174,7 +174,7 @@ async function importBackup(file, { yes: sure }) {
     if (!process.stdin.isTTY) return out(t("cli.restore.needsYes"));
     if (!(await confirm(t("import.backupAsk"), false))) return out(t("cli.restore.nothingChanged"));
   }
-  await restoreBackup(file);
+  await restoreBackup(file, Date.now(), { foreign: true });
   out(t("cli.restore.done"));
 }
 
