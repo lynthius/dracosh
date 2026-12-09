@@ -48,6 +48,10 @@ beforeEach(async () => {
 });
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// waits until `check()` holds, or gives up after a while: a slow machine (Windows on CI) takes longer to draw
+async function eventually(check, ms = 3_000) {
+  for (const started = Date.now(); !check() && Date.now() - started < ms; ) await wait(25);
+}
 const plain = (text) => text.replace(/\x1b\[[\d;?]*[a-zA-Z]/g, "").replace(/\u00a0/g, " ");
 
 // the screen in a fake 80×24 terminal; → { type, screen, result, done }
@@ -70,6 +74,7 @@ async function open(props = {}) {
   return {
     type: async (text, ms = 150) => (stdin.write(text), await wait(ms)),
     screen: () => output,
+    sees: async (pattern, message) => (await eventually(() => pattern.test(output)), assert.match(output, pattern, message)),
     tallest: () => tallest,
     result: () => result,
     done: app.waitUntilExit(),
@@ -83,9 +88,9 @@ const cards = async (name) => {
 
 test("dracosh add perros: the deck and its direction on top, the card from AI under it, enter adds it", async () => {
   const add = await open({ text: "perros" });
-  assert.match(add.screen(), /Hiszpański ←\/→ · Spanish → Polish/);
-  assert.match(add.screen(), /✦ el perro = pies\n\s+Mis perros duermen\./);
-  assert.match(add.screen(), /enter add · e edit · s flip · ←\/→ deck · esc cancel/);
+  await add.sees(/Hiszpański ←\/→ · Spanish → Polish/);
+  await add.sees(/✦ el perro = pies\n\s+Mis perros duermen\./);
+  await add.sees(/enter add · e edit · s flip · ←\/→ deck · esc cancel/);
   await add.type("\r");
   await add.done;
   assert.equal(add.result().added[0].card.front, "el perro");
@@ -97,10 +102,12 @@ test("dracosh add perros: the deck and its direction on top, the card from AI un
 test("s asks again the other way round, ←/→ for another deck", async () => {
   const add = await open({ text: "stół" });
   await add.type("s", 250);
-  assert.match(add.screen(), /Polish → Spanish/);
+  await add.sees(/Polish → Spanish/);
+  await eventually(() => /It is in Polish/.test(asked.at(-1).system));
   assert.match(asked.at(-1).system, /It is in Polish/);
   await add.type("\x1b[C", 250); // →
-  assert.match(add.screen(), /Deutsch ←\/→ · German → Polish/, "another deck starts the usual way round");
+  await add.sees(/Deutsch ←\/→ · German → Polish/, "another deck starts the usual way round");
+  await eventually(() => /learning German/.test(asked.at(-1).system));
   assert.match(asked.at(-1).system, /learning German/);
   add.close();
 });
@@ -108,7 +115,7 @@ test("s asks again the other way round, ←/→ for another deck", async () => {
 test("e edits the card first, and an edited card loses AI's mark", async () => {
   const add = await open({ text: "perro" });
   await add.type("e");
-  assert.match(add.screen(), /❯ el perro = pies \/\/ Mis perros duermen\./);
+  await add.sees(/❯ el perro = pies \/\/ Mis perros duermen\./);
   await add.type("\x15"); // ctrl+u clears the field
   await add.type("el perro = pies; psiak");
   await add.type("\r", 300);
@@ -119,7 +126,7 @@ test("e edits the card first, and an edited card loses AI's mark", async () => {
 
 test("without AI help it asks for the other side, and the card is put the deck's way round", async () => {
   const add = await open({ text: "perro", settings: { deck: "Hiszpański" } });
-  assert.match(add.screen(), /The other side of "perro"/, "straight to typing it");
+  await add.sees(/The other side of "perro"/, "straight to typing it");
   await add.type("pies // Mi perro duerme.");
   await add.type("\r", 300);
   await add.done;
@@ -129,16 +136,18 @@ test("without AI help it asks for the other side, and the card is put the deck's
 
 test("without a word, one after another until esc; a word already there says so", async () => {
   const add = await open();
-  assert.match(add.screen(), /A word, a short phrase or a card line to add/);
+  await add.sees(/A word, a short phrase or a card line to add/);
   await add.type("perro");
   await add.type("\r", 300);
+  await add.sees(/✦ el perro = pies/);
   await add.type("\r", 300);
-  assert.match(add.screen(), /✓ el perro = pies/);
-  assert.match(add.screen(), /❯/, "the field is back for the next one");
+  await add.sees(/✓ el perro = pies/);
+  await add.sees(/❯/, "the field is back for the next one");
   await add.type("el gato");
+  await add.sees(/❯ el gato/);
   await add.type("\r", 300);
-  assert.match(add.screen(), /Already in Hiszpański: el gato = kot/);
-  assert.match(add.screen(), /enter next · /, "enter goes on to the next word");
+  await add.sees(/Already in Hiszpański: el gato = kot/);
+  await add.sees(/enter next · /, "enter goes on to the next word");
   await add.type("\x1b", 100); // back to the field
   await add.type("\x1b", 300); // done
   await add.done;
@@ -159,10 +168,10 @@ test("a deck whose learning language is only a guess asks once and keeps the ans
   addCard(lib, mixed.id, { front: "la casa", back: ["house"] });
   await saveLibrary(lib);
   const add = await open({ text: "perro", deck: "Mixed", settings: { ai } });
-  assert.match(add.screen(), /Which language are you learning in Mixed\?/);
+  await add.sees(/Which language are you learning in Mixed\?/);
   await wait(300); // a pick right as the list shows is ignored
   await add.type("1", 400);
-  assert.match(add.screen(), /Spanish → English/);
+  await add.sees(/Spanish → English/);
   assert.equal((await loadLibrary()).decks.find((d) => d.name === "Mixed").learning, "es");
   add.close();
 });
@@ -171,7 +180,7 @@ test("s then a typed answer: the card is the other way round too", async () => {
   const add = await open({ text: "psy", settings: { deck: "Hiszpański" } });
   await add.type("\x1b"); // back to the card step, where s works
   await add.type("s", 250);
-  assert.match(add.screen(), /Polish → Spanish/);
+  await add.sees(/Polish → Spanish/);
   await add.type("\r");
   await add.type("los perros");
   await add.type("\r", 300);
@@ -182,6 +191,7 @@ test("s then a typed answer: the card is the other way round too", async () => {
 
 test("coming back from editing doesn't ask AI again; a duplicate made in the edit is said", async () => {
   const add = await open({ text: "perro" });
+  await eventually(() => asked.length > 0);
   assert.equal(asked.length, 1);
   await add.type("e");
   await add.type("\x1b"); // clears the field
@@ -191,7 +201,7 @@ test("coming back from editing doesn't ask AI again; a duplicate made in the edi
   await add.type("\x15");
   await add.type("el gato = kot");
   await add.type("\r", 300);
-  assert.match(add.screen(), /Already in Hiszpański: el gato = kot/);
+  await add.sees(/Already in Hiszpański: el gato = kot/);
   add.close();
 });
 
@@ -200,8 +210,8 @@ test("a new deck that tells nothing yet uses the languages from the welcome, wit
   createDeck(lib, { name: "Nowa" });
   await saveLibrary(lib);
   const add = await open({ text: "perro", deck: "Nowa", settings: { ai, learningLanguage: "es", homeLanguage: "pl" } });
+  await add.sees(/Spanish → Polish/);
   assert.doesNotMatch(add.screen(), /Which language/);
-  assert.match(add.screen(), /Spanish → Polish/);
-  assert.match(add.screen(), /✦ el perro = pies/);
+  await add.sees(/✦ el perro = pies/);
   add.close();
 });

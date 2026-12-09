@@ -24,10 +24,11 @@ async function app(settings = {}, { columns = 80, rows = 24 } = {}) {
   const session = createSession({ loadWords: async () => ({ words: DEMO_WORDS }), state, getSettings: () => all, save: async () => {} });
   const stdout = Object.assign(new PassThrough(), { columns, rows, isTTY: true });
   const stdin = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {} });
-  const counter = { writes: 0, tallest: 0, last: "" };
+  const counter = { writes: 0, tallest: 0, last: "", frames: [] };
   stdout.on("data", (chunk) => {
     counter.writes++;
     const frame = String(chunk).replace(/\x1b\[[\d;?]*[a-zA-Z]/g, "");
+    counter.frames.push(frame);
     if (!frame.trim()) return;
     counter.last = frame;
     counter.tallest = Math.max(counter.tallest, frame.replace(/\n+$/, "").split("\n").length);
@@ -60,7 +61,9 @@ test("a screen with no clock on it isn't redrawn while it waits, so a short wind
     }
     const before = counter.writes;
     await wait(1_000);
-    assert.equal(counter.writes, before, "no redraws on /help");
+    // on failure, the lines that changed between the frames drawn while it should have stayed still
+    const changed = counter.frames.slice(before - 1).flatMap((frame, i, all) => (i ? frame.split("\n").filter((line) => !all[i - 1].split("\n").includes(line)) : []));
+    assert.equal(counter.writes, before, `no redraws on /help; changed: ${JSON.stringify(changed.slice(0, 12))}`);
     stdin.write("\x1b"); // back to the quiz: the clock runs again
     await wait(200);
     const back = counter.writes;
