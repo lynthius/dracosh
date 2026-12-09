@@ -25,4 +25,4 @@ export async function loadSqlite() {
   }
 }
 
-export const unzstd = (buffer) => zlib.zstdDecompressSync(buffer);
+export const unzstd = (buffer, maxSize) => zlib.zstdDecompressSync(buffer, { maxOutputLength: maxSize });

@@ -1443,6 +1443,7 @@
     },
     "problemNote": "{issue}: {text}",
     "notAnki": "{file} ist kein Anki-Paket, das Dracosh lesen kann. In Anki erstellst du eins über Datei → Exportieren → Anki-Stapelpaket (.apkg).",
+    "ankiTooBig": "{file} ist zu groß für den Import: Dracosh liest bis zu 200.000 Notizen aus einem Anki-Paket. Exportiere in Anki einen kleineren Stapel oder einen Unterstapel.",
     "needsNode": "Ein Anki-Paket zu lesen braucht Node {version} oder neuer (installiert ist {current}). Aktualisiere Node oder exportiere den Stapel in Anki als „Notizen als einfache Textdatei“ und importiere diese Datei.",
     "subdecks": "Unterstapel aus Anki werden hier eigene Stapel, z. B. „{deck}“.",
     "hint": "(Hinweis: {hint})",

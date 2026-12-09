@@ -98,6 +98,7 @@ async function readPackage(file) {
     return await readApkg(file);
   } catch (err) {
     if (err.code === "NOT_ANKI") throw new Error(t("import.notAnki", { file }));
+    if (err.code === "TOO_BIG") throw new Error(t("import.ankiTooBig", { file }));
     if (err.code === "NEEDS_NODE") throw needsNode(err, "import.needsNode");
     throw ["ENOENT", "EISDIR", "EACCES", "EPERM"].includes(err.code) ? readError(err, file) : err;
   }
@@ -228,7 +229,7 @@ async function readFromAnki(deckName, { interactive, yes }) {
       if (i < chosen.length) out(t("import.anki.asking", { deck: name }));
       const path = join(folder, `${i}.apkg`);
       await exportDeck(anki, name, path);
-      const part = await readApkg(path);
+      const part = await readApkg(path).catch((err) => Promise.reject(err.code === "TOO_BIG" ? new Error(t("import.ankiTooBig", { file: name })) : err));
       const items = part.items.filter((item) => inChosen(item.deck));
       list.items.push(...items.map((item, j) => ({ ...item, line: list.items.length + j + 1 })));
       if (i < chosen.length) list.media += part.media;

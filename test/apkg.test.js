@@ -4,9 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { zstdCompressSync } from "node:zlib";
 import { readApkg, toApkg } from "../src/apkg.js";
 import { addCard, createDeck, emptyLibrary, setDirections } from "../src/library.js";
-import { loadSqlite } from "../src/sqlite.js";
+import { loadSqlite, unzstd } from "../src/sqlite.js";
 import { readZip, writeZip } from "../src/zip.js";
 
 const scratch = () => mkdtempSync(join(tmpdir(), "dracosh-apkg-test-"));
@@ -229,6 +230,64 @@ function asZip64(zip) {
   end.writeUInt32LE(0xffffffff, 16);
   return Buffer.concat([zip.subarray(0, endAt), end64, locator, end]);
 }
+
+test("a package that would unpack into far more than it says is refused, not unpacked", async () => {
+  const folder = scratch();
+  const file = join(folder, "bomb.apkg");
+  const zip = writeZip([{ name: "collection.anki2", data: Buffer.alloc(2_000_000) }]);
+  const central = zip.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  const lying = Buffer.from(zip);
+  lying.writeUInt32LE(100, central + 24); // says 100 bytes, holds 2 MB
+  writeFileSync(file, lying);
+  await assert.rejects(readApkg(file), { code: "TOO_BIG" }, "it stops where it says it ends");
+  const huge = Buffer.from(zip);
+  huge.writeUInt32LE(0xfffffff0, central + 24); // says almost 4 GB
+  writeFileSync(file, huge);
+  await assert.rejects(readApkg(file), { code: "TOO_BIG" });
+  writeFileSync(file, zip);
+  await assert.rejects(readZip(file, ["collection.anki2"], { maxSize: 1000 }), { code: "TOO_BIG" }, "past the limit it isn't unpacked at all");
+  // a real collection, past a small limit: refused both as it is and packed with zstd (.anki21b)
+  const library = emptyLibrary();
+  const deck = createDeck(library, { name: "D" });
+  addCard(library, deck.id, { front: "perro", back: ["pies"] });
+  writeFileSync(file, await toApkg(library, [deck]));
+  const collection = (await readZip(file, ["collection.anki2"])).get("collection.anki2");
+  assert.equal((await readApkg(file)).items.length, 1);
+  await assert.rejects(readApkg(file, { maxSize: 1000 }), { code: "TOO_BIG" });
+  await assert.rejects(readApkg(file, { maxNotes: 0 }), { code: "TOO_BIG" }, "more notes than a package may hold");
+  writeFileSync(file, writeZip([{ name: "collection.anki21b", data: zstdCompressSync(collection) }]));
+  assert.equal((await readApkg(file)).items.length, 1);
+  await assert.rejects(readApkg(file, { maxSize: 1000 }), { code: "TOO_BIG" });
+  assert.throws(() => unzstd(zstdCompressSync(Buffer.alloc(1_000_000)), 1000), { code: "ERR_BUFFER_TOO_LARGE" }, "zstd stops at the limit too");
+});
+
+test("a note type with odd field numbers is read quickly, in order", { timeout: 20_000 }, async () => {
+  const { DatabaseSync } = await loadSqlite();
+  const folder = scratch();
+  const path = join(folder, "odd.db");
+  const db = new DatabaseSync(path);
+  db.exec(`CREATE TABLE col (id integer primary key);
+    CREATE TABLE notetypes (id integer primary key, name text, config blob);
+    CREATE TABLE fields (ntid integer, ord integer, name text);
+    CREATE TABLE templates (ntid integer, ord integer, config blob);
+    CREATE TABLE decks (id integer primary key, name text);
+    CREATE TABLE notes (id integer primary key, guid text, mid integer, flds text, tags text);
+    CREATE TABLE cards (id integer primary key, nid integer, did integer, odid integer, ord integer);
+    INSERT INTO col VALUES (1);
+    INSERT INTO notetypes VALUES (5, 'T', x'');
+    INSERT INTO fields VALUES (5, 0, 'Word'), (5, 3, 'Meaning'), (5, 4294967294, 'Extra');
+    INSERT INTO templates VALUES (5, 0, x'0a087b7b4e6f70657d7d');
+    INSERT INTO decks VALUES (1, 'D');
+    INSERT INTO notes VALUES (1, 'g', 5, 'perro' || char(31) || 'pies' || char(31) || '', '');
+    INSERT INTO cards VALUES (1, 1, 1, 0, 0);`);
+  db.close();
+  const file = join(folder, "odd.apkg");
+  writeFileSync(file, writeZip([{ name: "collection.anki21", data: readFileSync(path) }]));
+  const started = Date.now();
+  const list = await readApkg(file);
+  assert.ok(Date.now() - started < 5_000, "no sparse list four billion long");
+  assert.deepEqual(list.items.map((item) => [item.fields.front, item.fields.back]), [["perro", ["pies"]]]);
+});
 
 test("readZip reads zip64, and says a cut or broken zip is damaged instead of reading past it", async () => {
   const folder = scratch();

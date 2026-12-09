@@ -1521,6 +1521,7 @@
     },
     "problemNote": "{issue} : {text}",
     "notAnki": "{file} n'est pas un paquet Anki que Dracosh sait lire. Dans Anki, Fichier → Exporter → Paquet de paquets Anki (.apkg) en crée un.",
+    "ankiTooBig": "{file} est trop gros pour l'import : Dracosh lit jusqu'à 200 000 notes d'un paquet Anki. Exporte depuis Anki un paquet plus petit ou un sous-paquet.",
     "needsNode": "Lire un paquet Anki demande Node {version} ou plus récent (ici : {current}). Mets Node à jour, ou exporte le paquet depuis Anki en « Notes en texte » et importe ce fichier.",
     "subdecks": "Les sous-paquets d'Anki deviennent ici des paquets à part, comme « {deck} ».",
     "hint": "(indice : {hint})",
