@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { after, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -397,7 +397,7 @@ test("dracosh add --hotkey: the line with full paths, quoted, and what would sto
 
   const linux = await hotkeyLines({ ...at, platform: "linux", env: { DRACOSH_HOME: "/tmp/d" }, settings: { ai: null } });
   assert.match(linux[0], /needs xclip/);
-  assert.equal(linux[2], String.raw`  sh -c 'xclip -o | DRACOSH_HOME='\''/tmp/d'\'' '\''/usr/local/bin/node'\'' '\''/opt/it'\''\'\'''\''s/dracosh/src/cli.js'\'' add -y'`, "quoted once more for sh -c; a home of its own goes along");
+  assert.equal(linux[2], String.raw`  sh -c 'xclip -o | DRACOSH_HOME='\''${resolve("/tmp/d")}'\'' '\''/usr/local/bin/node'\'' '\''/opt/it'\''\'\'''\''s/dracosh/src/cli.js'\'' add -y'`, "quoted once more for sh -c; a home of its own goes along");
   const wayland = await hotkeyLines({ ...at, platform: "linux", env: { WAYLAND_DISPLAY: "wayland-0" }, settings: { ai: null } });
   assert.match(wayland[2], /^ {2}sh -c 'wl-paste -p -n \| /);
   assert.deepEqual(await hotkeyLines({ ...at, platform: "win32", settings: {} }), [t("quickAdd.hotkey.windows")]);

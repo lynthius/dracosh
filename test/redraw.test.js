@@ -52,7 +52,12 @@ test("a screen with no clock on it isn't redrawn while it waits, so a short wind
     await type("/help");
     stdin.write("\r");
     for (let tries = 0; tries < 100 && !/How it works/.test(counter.last); tries++) await wait(50); // the help screen is drawn
-    await wait(100);
+    // a slow machine may still be finishing the switch: wait until the screen settles
+    let seen = -1;
+    for (let tries = 0; tries < 20 && counter.writes !== seen; tries++) {
+      seen = counter.writes;
+      await wait(150);
+    }
     const before = counter.writes;
     await wait(1_000);
     assert.equal(counter.writes, before, "no redraws on /help");

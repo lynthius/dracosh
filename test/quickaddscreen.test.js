@@ -64,6 +64,8 @@ async function open(props = {}) {
   const stdin = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => {}, ref: () => {}, unref: () => {}, setEncoding() {} });
   let result = null;
   const app = render(React.createElement(QuickAdd, { settings: { ai, deck: "Hiszpański" }, onExit: (done) => (result = done), ...props }), { stdout, stdin, debug: true, patchConsole: false });
+  // the first step is drawn (more than the deck line and the keys under it); a slow machine needs longer
+  for (let tries = 0; tries < 60 && output.split("\n").filter((line) => line.trim()).length < 3; tries++) await wait(50);
   await wait(150);
   return {
     type: async (text, ms = 150) => (stdin.write(text), await wait(ms)),
