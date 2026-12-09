@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join, parse } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { applyImport, decodeText, planCounts, planImport } from "../src/importer.js";
@@ -179,6 +179,44 @@ test("dracosh export never writes into Dracosh's own folder", () => {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Dracosh's own folder/);
   assert.match(readFileSync(join(home, "library.json"), "utf8"), /"front": "a"/);
+});
+
+test("dracosh export never writes into Dracosh's own folder written in a different letter case", (t) => {
+  const home = mkdtempSync(join(tmpdir(), "dracosh-"));
+  const shouted = join(dirname(home), basename(home).toUpperCase());
+  if (!existsSync(shouted)) return t.skip("this disk tells letter case apart");
+  run(home, ["import", "-", "--deck", "D", "--yes"], "a = b\n");
+  const result = run(home, ["export", join(shouted, "library.json"), "--yes"]);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Dracosh's own folder/);
+  assert.match(readFileSync(join(home, "library.json"), "utf8"), /"front": "a"/);
+});
+
+test("dracosh export: a name starting with dots or a link pointing into Dracosh's folder is refused too", (t) => {
+  const home = mkdtempSync(join(tmpdir(), "dracosh-"));
+  run(home, ["import", "-", "--deck", "D", "--yes"], "a = b\n");
+  const dots = run(home, ["export", join(home, "..notes.txt"), "--yes"]);
+  assert.match(dots.stderr, /Dracosh's own folder/);
+  assert.equal(existsSync(join(home, "..notes.txt")), false);
+  if (process.platform === "win32") return t.skip("links need extra rights on Windows");
+  const link = join(mkdtempSync(join(tmpdir(), "dracosh-files-")), "words.txt");
+  symlinkSync(join(home, "new.txt"), link);
+  const linked = run(home, ["export", link, "--yes"]);
+  assert.match(linked.stderr, /Dracosh's own folder/);
+  assert.equal(existsSync(join(home, "new.txt")), false);
+});
+
+test("dracosh export to another Windows drive is allowed", (t) => {
+  const elsewhere = parse(process.cwd()).root;
+  if (process.platform !== "win32" || elsewhere === parse(tmpdir()).root) return t.skip("needs Windows with the temp folder on another drive");
+  const home = mkdtempSync(join(tmpdir(), "dracosh-"));
+  run(home, ["import", "-", "--deck", "D", "--yes"], "a = b\n");
+  const folder = mkdtempSync(join(elsewhere, "dracosh-files-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const out = join(folder, "words.txt");
+  const result = run(home, ["export", out]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(readFileSync(out, "utf8"), /a = b/);
 });
 
 test("a .json that isn't a usable backup is refused before anything is written", () => {

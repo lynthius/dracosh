@@ -1,8 +1,8 @@
 import { t } from "./i18n.js";
-import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, lstatSync, mkdtempSync, readlinkSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { readFile, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, extname, join, relative, resolve } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { backupData, backupNow, restoreBackup } from "./backup.js";
 import { plainFront } from "./cardline.js";
@@ -438,19 +438,31 @@ function showProblems(problems, notes = false) {
 // the cards as read, before any deck is picked: for the question which deck they go into
 const readSample = (text, { separator, csv, list }) => (list ?? readCardList(text, { separator, csv })).items.map((item) => item.fields).filter((fields) => fields.front);
 
-// a file in Dracosh's own folder (library.json, a backup…) is never written over by an export
+// a file in Dracosh's own folder (library.json, a backup…) is never written over by an export; the
+// native realpath gives the disk's own letter case, so ~/.DRACOSH is caught on macOS and Windows
 function insideData(file) {
-  const real = (path) => {
+  const native = (path) => {
     try {
-      return realpathSync(path);
+      return realpathSync.native(path);
     } catch {
-      return existsSync(dirname(path)) ? resolve(realpathSync(dirname(path)), basename(path)) : resolve(path);
+      return realpathSync(path); // some Windows drives the native call can't read
+    }
+  };
+  const real = (path, depth = 0) => {
+    try {
+      return native(path);
+    } catch {
+      // not there yet, or a link to something not there yet: where the write would land
+      const link = depth < 8 && lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink();
+      if (link) return real(resolve(dirname(path), readlinkSync(path)), depth + 1);
+      return existsSync(dirname(path)) ? resolve(native(dirname(path)), basename(path)) : resolve(path);
     }
   };
   const home = real(HOME);
   const target = real(file);
   const inside = relative(home, target);
-  return target === home || (!inside.startsWith("..") && !inside.startsWith("/") && inside !== "") || Object.values(DATA_FILES).some((data) => real(data) === target);
+  const outside = inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside);
+  return target === home || (!outside && inside !== "") || Object.values(DATA_FILES).some((data) => real(data) === target);
 }
 
 export async function runExport(file, options) {
