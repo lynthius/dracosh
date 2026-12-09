@@ -37,13 +37,26 @@ export async function readJson(file, fallback) {
 // and two saves in quick succession (an answer and a shown tip, say) can't trip over each other's temp file.
 let writes = Promise.resolve();
 
+// Windows refuses to replace a file another process has open for a moment (a `dracosh add` reading
+// the library, an antivirus scan): EPERM/EACCES/EBUSY that clear up after a few milliseconds.
+async function replace(tmp, file) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await rename(tmp, file);
+    } catch (err) {
+      if (process.platform !== "win32" || !["EPERM", "EACCES", "EBUSY"].includes(err.code) || attempt >= 40) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 10 + attempt * 5));
+    }
+  }
+}
+
 export function writeJson(file, data) {
   const json = JSON.stringify(data, null, 2); // snapshot now: the state object keeps changing
   const job = writes.then(async () => {
     await mkdir(dirname(file), { recursive: true });
     const tmp = `${file}.${process.pid}.tmp`; // another Dracosh process never shares it
     await writeFile(tmp, json);
-    await rename(tmp, file);
+    await replace(tmp, file);
   });
   writes = job.catch(() => {}); // one failed write must not block the next ones
   return job;
