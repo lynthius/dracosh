@@ -205,3 +205,17 @@ test("cards move between decks unless the front is there already; deleted cards 
   assert.equal(alone.deck.name, "A", "its deck is gone: it comes back in a deck of its own");
   assert.deepEqual(library.cards.filter((c) => c.deckId === alone.deck.id).map((c) => c.id), [cat.id]);
 });
+
+test("a library with escape sequences in it (saved before, or from a shared backup) loads without them", () => {
+  const raw = {
+    version: 2,
+    decks: [{ id: "d1", name: "Ev\x1b]0;PWN\x07il" }],
+    cards: [{ id: "c1", deckId: "d1", front: "hund\x1b]52;c;eA==\x07", back: ["dog\x1b[2J"], example: "Der\x9b31m Hund", tags: ["a\x07b"] }],
+    trash: [{ id: "t1", deletedAt: 1, deck: { id: "d2", name: "Old\x1b[31m" }, cards: [{ id: "c2", deckId: "d2", front: "x\x07", back: ["y"] }] }]
+  };
+  const library = upgradeLibrary(raw);
+  assert.equal(library.decks[0].name, "Evil");
+  assert.deepEqual([library.cards[0].front, library.cards[0].back, library.cards[0].example, library.cards[0].tags], ["hund", ["dog"], "Der Hund", ["ab"]]);
+  assert.deepEqual([library.trash[0].deck.name, library.trash[0].cards[0].front], ["Old", "x"]);
+  assert.equal(raw.decks[0].name, "Ev\x1b]0;PWN\x07il", "what was read isn't changed in place");
+});

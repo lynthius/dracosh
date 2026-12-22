@@ -8,7 +8,7 @@ import { formatLine, gapsOf, parseBack, parseLine } from "./cardline.js";
 import { t } from "./i18n.js";
 import { frontKey } from "./judge.js";
 import { deckLanguages, homeLanguages, isKnown, learningSide } from "./language.js";
-import { cardsOf, findDeck } from "./library.js";
+import { cardsOf, findDeck, plainText, sameName } from "./library.js";
 import { withFileLock } from "./lock.js";
 import { libraryActions } from "./manage.js";
 import { notifyOnce } from "./notify.js";
@@ -130,7 +130,9 @@ export async function waitingWords(file = WAITING_FILE) {
   return Array.isArray(data?.words) ? data.words.filter((word) => typeof word?.text === "string" && word.text && typeof word.deck === "string") : [];
 }
 
-const same = (a, b) => a.deck === b.deck && frontKey(a.text) === frontKey(b.text);
+// a word kept with no deck ("": the library couldn't be read) waits for whichever deck /add is in
+export const waitsFor = (word, deck) => !word.deck || !deck || sameName(word.deck, deck);
+const same = (a, b) => waitsFor(a, b.deck) && frontKey(a.text) === frontKey(b.text);
 
 // both under the list's lock: two Quick Actions at once each keep their word
 export const keepWaiting = ({ text, deck }, { file = WAITING_FILE, now = Date.now() } = {}) =>
@@ -358,11 +360,15 @@ export async function runQuickAdd(args, { deck } = {}, settings = {}, { stdin = 
       await dailyBackup().catch(() => {}); // for whoever only ever adds this way; once a day, like the quiz's
       // nobody waits on a slow model from a Quick Action: the word is kept for later instead
       const local = settings.ai && PROVIDERS[settings.ai.provider]?.local;
-      outcome = await quickAdd(raw, { deck, settings, timeoutMs: watched ? undefined : local ? 45_000 : 15_000 });
+      outcome = await quickAdd(raw, { deck, settings, timeoutMs: watched ? undefined : local ? 45_000 : 15_000 }).catch(async (err) => {
+        // a damaged library is said as it is; a word waits for /add once it's restored
+        if (err.damaged && kind === "word") await keepWaiting({ text: readText(raw).text, deck: deck ?? settings.deck ?? "" }).catch(() => {});
+        throw err;
+      });
     }
     const line = describeOutcome(outcome);
     console.log(line);
-    if (outcome.error && watched) console.error(outcome.error.message);
+    if (outcome.error && watched) console.error(plainText(outcome.error.message));
     if (!watched) await notify(line);
     process.exitCode = outcome.status === "added" ? 0 : 2;
   } catch (err) {

@@ -1,8 +1,8 @@
 import { t } from "./i18n.js";
-import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, lstatSync, mkdtempSync, readlinkSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { readFile, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, extname, join, relative, resolve } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { backupData, backupNow, restoreBackup } from "./backup.js";
 import { plainFront } from "./cardline.js";
@@ -13,7 +13,7 @@ import { ankiDecks, connect, exportDeck, importIntoAnki, noteType } from "./anki
 import { loadSqlite } from "./sqlite.js";
 import { EXPORT_FORMATS, toAnki, toCsv, toDracoshText } from "./exporter.js";
 import { deckLanguages, isKnown, languageName } from "./language.js";
-import { cardsOf, findDeck, MAX_DECK_NAME } from "./library.js";
+import { cardsOf, findDeck, MAX_DECK_NAME, plainText } from "./library.js";
 import { ALREADY_RUNNING, runningPid, withFileLock } from "./lock.js";
 import { checkState, damaged, DATA_FILES, HOME, loadLibrary, loadState, readJson, saveLibrary, saveState } from "./store.js";
 import { upgradeLibrary } from "./library.js";
@@ -31,7 +31,7 @@ const looksUtf16 = (bytes) => {
   const zeros = (offset) => sample.filter((byte, i) => i % 2 === offset && byte === 0).length;
   return sample.length >= 4 && Math.max(zeros(0), zeros(1)) > sample.length * 0.3 && Math.min(zeros(0), zeros(1)) === 0;
 };
-const out = (text = "") => console.log(text);
+const out = (text = "") => console.log(plainText(text)); // card text from a file is shown, never run by the terminal
 
 // Ctrl+C or Ctrl+D at a question stops here, before anything is written
 async function ask(question) {
@@ -98,6 +98,7 @@ async function readPackage(file) {
     return await readApkg(file);
   } catch (err) {
     if (err.code === "NOT_ANKI") throw new Error(t("import.notAnki", { file }));
+    if (err.code === "TOO_BIG") throw new Error(t("import.ankiTooBig", { file }));
     if (err.code === "NEEDS_NODE") throw needsNode(err, "import.needsNode");
     throw ["ENOENT", "EISDIR", "EACCES", "EPERM"].includes(err.code) ? readError(err, file) : err;
   }
@@ -174,7 +175,7 @@ async function importBackup(file, { yes: sure }) {
     if (!process.stdin.isTTY) return out(t("cli.restore.needsYes"));
     if (!(await confirm(t("import.backupAsk"), false))) return out(t("cli.restore.nothingChanged"));
   }
-  await restoreBackup(file);
+  await restoreBackup(file, Date.now(), { foreign: true });
   out(t("cli.restore.done"));
 }
 
@@ -228,7 +229,7 @@ async function readFromAnki(deckName, { interactive, yes }) {
       if (i < chosen.length) out(t("import.anki.asking", { deck: name }));
       const path = join(folder, `${i}.apkg`);
       await exportDeck(anki, name, path);
-      const part = await readApkg(path);
+      const part = await readApkg(path).catch((err) => Promise.reject(err.code === "TOO_BIG" ? new Error(t("import.ankiTooBig", { file: name })) : err));
       const items = part.items.filter((item) => inChosen(item.deck));
       list.items.push(...items.map((item, j) => ({ ...item, line: list.items.length + j + 1 })));
       if (i < chosen.length) list.media += part.media;
@@ -438,19 +439,31 @@ function showProblems(problems, notes = false) {
 // the cards as read, before any deck is picked: for the question which deck they go into
 const readSample = (text, { separator, csv, list }) => (list ?? readCardList(text, { separator, csv })).items.map((item) => item.fields).filter((fields) => fields.front);
 
-// a file in Dracosh's own folder (library.json, a backup…) is never written over by an export
+// a file in Dracosh's own folder (library.json, a backup…) is never written over by an export; the
+// native realpath gives the disk's own letter case, so ~/.DRACOSH is caught on macOS and Windows
 function insideData(file) {
-  const real = (path) => {
+  const native = (path) => {
     try {
-      return realpathSync(path);
+      return realpathSync.native(path);
     } catch {
-      return existsSync(dirname(path)) ? resolve(realpathSync(dirname(path)), basename(path)) : resolve(path);
+      return realpathSync(path); // some Windows drives the native call can't read
+    }
+  };
+  const real = (path, depth = 0) => {
+    try {
+      return native(path);
+    } catch {
+      // not there yet, or a link to something not there yet: where the write would land
+      const link = depth < 8 && lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink();
+      if (link) return real(resolve(dirname(path), readlinkSync(path)), depth + 1);
+      return existsSync(dirname(path)) ? resolve(native(dirname(path)), basename(path)) : resolve(path);
     }
   };
   const home = real(HOME);
   const target = real(file);
   const inside = relative(home, target);
-  return target === home || (!inside.startsWith("..") && !inside.startsWith("/") && inside !== "") || Object.values(DATA_FILES).some((data) => real(data) === target);
+  const outside = inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside);
+  return target === home || (!outside && inside !== "") || Object.values(DATA_FILES).some((data) => real(data) === target);
 }
 
 export async function runExport(file, options) {

@@ -2,7 +2,7 @@ import { t } from "./i18n.js";
 import { gapsOf } from "./cardline.js";
 import { readCardList } from "./cardlist.js";
 import { frontKey } from "./judge.js";
-import { addCard, cardsOf, createDeck, findDeck, frontIndex, MAX_DECK_NAME, removeDeck, typedSides, updateCard } from "./library.js";
+import { addCard, cardsOf, createDeck, findDeck, frontIndex, MAX_DECK_NAME, plainText, removeDeck, typedSides, updateCard } from "./library.js";
 
 // Importing a list of cards: reading the file, a plan of what it would change (shown before anything is
 // saved), then that plan carried out. Pure apart from decodeText's input; the CLI does the asking.
@@ -66,9 +66,10 @@ export function planImport(library, text, { deck: only = null, deckName = null, 
   for (const { line, text: source } of list.unknown) problems.push({ line, issue: "badDirection", text: source });
   const fittedFrom = new Map(); // a shortened deck name → the long one it came from
   for (const item of list.items) {
-    const full = (only ?? item.deck ?? deckName ?? "").trim();
+    const full = plainText(only ?? item.deck ?? deckName ?? "").trim();
     const name = fitName(full);
-    let { fields } = item;
+    // compared and shown as it will be stored (see plainText)
+    let fields = { ...item.fields, front: plainText(item.fields.front), back: item.fields.back.map(plainText), ...(item.fields.example !== undefined && { example: plainText(item.fields.example) }) };
     const problem = (issue, extra = {}) => problems.push({ line: item.line, issue, text: item.source, ...extra });
     if (item.skip) {
       problem(item.skip);

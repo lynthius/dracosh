@@ -1,8 +1,9 @@
 import { t } from "./i18n.js";
-import { copyFile, readdir, rm } from "node:fs/promises";
+import { constants, copyFile, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { dayKey } from "./dates.js";
-import { DATA_FILES, HOME, readJson, saveState, writeJson } from "./store.js";
+import { upgradeLibrary } from "./library.js";
+import { checkState, DATA_FILES, HOME, loadSettingsRaw, readJson, saveState, writeJson } from "./store.js";
 
 // A backup is one JSON file in ~/.dracosh/backups holding the library, progress and settings as they
 // were. One is taken on the first start of each day, and right before anything that changes a lot at
@@ -25,8 +26,19 @@ export async function backupData(reason, now = Date.now()) {
   return { format: BACKUP_FORMAT, created: now, reason, files };
 }
 
+// what the quiz would refuse to open: valid JSON in the wrong shape counts as damaged too (a file from a
+// newer Dracosh isn't damage, and is backed up as it is)
+const checks = { library: (data) => upgradeLibrary(data), state: (data) => checkState(data) }; // both only read
+const usable = (name, data) => {
+  try {
+    checks[name]?.(data);
+  } catch (err) {
+    if (err.damaged) throw err;
+  }
+};
+
 // → the file it wrote, or null when there is nothing to back up (or, with `skipDamaged`, when a data file
-// is too damaged to read: a backup missing the library would push the good ones out). Otherwise a damaged
+// is too damaged to use: a backup missing the library would push the good ones out). Otherwise a damaged
 // file is set aside as it is (library.json.damaged-<day>, one a day) and the backup goes on, so a
 // restore still works.
 export async function backupNow(reason, now = Date.now(), { skipDamaged = false } = {}) {
@@ -34,11 +46,12 @@ export async function backupNow(reason, now = Date.now(), { skipDamaged = false 
   for (const [name, file] of Object.entries(DATA_FILES)) {
     try {
       const data = await readJson(file, null);
+      if (data) usable(name, data);
       if (data) files[name] = data;
     } catch {
       if (name === "settings") continue; // broken settings just mean the defaults: back up the rest
       if (skipDamaged) return null;
-      await copyFile(file, `${file}.damaged-${dayKey(now)}`);
+      await copyFile(file, `${file}.damaged-${dayKey(now)}`, constants.COPYFILE_EXCL).catch(() => {}); // one a day: the first stays
     }
   }
   if (!Object.keys(files).length) return null;
@@ -63,6 +76,21 @@ async function prune() {
   const names = await backupFiles();
   const old = [...names.filter(isDaily).slice(KEEP), ...names.filter((name) => !isDaily(name)).slice(KEEP)];
   await Promise.all(old.map((name) => rm(join(BACKUP_DIR, name), { force: true })));
+}
+
+// a quiz left open for days still takes each day's backup: before the first save of a new day
+export function withDailyBackup(save, now = Date.now) {
+  let day = dayKey(now());
+  let backup = Promise.resolve();
+  return async (...args) => {
+    const today = dayKey(now());
+    if (today !== day) {
+      day = today;
+      backup = dailyBackup(now()).catch(() => {});
+    }
+    await backup; // a save made meanwhile waits too, so the backup holds the day before as it ended
+    return save(...args);
+  };
 }
 
 // the first start of a day backs up what the day before left behind
@@ -106,11 +134,19 @@ export async function listBackups() {
 
 // Puts a backup's files back. What's there now is backed up first, so a restore can be undone too.
 // A file the backup doesn't have is left as it is: a restore never deletes your cards or progress.
-export async function restoreBackup(file, now = Date.now()) {
+// `foreign`: a file from elsewhere (`dracosh import x.json`): AI help pointed at an address of its own
+// isn't taken from it, so your key can't be sent to a server someone else picked; yours stays.
+export async function restoreBackup(file, now = Date.now(), { foreign = false } = {}) {
   const backup = await readJson(file, null);
   if (backup?.format !== BACKUP_FORMAT || !backup.files) throw new Error(t("errors.notABackup", { file }));
   await backupNow("before-restore", now);
+  const files = { ...backup.files };
+  if (foreign && files.settings?.ai?.url) {
+    const { ai } = await loadSettingsRaw();
+    const { ai: _, ...rest } = files.settings;
+    files.settings = ai ? { ...rest, ai } : rest;
+  }
   for (const [name, target] of Object.entries(DATA_FILES)) {
-    if (backup.files[name]) await writeJson(target, backup.files[name]);
+    if (files[name]) await writeJson(target, files[name]);
   }
 }

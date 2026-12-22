@@ -1,5 +1,5 @@
 import { t } from "./i18n.js";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { constants, copyFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { dayKey } from "./dates.js";
@@ -133,12 +133,14 @@ export const loadSettingsRaw = async () => {
 };
 
 // merges into what's on disk, so a one-off CLI flag never gets persisted by accident. One patch at a
-// time: two read before either wrote would leave out the first one's change.
+// time: two read before either wrote would leave out the first one's change. A broken file (a typo
+// in a hand edit) is set aside first as settings.json.damaged-<day>, so what was in it isn't lost.
 let patching = Promise.resolve();
 export function patchSettings(patch) {
   const next = patching.then(async () => {
-    const current = await loadSettingsRaw();
-    await writeJson(SETTINGS_FILE, { ...current, ...patch });
+    const raw = await readJson(SETTINGS_FILE, {}).catch((err) => (err.damaged ? null : Promise.reject(err)));
+    if (!isObject(raw)) await copyFile(SETTINGS_FILE, `${SETTINGS_FILE}.damaged-${dayKey(Date.now())}`, constants.COPYFILE_EXCL).catch(() => {}); // one a day
+    await writeJson(SETTINGS_FILE, { ...(isObject(raw) ? raw : {}), ...patch });
   });
   patching = next.catch(() => {});
   return next;

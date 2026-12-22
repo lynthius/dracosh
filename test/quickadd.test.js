@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 process.env.DRACOSH_HOME = mkdtempSync(join(tmpdir(), "dracosh-"));
 after(() => rmSync(process.env.DRACOSH_HOME, { recursive: true, force: true }));
-const { cleanText, describeOutcome, draftCard, hotkeyLines, quickAdd, readText, runQuickAdd, stableNode, waitingWords, WAITING_FILE } = await import("../src/quickadd.js");
+const { cleanText, describeOutcome, draftCard, hotkeyLines, quickAdd, readText, runQuickAdd, stableNode, waitingWords, waitsFor, WAITING_FILE } = await import("../src/quickadd.js");
 const { saveKey } = await import("../src/ai.js");
 const { t } = await import("../src/i18n.js");
 const { addCard, createDeck, emptyLibrary } = await import("../src/library.js");
@@ -361,6 +361,33 @@ test("a damaged library is told once, with the file", async () => {
   writeFileSync(join(process.env.DRACOSH_HOME, "library.json"), "{bad");
   const err = await quickAdd("perro", {}).catch((error) => error);
   assert.equal(err.message.split("library.json").length, 2, err.message);
+});
+
+test("a library in the wrong shape isn't taken as the daily backup, and the word waits", async () => {
+  const home = mkdtempSync(join(tmpdir(), "dracosh-"));
+  try {
+    const lib = emptyLibrary();
+    const deck = createDeck(lib, { name: "Hiszpański", languages: { front: "es", back: "pl" } });
+    lib.cards.push({ id: "c1", deckId: deck.id, front: "el gato", back: [] }); // parses, but no answer
+    writeFileSync(join(home, "library.json"), JSON.stringify(lib));
+    writeFileSync(join(home, "settings.json"), JSON.stringify({ deck: "Hiszpański" }));
+    const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
+    const env = { ...process.env, DRACOSH_HOME: home, LANG: "en_US.UTF-8", SSH_TTY: "/dev/null", NO_UPDATE_NOTIFIER: "1" }; // SSH: the bell, no notification
+    const result = spawnSync(process.execPath, [cli, "add", "perro"], { env, encoding: "utf8", input: "" });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stdout + result.stderr, /library\.json/);
+    const backups = join(home, "backups");
+    assert.deepEqual(existsSync(backups) ? readdirSync(backups).filter((name) => name.endsWith("-daily.json")) : [], [], "no daily backup of it");
+    assert.deepEqual(JSON.parse(readFileSync(join(home, "waiting.json"), "utf8")).words.map((w) => [w.text, w.deck]), [["perro", "Hiszpański"]]);
+    writeFileSync(join(home, "settings.json"), "{}");
+    spawnSync(process.execPath, [cli, "add", "gato"], { env, encoding: "utf8", input: "" });
+    spawnSync(process.execPath, [cli, "add", "pies = perro"], { env, encoding: "utf8", input: "" });
+    const words = JSON.parse(readFileSync(join(home, "waiting.json"), "utf8")).words;
+    assert.deepEqual(words.map((w) => [w.text, w.deck]), [["perro", "Hiszpański"], ["gato", ""]], "no deck known: it waits all the same; a card line you wrote isn't a word to finish");
+    assert.ok(waitsFor(words[1], "Hiszpański") && waitsFor(words[0], "hiszpański"), "/add offers it in any deck, and the deck's name in any letter case");
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
 });
 
 test("adds running at the same moment each keep their card, and words waiting each stay", async () => {

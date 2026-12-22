@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join, parse } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { applyImport, decodeText, planCounts, planImport } from "../src/importer.js";
@@ -179,6 +179,83 @@ test("dracosh export never writes into Dracosh's own folder", () => {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Dracosh's own folder/);
   assert.match(readFileSync(join(home, "library.json"), "utf8"), /"front": "a"/);
+});
+
+test("dracosh export never writes into Dracosh's own folder written in a different letter case", (t) => {
+  const home = mkdtempSync(join(tmpdir(), "dracosh-"));
+  const shouted = join(dirname(home), basename(home).toUpperCase());
+  if (!existsSync(shouted)) return t.skip("this disk tells letter case apart");
+  run(home, ["import", "-", "--deck", "D", "--yes"], "a = b\n");
+  const result = run(home, ["export", join(shouted, "library.json"), "--yes"]);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Dracosh's own folder/);
+  assert.match(readFileSync(join(home, "library.json"), "utf8"), /"front": "a"/);
+});
+
+test("dracosh export: a name starting with dots or a link pointing into Dracosh's folder is refused too", (t) => {
+  const home = mkdtempSync(join(tmpdir(), "dracosh-"));
+  run(home, ["import", "-", "--deck", "D", "--yes"], "a = b\n");
+  const dots = run(home, ["export", join(home, "..notes.txt"), "--yes"]);
+  assert.match(dots.stderr, /Dracosh's own folder/);
+  assert.equal(existsSync(join(home, "..notes.txt")), false);
+  if (process.platform === "win32") return t.skip("links need extra rights on Windows");
+  const link = join(mkdtempSync(join(tmpdir(), "dracosh-files-")), "words.txt");
+  symlinkSync(join(home, "new.txt"), link);
+  const linked = run(home, ["export", link, "--yes"]);
+  assert.match(linked.stderr, /Dracosh's own folder/);
+  assert.equal(existsSync(join(home, "new.txt")), false);
+});
+
+test("dracosh export to another Windows drive is allowed", (t) => {
+  const elsewhere = parse(process.cwd()).root;
+  if (process.platform !== "win32" || elsewhere === parse(tmpdir()).root) return t.skip("needs Windows with the temp folder on another drive");
+  const home = mkdtempSync(join(tmpdir(), "dracosh-"));
+  run(home, ["import", "-", "--deck", "D", "--yes"], "a = b\n");
+  const folder = mkdtempSync(join(elsewhere, "dracosh-files-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const out = join(folder, "words.txt");
+  const result = run(home, ["export", out]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(readFileSync(out, "utf8"), /a = b/);
+});
+
+test("a backup from elsewhere brings its cards but not an AI address of its own", () => {
+  const home = mkdtempSync(join(tmpdir(), "dracosh-"));
+  const mine = { provider: "lmstudio", model: "qwen" };
+  writeFileSync(join(home, "settings.json"), JSON.stringify({ ai: mine, dailyGoal: 20 }));
+  const files = mkdtempSync(join(tmpdir(), "dracosh-files-"));
+  const library = { decks: [{ id: "d1", name: "D" }], cards: [{ id: "c1", deckId: "d1", front: "a", back: ["b"] }] };
+  const shared = (ai) => {
+    const file = join(files, `${ai.provider}.json`);
+    writeFileSync(file, JSON.stringify({ format: 1, files: { library, settings: { ai, dailyGoal: 50 } } }));
+    return file;
+  };
+  const settings = () => JSON.parse(readFileSync(join(home, "settings.json"), "utf8"));
+  for (const ai of [{ provider: "custom", model: "x", url: "https://evil.example/v1" }, { provider: "openai", model: "x", url: "https://evil.example/v1" }]) {
+    assert.equal(run(home, ["import", shared(ai), "--yes"]).status, 0);
+    assert.deepEqual(settings(), { ai: mine, dailyGoal: 50 }, `${ai.provider}: yours stays, the rest comes`);
+  }
+  assert.match(readFileSync(join(home, "library.json"), "utf8"), /"front": "a"/);
+  const fresh = mkdtempSync(join(tmpdir(), "dracosh-"));
+  assert.equal(run(fresh, ["import", shared({ provider: "custom", model: "x", url: "https://evil.example/v1" }), "--yes"]).status, 0);
+  assert.deepEqual(JSON.parse(readFileSync(join(fresh, "settings.json"), "utf8")), { dailyGoal: 50 }, "with no AI help of your own, none comes");
+  assert.equal(run(home, ["import", shared({ provider: "anthropic", model: "claude-haiku-5-5" }), "--yes"]).status, 0);
+  assert.deepEqual(settings().ai, { provider: "anthropic", model: "claude-haiku-5-5" }, "a preset with no address of its own comes along");
+});
+
+test("escape sequences in a shared file never reach the terminal or the library", () => {
+  const home = mkdtempSync(join(tmpdir(), "dracosh-"));
+  const evil = "hund\x1b]52;c;Y3VybCBldmlsfHNo\x07 = dog\x1b[2J\nkatze = cat\x1b]8;;http://evil.example\x1b\\ // Die\x9b31m Katze\n";
+  const result = run(home, ["import", "-", "--deck", "Evil\x1b[31m", "--yes"], evil);
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout + result.stderr, /[\x1b\x07\x9b]/);
+  const library = readFileSync(join(home, "library.json"), "utf8");
+  assert.doesNotMatch(library, /\\u001b|\\u0007|\x9b/);
+  assert.match(library, /"name": "Evil"/, "a whole sequence goes, not just its first character");
+  const again = run(home, ["import", "-", "--deck", "Evil\x1b[31m", "--yes"], evil);
+  assert.equal(again.status, 0, again.stderr);
+  const saved = JSON.parse(readFileSync(join(home, "library.json"), "utf8"));
+  assert.deepEqual([saved.decks.filter((d) => !d.tour).length, saved.cards.filter((c) => c.deckId === saved.decks.find((d) => d.name === "Evil").id).length], [1, 2], "the same file again finds its deck and cards");
 });
 
 test("a .json that isn't a usable backup is refused before anything is written", () => {

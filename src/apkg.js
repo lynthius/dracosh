@@ -257,13 +257,21 @@ function writeCollection(db, library, decks, now, skip) {
 
 const COLLECTIONS = ["collection.anki21b", "collection.anki21", "collection.anki2"];
 const notAnki = (why) => Object.assign(new Error(why), { code: "NOT_ANKI" });
+const tooBig = (why) => Object.assign(new Error(why), { code: "TOO_BIG" });
+// what one package may hold: every note becomes objects in memory, so a few MB of tiny notes could
+// otherwise take gigabytes (the biggest shared decks have tens of thousands)
+const MAX_NOTES = 200_000; // and up to five cards each
+// far past any real collection (cards and notes only, pictures and sounds are kept apart), so a
+// small package can't unpack into gigabytes of memory and disk
+const MAX_COLLECTION = 256 * 1024 * 1024;
 
-export async function readApkg(file) {
+export async function readApkg(file, { maxSize = MAX_COLLECTION, maxNotes = MAX_NOTES } = {}) {
   const { DatabaseSync } = await loadSqlite();
   let files;
   try {
-    files = await readZip(file, COLLECTIONS, { first: true });
+    files = await readZip(file, COLLECTIONS, { first: true, maxSize });
   } catch (err) {
+    if (["TOO_BIG", "ERR_BUFFER_TOO_LARGE"].includes(err.code)) throw tooBig(err.message);
     throw ["NOT_ZIP", "DAMAGED_ZIP", "Z_DATA_ERROR", "Z_BUF_ERROR"].includes(err.code) ? notAnki(err.message) : err;
   }
   const [name, packed] = [...files][0] ?? [];
@@ -273,12 +281,13 @@ export async function readApkg(file) {
     const path = join(folder, "collection.db");
     let db;
     try {
-      writeFileSync(path, name.endsWith("b") ? unzstd(packed) : packed);
+      writeFileSync(path, name.endsWith("b") ? unzstd(packed, maxSize) : packed);
       dropUnicase(DatabaseSync, path);
       db = new DatabaseSync(path, { readOnly: true, defensive: true });
-      return readCollection(db);
+      return readCollection(db, maxNotes);
     } catch (err) {
       // not a database, not zstd, or not what Anki keeps in one
+      if (err.code === "ERR_BUFFER_TOO_LARGE") throw tooBig(err.message);
       throw err.code === "ERR_SQLITE_ERROR" || String(err.code).startsWith("ZSTD_") || err instanceof SyntaxError ? notAnki(err.message) : err;
     } finally {
       db?.close();
@@ -342,7 +351,8 @@ const text = (bytes) => (bytes ? Buffer.from(bytes).toString("utf8") : "");
 // `question` and `answer`: the first template's two sides, to see which fields they show
 function schema18(db) {
   const types = new Map(db.prepare("SELECT id, name, config FROM notetypes").all().map(({ id, name, config }) => [id, { name, cloze: protobuf(config).get(1) === CLOZE_KIND, fields: [], question: "", answer: "" }]));
-  for (const { ntid, ord, name } of db.prepare("SELECT ntid, ord, name FROM fields").all()) if (types.has(ntid)) types.get(ntid).fields[ord] = name;
+  // fields in their order, as a plain list (an odd ord, like 4294967294, never makes a huge sparse one)
+  for (const { ntid, name } of db.prepare("SELECT ntid, name FROM fields ORDER BY ntid, ord").all()) if (types.has(ntid)) types.get(ntid).fields.push(String(name ?? ""));
   for (const { ntid, ord, config } of db.prepare("SELECT ntid, ord, config FROM templates").all()) {
     if (ord !== 0 || !types.has(ntid)) continue;
     const settings = protobuf(config);
@@ -397,9 +407,11 @@ const MEDIA = /<img\b|\[sound:/i;
 const IMAGE_OCCLUSION = /\{\{c\d+::image-occlusion:/;
 const textOf = (html) => htmlLines(html).join(" ");
 
-function readCollection(db) {
+function readCollection(db, maxNotes = MAX_NOTES) {
   const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => row.name));
   if (!tables.has("notes") || !tables.has("cards") || !tables.has("col")) throw notAnki("Not an Anki collection");
+  const count = (table) => db.prepare(`SELECT count(*) AS n FROM ${table}`).get().n;
+  if (count("notes") > maxNotes || count("cards") > maxNotes * 5) throw tooBig("Too many notes");
   const { types, decks } = tables.has("notetypes") ? schema18(db) : schema11(db);
   const cardsOfNote = new Map();
   for (const { nid, did, odid, ord } of db.prepare("SELECT nid, did, odid, ord FROM cards ORDER BY ord").all()) {
