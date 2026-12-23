@@ -54,6 +54,7 @@
     }
   },
   "keyHints": {
+    "page": "←/→ Seite",
     "back": "esc zurück",
     "companionQuizLook": "{key} Ansicht im Quiz",
     "companionDefaultLook": "{key} grüner Drache",

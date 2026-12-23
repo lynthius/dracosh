@@ -7,7 +7,7 @@ import { toSpeak } from "../session.js";
 import { AnswerInput } from "./AnswerInput.js";
 import { Header } from "./Header.js";
 import { setLanguage, t } from "../i18n.js";
-import { applyTheme, Bar, CardTop, cellWidth, cutToWidth, html, KeyHints, Marked, Text, theme, Typewriter, usePanelWidth, useRoomForDragon } from "./kit.js";
+import { applyTheme, Bar, CardTop, cellWidth, cutToWidth, html, KeyHints, Marked, Text, theme, Typewriter, linesIn, usePanelWidth, useRoomForDragon, useWindow } from "./kit.js";
 import { hintTarget, makeHint } from "../hint.js";
 import { formatClock, inQuietHours, quietEnd } from "../quiet.js";
 import { NEW_PER_DAY, startOfTomorrow } from "../scheduler.js";
@@ -66,6 +66,8 @@ const SETTINGS_SCREENS = ["settings", "ai", "voice", "reset", "home-language", "
 // the window flicker and jump back down when you scroll (Terminal.app at its default 80×24)
 const STILL_SCREENS = ["help", "companion", "stats", "badges", "missed"];
 const CHECK_EVERY_MS = 60_000;
+
+const ROWS_FOR_MENU = 42; // the quiz with the whole "/" menu under a long verdict
 
 const QUIET_NIGHT_UNTIL = 7; // o'clock: no "new card" sound before then when a day's cards come in
 
@@ -269,6 +271,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
   const [outcome, setOutcome] = useState(null);
   const [problem, setProblem] = useState("");
   const [commandMode, setCommandMode] = useState(false); // typing a "/" command between questions
+  const [typingCommand, setTypingCommand] = useState(false); // the answer line starts with "/"
   const [notice, setNotice] = useState("");
   const [hintLevel, setHintLevel] = useState(0);
   const [snoozeUntil, setSnoozeUntil] = useState(0);
@@ -321,6 +324,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
     setNotice("");
     setHintLevel(0);
     setCommandMode(false);
+    setTypingCommand(false);
     setConfirming(false);
     try {
       const next = await session.next();
@@ -860,6 +864,16 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
 
   const width = usePanelWidth();
   const roomForDragon = useRoomForDragon();
+  // The "/" menu is long: in a short window it takes the room of the dragon (a question is open) or of
+  // the card already answered (between cards), and shows as many commands as fit, scrolling with ↑/↓
+  const { rows } = useWindow();
+  const tight = rows > 0 && rows < ROWS_FOR_MENU;
+  const menuOverCard = tight && commandMode && (phase === "waiting" || phase === "empty");
+  const menuOverHeader = tight && screen === "quiz" && phase === "asking" && typingCommand;
+  const lines = (text) => (text ? linesIn(text, width - 6) : 0);
+  const cardLines = question && !menuOverCard ? lines(question.prompt) - 1 + lines(question.context && `(${question.context})`) + (hintLevel > 0 ? lines(`${t("quiz.hintLabel")}   ${makeHint(hintTarget(question.expected), hintLevel)}`) : 0) : 0;
+  const menuRows = tight ? Math.max(3, rows - (menuOverCard ? 15 : 16) - cardLines) : null;
+  const behindMenu = menuOverCard ? "none" : "flex"; // hidden, not taken away: badges don't unlock (and chime) twice
   const border = !outcome ? theme.accent : outcome.result === "wrong" ? theme.bad : theme.good;
   const pausedUntil = pauseEnd(now);
   const tick = Math.floor(now / TICK_MS);
@@ -901,8 +915,8 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
 
   return html`
     <${Box} flexDirection="column" marginTop=${1}>
-      ${!SETTINGS_SCREENS.includes(screen) && html`<${Header} compact=${settings.look === "compact" || !roomForDragon} deck=${deckLabel} everyMs=${settings.everyMs} rhythm=${settings.rhythm} wordCount=${question?.wordCount ?? empty?.count} stats=${stats} combo=${session.totals.combo} face=${face} event=${petEvent} tick=${tick} asleep=${asleep} />`}
-      <${Box} marginTop=${SETTINGS_SCREENS.includes(screen) ? 0 : 1} flexDirection="column">
+      ${!SETTINGS_SCREENS.includes(screen) && !menuOverHeader && html`<${Header} compact=${settings.look === "compact" || !roomForDragon} deck=${deckLabel} everyMs=${settings.everyMs} rhythm=${settings.rhythm} wordCount=${question?.wordCount ?? empty?.count} stats=${stats} combo=${session.totals.combo} face=${face} event=${petEvent} tick=${tick} asleep=${asleep} />`}
+      <${Box} marginTop=${SETTINGS_SCREENS.includes(screen) || menuOverHeader ? 0 : 1} flexDirection="column">
         ${screen === "settings" && html`<${Settings} settings=${settings} startRow=${settingsRow.current} onRow=${(row) => (settingsRow.current = row)} onChange=${changeSettings} onClose=${() => setScreen("quiz")} onAction=${library ? (row) => setScreen({ reset: "reset", homeLanguage: "home-language", ai: "ai", voice: "voice" }[row]) : null} />`}
         ${screen === "dragon-look" && html`<${DragonLook} element=${stats.companion.element} problem=${problem} onConfirm=${() => { setProblem(""); session.defaultLook().then(() => setScreen("companion")).catch((err) => setProblem(t("quiz.saveFailed", { error: err.message }))); }} onClose=${() => { setProblem(""); setScreen("companion"); }} />`}
         ${screen === "home-language" && html`<${LanguageSearch} title=${t("settings.homeTitle")} note=${t("welcome.homeNote")} current=${settings.homeLanguage ?? settings.language} currentNote=${settings.homeLanguage ? t("languages.current") : t("welcome.suggested")} onBack=${() => setScreen("settings")} onPick=${(code) => (changeSettings({ homeLanguage: code }), setScreen("settings"))} />`}
@@ -922,7 +936,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
         ${!["settings", "ai", "voice", "reset", "home-language", "dragon-look", "import", "add", "decks", "trash", "cards", "cards-pick"].includes(screen) &&
           html`
               <${Fragment}>
-              ${question &&
+              ${question && !menuOverCard &&
               html`
                 <${Box} flexDirection="column" width=${width}>
                   <${CardTop} label=${question.label} width=${width} color=${border} />
@@ -931,17 +945,19 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
                     ${question.context && html`<${Text} dimColor>(${question.context})<//>`}
                     ${phase === "asking" && hintLevel > 0 && html`<${Text} dimColor>${t("quiz.hintLabel")}   ${makeHint(hintTarget(question.expected), hintLevel)}<//>`}
                     <${Box} marginTop=${1} flexDirection="column">
-                      ${phase === "asking" && html`<${AnswerInput} key=${question.word.noteId + question.direction} onSubmit=${submit} onCommand=${runCommand} onExit=${escapeExit} onEdit=${clearProblem} commands=${commandsFor({ phase: "asking" })} />`}
+                      ${phase === "asking" && html`<${AnswerInput} key=${question.word.noteId + question.direction} onSubmit=${submit} onCommand=${runCommand} onExit=${escapeExit} onEdit=${clearProblem} onChange=${(value) => setTypingCommand(value.startsWith("/"))} menuRows=${menuRows} menuWidth=${width - 6} commands=${commandsFor({ phase: "asking" })} />`}
                       ${phase === "grading" && html`<${Revealed} question=${question} nudge=${nudge} />`}
                       ${phase !== "asking" && phase !== "grading" && outcome && html`<${Verdict} outcome=${outcome} question=${question} />`}
                     <//>
                   <//>
                 <//>
               `}
-              ${phase === "empty" && html`<${EmptyDeck} deck=${deckLabel} ...${empty} now=${now} width=${width} />`}
-              ${confetti && html`<${Confetti} width=${width} onDone=${() => setConfetti(false)} />`}
-              ${!confetti && outcome?.cheers?.length > 0 && html`<${Cheers} cheers=${outcome.cheers} play=${alerts.play} />`}
-              ${phase === "waiting" && tip && html`<${TipBox} tip=${tip} width=${width} />`}
+              ${phase === "empty" && !menuOverCard && html`<${EmptyDeck} deck=${deckLabel} ...${empty} now=${now} width=${width} />`}
+              <${Box} flexDirection="column" display=${behindMenu}>
+                ${confetti && html`<${Confetti} width=${width} onDone=${() => setConfetti(false)} />`}
+                ${!confetti && outcome?.cheers?.length > 0 && html`<${Cheers} cheers=${outcome.cheers} play=${alerts.play} />`}
+                ${phase === "waiting" && tip && html`<${TipBox} tip=${tip} width=${width} />`}
+              <//>
               <${Box} paddingX=${1} marginTop=${1} flexDirection="column">
                 ${problem && html`<${Text} color=${theme.bad}>${problem}<//>`}
                 ${phase === "loading" && html`<${Text}><${Text} color=${theme.accent}>${frame}<//><${Text} dimColor>${t("quiz.loading")}<//><//>`}
@@ -955,7 +971,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
                 !sessionWait &&
                 !(restUntil && nextAt - now > settings.everyMs) &&
                 html`<${Countdown} frame=${frame} left=${Math.max(0, nextAt - now)} of=${settings.everyMs} width=${width - 2} />`}
-                ${(phase === "waiting" || phase === "empty") && commandMode && html`<${AnswerInput} commandOnly initial="/" commands=${commandsFor({ phase: "waiting", canOverrule: session.canOverrule() })} onCommand=${runCommand} onCancel=${() => setCommandMode(false)} onEdit=${clearProblem} />`}
+                ${(phase === "waiting" || phase === "empty") && commandMode && html`<${AnswerInput} commandOnly initial="/" menuRows=${menuRows} menuWidth=${width - 2} commands=${commandsFor({ phase: "waiting", canOverrule: session.canOverrule() })} onCommand=${runCommand} onCancel=${() => setCommandMode(false)} onEdit=${clearProblem} />`}
                 ${phase !== "loading" && !commandMode && html`<${KeyHints} text=${confirming ? t("keyHints.confirm", { yes: t("choice.yesKey").split("|")[0], no: t("choice.noKey").split("|")[0] }) : phase === "grading" ? t("keyHints.grading") : phase === "asking" ? t("keyHints.asking") : phase === "empty" ? t("keyHints.empty") : session.canOverrule() ? t("keyHints.correctFirst", { rest: t(sessionWait ? "keyHints.sessionWaiting" : "keyHints.waiting") }) : t(sessionWait ? "keyHints.sessionWaiting" : "keyHints.waiting")} />`}
               <//>
               <//>

@@ -2,16 +2,25 @@ import { t } from "../i18n.js";
 import { useState } from "react";
 import { Box, useInput, usePaste } from "ink";
 import { COMMANDS, matchCommands } from "../commands.js";
-import { html, Text, theme } from "./kit.js";
+import { html, linesIn, Text, theme } from "./kit.js";
 
-function Palette({ matches, selected }) {
+const NAME_WIDTH = 14;
+
+// `rows`: how many lines fit in a short window (null: all). There the list scrolls with the command
+// picked, ↑ and ↓ at its edges saying there's more, and only that command's text wraps, in lines kept
+// free for it
+function Palette({ matches, selected, rows = null, width = 0 }) {
+  const extra = rows === null ? 0 : Math.max(0, ...matches.map(({ hint }) => linesIn(hint, Math.max(10, width - NAME_WIDTH)) - 1));
+  const count = Math.min(rows === null ? matches.length : Math.max(3, rows - extra), matches.length);
+  const from = Math.max(0, Math.min(selected - Math.floor(count / 2), matches.length - count));
+  const mark = (i) => (i === selected ? "❯" : i === from && from > 0 ? "↑" : i === from + count - 1 && i < matches.length - 1 ? "↓" : " ");
   return html`
     <${Box} flexDirection="column" marginTop=${1}>
       ${matches.map(
-        (command, i) => html`
+        (command, i) => i >= from && i < from + count && html`
           <${Box} key=${command.name}>
-            <${Box} flexShrink=${0}><${Text} color=${i === selected ? theme.accent : undefined} bold=${i === selected} dimColor=${i !== selected}>${i === selected ? "❯" : " "} ${command.name.padEnd(12)}<//><//>
-            <${Text} dimColor>${command.hint}<//>
+            <${Box} flexShrink=${0}><${Text} color=${i === selected ? theme.accent : undefined} bold=${i === selected} dimColor=${i !== selected}>${mark(i)} ${command.name.padEnd(NAME_WIDTH - 2)}<//><//>
+            <${Text} dimColor wrap=${rows === null || i === selected ? "wrap" : "truncate-end"}>${command.hint}<//>
           <//>
         `
       )}
@@ -44,8 +53,9 @@ export function nextPart(value, cursor) {
 
 // `cardLine`: the field holds a card line ("front = back // example"), and Tab goes to its next part,
 // adding the " = " or " // " that starts it. `secret`: shown as dots (an API key). `ghost`: a suggestion
-// shown dimmed after the text while the cursor is at its end; Tab or → takes it in (`onGhost` hears that)
-export function AnswerInput({ onSubmit, onCommand, onExit, onEdit, onCancel, onChange, onRecall, onPaste, commands = COMMANDS, initial = "", atStart = false, commandOnly = false, plain = false, escLeaves = false, cardLine = false, secret = false, ghost = "", onGhost }) {
+// shown dimmed after the text while the cursor is at its end; Tab or → takes it in (`onGhost` hears that).
+// `menuRows` and `menuWidth`: the room for the menu in a short window (null: all of it)
+export function AnswerInput({ onSubmit, onCommand, onExit, onEdit, onCancel, onChange, onRecall, onPaste, commands = COMMANDS, initial = "", atStart = false, commandOnly = false, plain = false, escLeaves = false, cardLine = false, secret = false, ghost = "", onGhost, menuRows = null, menuWidth = 0 }) {
   const [value, setValue] = useState(initial);
   const [cursor, setCursor] = useState(atStart ? 0 : initial.length); // atStart: " = perro", the front goes first
   const [selected, setSelected] = useState(0);
@@ -118,7 +128,7 @@ export function AnswerInput({ onSubmit, onCommand, onExit, onEdit, onCancel, onC
         <${Box} flexShrink=${0}><${Text} color=${theme.accent}>❯ <//><//>
         <${Text}>${before}${ghost && cursor === value.length ? html`<${Text} dimColor><${Text} inverse>${ghost[0]}<//>${ghost.slice(1)}<//>` : html`<${Text} inverse>${at}<//>`}${after}<//>
       <//>
-      ${matches.length > 0 && html`<${Palette} matches=${matches} selected=${pick} />`}
+      ${matches.length > 0 && html`<${Palette} matches=${matches} selected=${pick} rows=${menuRows} width=${menuWidth} />`}
       ${isCommand && matches.length === 0 && html`<${Box} marginTop=${1}>${commandOnly ? html`<${Text} color=${theme.bad}>${t("input.unknownCommand")}<//>` : html`<${Text} dimColor>${t("input.notACommand")}<//>`}<//>`}
     <//>
   `;

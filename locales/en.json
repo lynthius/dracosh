@@ -54,6 +54,7 @@
     }
   },
   "keyHints": {
+    "page": "←/→ page",
     "back": "esc back",
     "companionQuizLook": "{key} quiz look",
     "companionDefaultLook": "{key} green dragon",

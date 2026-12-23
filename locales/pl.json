@@ -54,6 +54,7 @@
     }
   },
   "keyHints": {
+    "page": "←/→ strona",
     "back": "esc wstecz",
     "companionQuizLook": "{key} wygląd w quizie",
     "companionDefaultLook": "{key} zielony smok",

@@ -54,6 +54,7 @@
     }
   },
   "keyHints": {
+    "page": "←/→ сторінка",
     "back": "esc назад",
     "companionQuizLook": "{key} вигляд у вікторині",
     "companionDefaultLook": "{key} зелений дракон",

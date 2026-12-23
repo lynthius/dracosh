@@ -54,6 +54,7 @@
     }
   },
   "keyHints": {
+    "page": "←/→ page",
     "back": "échap retour",
     "companionQuizLook": "{key} affichage du quiz",
     "companionDefaultLook": "{key} dragon vert",
