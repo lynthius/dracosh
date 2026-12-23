@@ -128,14 +128,16 @@ When AI help is off or can't answer (offline, too slow, or the word isn't in the
 
 On macOS, with Shortcuts:
 
-1. Run `dracosh add --hotkey` (with `--deck "Spanish"` to always add to one deck) and copy the line it prints.
+1. Run `dracosh add --hotkey` and copy the command it prints.
 2. In Shortcuts, turn on Settings → Advanced → Allow Running Scripts.
 3. Make a new shortcut. In its details (ⓘ), turn on Use as Quick Action with Services Menu, then click Add Keyboard Shortcut and press the keys you want (a few are taken by the system).
 4. At the top of the shortcut, click what it receives and leave only Text: "Receive Text from Quick Actions".
-5. Add a Run Shell Script action: Input "Shortcut Input", Pass Input "to stdin", and paste the line.
+5. Add a Run Shell Script action: Input "Shortcut Input", Pass Input "to stdin", and paste the command.
 6. Select a word in any app and press the keys.
 
 On Linux, `dracosh add --hotkey` prints `sh -c '…'` around `xclip -o` (or `wl-paste -p` on Wayland, from `wl-clipboard`). Add it as a custom shortcut in your desktop's keyboard settings: it adds the text you selected last.
+
+A shortcut adds to the deck you practise. For another deck, make one more shortcut with the command from `dracosh add --hotkey --deck "Spanish"`: one set of keys per deck.
 
 ## Natural voices
 

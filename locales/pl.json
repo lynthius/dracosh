@@ -1084,7 +1084,7 @@
     },
     "cards-shortcut": {
       "cat": "Karty",
-      "text": "dracosh add --hotkey wypisuje linię do skrótu klawiszowego, który dodaje zaznaczony tekst."
+      "text": "dracosh add --hotkey pokazuje, jak skrótem klawiszowym dodawać tekst zaznaczony w dowolnej aplikacji."
     },
     "cards-typo": {
       "cat": "Karty",
@@ -1946,8 +1946,9 @@
     "noSuggestion": "Tym razem pomoc AI nie zaproponowała karty.",
     "cancelled": "Nic nie dodano.",
     "hotkey": {
-      "mac": "Do szybkiej czynności w Skrótach: czynność „Uruchom skrypt powłoki”, dane wejściowe na stdin, z tą linią:",
-      "linux": "Do skrótu klawiszowego w ustawieniach pulpitu (dodaje zaznaczony tekst; potrzebny {tool}):",
+      "mac": "Żeby dodawać skrótem klawiszowym tekst zaznaczony w dowolnej aplikacji:\n\n  1. Otwórz aplikację Skróty i włącz Ustawienia → Zaawansowane → Pozwalaj uruchamiać skrypty.\n  2. Utwórz nowy skrót. W jego szczegółach (ⓘ) włącz „Używaj jako szybkiej czynności” i „Menu Usługi”, a potem kliknij „Dodaj skrót klawiszowy” i naciśnij wybrane klawisze.\n  3. Na górze skrótu kliknij to, co skrót otrzymuje, i zostaw tylko „Tekst”.\n  4. Dodaj czynność „Wykonaj skrypt powłoki”. Jako wejście ustaw „Dane wejściowe skrótu”, „Przekaż dane wejściowe” ustaw na „do stdin”, a w miejsce skryptu wklej tę linię:\n\n     {command}\n\n  5. Zaznacz słowo w dowolnej aplikacji i naciśnij swoje klawisze. Powiadomienie powie, co zostało dodane.",
+      "linux": "Żeby dodawać skrótem klawiszowym tekst zaznaczony w dowolnej aplikacji:\n\n  1. Zainstaluj {tool}, jeśli go nie masz.\n  2. W ustawieniach klawiatury swojego pulpitu dodaj własny skrót z tym poleceniem:\n\n     {command}\n\n  3. Zaznacz słowo w dowolnej aplikacji i naciśnij swoje klawisze. Powiadomienie powie, co zostało dodane.",
+      "perDeck": "Potrzebny skrót do innej talii? Utwórz drugi, z linią, którą wypisze: dracosh add --hotkey --deck \"Hiszpański\"",
       "anywhere": "Pełne polecenie do skrótu klawiszowego (dodaje tekst podany na standardowe wejście):",
       "npx": "Ten Dracosh działa z pamięci podręcznej npx, którą można w każdej chwili wyczyścić: zainstaluj go przez npm install -g dracosh i uruchom dracosh add --hotkey jeszcze raz.",
       "noAi": "Pomoc AI jest wyłączona: słowa czekają, a /add je podsuwa. Włącz ją w /settings → Pomoc AI.",

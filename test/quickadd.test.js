@@ -416,21 +416,24 @@ test("dracosh add --hotkey: the line with full paths, quoted, and what would sto
   createDeck(lib, { name: `Mi "español" $HOME`, languages: { front: "es", back: "pl" } });
   await saveLibrary(lib);
   const at = { node: "/usr/local/bin/node", script: "/opt/it's/dracosh/src/cli.js", env: {} };
+  const command = (lines) => lines[0].split("\n").find((line) => line.startsWith("     ")).trim(); // on a line of its own, to copy
   const mac = await hotkeyLines({ ...at, platform: "darwin", deck: `mi "español" $home`, settings: { ai: null } });
-  assert.match(mac[0], /Quick Action in Shortcuts/);
-  assert.equal(mac[2], String.raw`  '/usr/local/bin/node' '/opt/it'\''s/dracosh/src/cli.js' add -y --deck='Mi "español" $HOME' || true`, "the deck's own name; no error from Shortcuts on top of Dracosh's notification");
+  assert.match(mac[0], /1\. Open the Shortcuts app[\s\S]*2\. [\s\S]*Use as Quick Action[\s\S]*5\. Select a word/);
+  assert.equal(command(mac), String.raw`'/usr/local/bin/node' '/opt/it'\''s/dracosh/src/cli.js' add -y --deck='Mi "español" $HOME' || true`, "the deck's own name; no error from Shortcuts on top of Dracosh's notification");
   assert.match(mac.at(-1), /AI help is off/);
   await assert.rejects(hotkeyLines({ ...at, platform: "darwin", deck: "Nope", settings: {} }), /Nope/, "a deck that isn't there fails now");
 
   const linux = await hotkeyLines({ ...at, platform: "linux", env: { DRACOSH_HOME: "/tmp/d" }, settings: { ai: null } });
-  assert.match(linux[0], /needs xclip/);
-  assert.equal(linux[2], String.raw`  sh -c 'xclip -o | DRACOSH_HOME='\''${resolve("/tmp/d")}'\'' '\''/usr/local/bin/node'\'' '\''/opt/it'\''\'\'''\''s/dracosh/src/cli.js'\'' add -y'`, "quoted once more for sh -c; a home of its own goes along");
+  assert.match(linux[0], /Install xclip/);
+  assert.equal(command(linux), String.raw`sh -c 'xclip -o | DRACOSH_HOME='\''${resolve("/tmp/d")}'\'' '\''/usr/local/bin/node'\'' '\''/opt/it'\''\'\'''\''s/dracosh/src/cli.js'\'' add -y'`, "quoted once more for sh -c; a home of its own goes along");
   const wayland = await hotkeyLines({ ...at, platform: "linux", env: { WAYLAND_DISPLAY: "wayland-0" }, settings: { ai: null } });
-  assert.match(wayland[2], /^ {2}sh -c 'wl-paste -p -n \| /);
+  assert.match(command(wayland), /^sh -c 'wl-paste -p -n \| /);
   assert.deepEqual(await hotkeyLines({ ...at, platform: "win32", settings: {} }), [t("quickAdd.hotkey.windows")]);
 
   const npx = await hotkeyLines({ ...at, script: "/Users/a/.npm/_npx/1a2b/node_modules/dracosh/src/cli.js", platform: "darwin", settings: { ai: { provider: "ollama", model: "m" } } });
   assert.equal(npx.length, 5);
+  assert.match(npx[2], /--hotkey --deck/, "one shortcut per deck, said when no deck is given");
+  assert.ok(!mac.join("\n").includes("--hotkey --deck"));
   assert.match(npx.at(-1), /npm install -g dracosh/, "npx's cache can go away");
 
   const cloud = { ai: { provider: "openai", model: "m" } };

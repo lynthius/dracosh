@@ -309,12 +309,14 @@ export function stableNode(node = process.execPath, path = process.env.PATH ?? "
 const quote = (text) => `'${String(text).replace(/'/g, "'\\''")}'`;
 
 // `dracosh add --hotkey`: the command for a keyboard shortcut that adds the selected text, with full
-// paths (a shortcut runs without your shell's PATH), and what would stop it from working → lines to print.
+// paths (a shortcut runs without your shell's PATH), the steps to set it up, and what would stop it from
+// working → lines to print.
 // `script`: this cli.js; `env`: for DRACOSH_HOME, which the shortcut wouldn't see either.
 export async function hotkeyLines({ deck, settings, script, node = stableNode(), platform = process.platform, env = process.env }) {
   if (platform === "win32") return [t("quickAdd.hotkey.windows")];
   const named = deck ? await startingDeck({ deck, settings }) : null; // a deck that isn't there fails now, not in the shortcut
   const home = env.DRACOSH_HOME ? `DRACOSH_HOME=${quote(resolve(env.DRACOSH_HOME))} ` : "";
+  const more = named ? [] : ["", t("quickAdd.hotkey.perDeck")];
   const command = `${home}${quote(node)} ${quote(script)} add -y${named ? ` --deck=${quote(named)}` : ""}`;
   // on Wayland the selection is read with wl-paste (wl-clipboard), on X with xclip
   const paste = env.WAYLAND_DISPLAY ? "wl-paste -p -n" : "xclip -o";
@@ -322,9 +324,9 @@ export async function hotkeyLines({ deck, settings, script, node = stableNode(),
   // notification that already says what happened (already there, kept waiting)
   const lines =
     platform === "darwin"
-      ? [t("quickAdd.hotkey.mac"), "", `  ${command} || true`]
+      ? [t("quickAdd.hotkey.mac", { command: `${command} || true` }), ...more]
       : platform === "linux"
-        ? [t("quickAdd.hotkey.linux", { tool: paste.split(" ")[0] }), "", `  sh -c ${quote(`${paste} | ${command}`)}`]
+        ? [t("quickAdd.hotkey.linux", { tool: paste.split(" ")[0], command: `sh -c ${quote(`${paste} | ${command}`)}` }), ...more]
         : [t("quickAdd.hotkey.anywhere"), "", `  ${command}`];
   const notes = [];
   if (/[\\/](_npx|dlx)[\\/]|[\\/]bunx-/.test(script)) notes.push(t("quickAdd.hotkey.npx"));

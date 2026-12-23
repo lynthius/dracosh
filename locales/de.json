@@ -991,7 +991,7 @@
     },
     "cards-shortcut": {
       "cat": "Karten",
-      "text": "dracosh add --hotkey gibt eine Zeile für ein Tastenkürzel aus, das den markierten Text hinzufügt."
+      "text": "dracosh add --hotkey zeigt, wie du markierten Text aus jeder App mit einem Tastenkürzel hinzufügst."
     },
     "cards-typo": {
       "cat": "Karten",
@@ -1785,8 +1785,9 @@
     "noSuggestion": "Die KI-Hilfe hatte diesmal keine Karte dafür.",
     "cancelled": "Nichts hinzugefügt.",
     "hotkey": {
-      "mac": "Für eine Schnellaktion in der App „Kurzbefehle“: eine Aktion „Shell-Skript ausführen“, Eingabe an stdin, mit dieser Zeile:",
-      "linux": "Für ein Tastenkürzel in den Einstellungen deines Desktops (fügt den markierten Text hinzu; braucht {tool}):",
+      "mac": "So fügst du mit einem Tastenkürzel Text hinzu, den du in einer beliebigen App markierst:\n\n  1. Öffne die App „Kurzbefehle“ und schalte Einstellungen → Fortgeschritten → „Ausführen von Skripten erlauben“ ein.\n  2. Erstelle einen neuen Kurzbefehl. Schalte in seinen Details (ⓘ) „Als Schnellaktion verwenden“ und „Menü ‚Dienste‘“ ein, klick dann auf „Tastaturkurzbefehl hinzufügen“ und drück deine Tasten.\n  3. Klick oben im Kurzbefehl auf das, was er empfängt, und lass nur „Text“ übrig.\n  4. Füg die Aktion „Shell-Skript ausführen“ hinzu. Stell als Eingabe „Kurzbefehleingabe“ und bei „Eingabe übergeben“ „an stdin“ ein und füg statt des Skripts diese Zeile ein:\n\n     {command}\n\n  5. Markiere in einer beliebigen App ein Wort und drück deine Tasten. Eine Mitteilung sagt, was hinzugefügt wurde.",
+      "linux": "So fügst du mit einem Tastenkürzel Text hinzu, den du in einer beliebigen App markierst:\n\n  1. Installier {tool}, falls es fehlt.\n  2. Leg in den Tastatureinstellungen deines Desktops ein eigenes Tastenkürzel mit diesem Befehl an:\n\n     {command}\n\n  3. Markiere in einer beliebigen App ein Wort und drück deine Tasten. Eine Mitteilung sagt, was hinzugefügt wurde.",
+      "perDeck": "Du willst eins für einen anderen Stapel? Leg ein zweites an, mit der Zeile aus: dracosh add --hotkey --deck \"Spanisch\"",
       "anywhere": "Der volle Befehl für ein Tastenkürzel (fügt den Text hinzu, den er über die Standardeingabe bekommt):",
       "npx": "Dieses Dracosh läuft aus dem Cache von npx, der jederzeit geleert werden kann: installiere es mit npm install -g dracosh und führe dann dracosh add --hotkey noch einmal aus.",
       "noAi": "Die KI-Hilfe ist aus: Wörter warten, und /add bietet sie dir an. Schalte sie in /settings → KI-Hilfe ein.",

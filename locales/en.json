@@ -976,7 +976,7 @@
     },
     "cards-shortcut": {
       "cat": "Cards",
-      "text": "dracosh add --hotkey prints a line for a keyboard shortcut that adds the selected text."
+      "text": "dracosh add --hotkey shows how to add selected text from any app with a keyboard shortcut."
     },
     "cards-typo": {
       "cat": "Cards",
@@ -1768,8 +1768,9 @@
     "noSuggestion": "AI help had no card for it this time.",
     "cancelled": "Nothing added.",
     "hotkey": {
-      "mac": "For a Quick Action in Shortcuts: a Run Shell Script action, input passed to stdin, with this line:",
-      "linux": "For a keyboard shortcut in your desktop's settings (it adds the selected text; needs {tool}):",
+      "mac": "To add the text you select in any app, with a keyboard shortcut:\n\n  1. Open the Shortcuts app and turn on Settings → Advanced → Allow Running Scripts.\n  2. Make a new shortcut. In its details (ⓘ), turn on Use as Quick Action and Services Menu, then click Add Keyboard Shortcut and press your keys.\n  3. At the top of the shortcut, click what it receives and leave only Text.\n  4. Add the action Run Shell Script. Set Input to Shortcut Input, Pass Input to \"to stdin\", and paste this line in place of the script:\n\n     {command}\n\n  5. Select a word in any app and press your keys. A notification says what was added.",
+      "linux": "To add the text you select in any app, with a keyboard shortcut:\n\n  1. Install {tool} if you don't have it.\n  2. In your desktop's keyboard settings, add a custom shortcut with this command:\n\n     {command}\n\n  3. Select a word in any app and press your keys. A notification says what was added.",
+      "perDeck": "Want one for another deck? Make a second shortcut with the line from: dracosh add --hotkey --deck \"Spanish\"",
       "anywhere": "The full command, for a keyboard shortcut (it adds the text it's given on standard input):",
       "npx": "This Dracosh runs from npx's cache, which can be cleared at any time: install it with npm install -g dracosh, then run dracosh add --hotkey again.",
       "noAi": "AI help is off: words are kept waiting, and /add offers them. Turn it on in /settings → AI help.",
