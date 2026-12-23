@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { after, before, beforeEach, test } from "node:test";
+import { eventually, seer, wait } from "./waiting.js";
 
 process.env.DRACOSH_HOME = mkdtempSync(join(tmpdir(), "dracosh-"));
 process.env.FORCE_COLOR = "0";
@@ -47,11 +48,6 @@ beforeEach(async () => {
   await saveLibrary(lib);
 });
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-// waits until `check()` holds, or gives up after a while: a slow machine (Windows on CI) takes longer to draw
-async function eventually(check, ms = 3_000) {
-  for (const started = Date.now(); !check() && Date.now() - started < ms; ) await wait(25);
-}
 const plain = (text) => text.replace(/\x1b\[[\d;?]*[a-zA-Z]/g, "").replace(/\u00a0/g, " ");
 
 // the screen in a fake 80×24 terminal; → { type, screen, result, done }
@@ -74,7 +70,7 @@ async function open(props = {}) {
   return {
     type: async (text, ms = 150) => (stdin.write(text), await wait(ms)),
     screen: () => output,
-    sees: async (pattern, message) => (await eventually(() => pattern.test(output)), assert.match(output, pattern, message)),
+    sees: seer(() => output),
     tallest: () => tallest,
     result: () => result,
     done: app.waitUntilExit(),

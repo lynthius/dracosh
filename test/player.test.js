@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { wait } from "./waiting.js";
 
 process.env.DRACOSH_HOME = mkdtempSync(join(tmpdir(), "dracosh-"));
 const { createPlayer, findPlayers, playCommand, scaledWav } = await import("../src/player.js");
@@ -83,7 +84,7 @@ const fakeRun = (broken = []) => {
   };
   return { runs, run };
 };
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const settle = () => wait(50);
 
 test("a player that fails hands the sound to the next one, and is left out for the rest of the run", async () => {
   const { runs, run } = fakeRun(["paplay"]);

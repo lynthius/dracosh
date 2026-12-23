@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { after, test } from "node:test";
+import { wait } from "./waiting.js";
 
 process.env.DRACOSH_HOME = mkdtempSync(join(tmpdir(), "dracosh-"));
 after(() => rmSync(process.env.DRACOSH_HOME, { recursive: true, force: true }));
@@ -15,7 +16,6 @@ const { DEFAULTS } = await import("../src/settings.js");
 const { DEMO_WORDS } = await import("../src/demo.js");
 const { setLanguage } = await import("../src/i18n.js");
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // the whole app on a fake terminal, in memory; `writes` counts every frame it draws
 async function app(settings = {}, { columns = 80, rows = 24 } = {}) {

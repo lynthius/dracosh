@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { after, before, test } from "node:test";
+import { eventually, held, seer, wait } from "./waiting.js";
 
 process.env.DRACOSH_HOME = mkdtempSync(join(tmpdir(), "dracosh-"));
 process.env.FORCE_COLOR = "0";
@@ -20,6 +21,7 @@ let server;
 let url;
 let requests = [];
 let delay = 0;
+let gates = {}; // { line number: held() }: the list waits there until the test lets it go on
 let listLines = null; // what the next list streams (null: the usual three cards)
 before(async () => {
   server = createServer((req, res) => {
@@ -32,10 +34,13 @@ before(async () => {
         res.writeHead(200, { "content-type": "text/event-stream" });
         const lines = listLines ?? ["<think>hmm</think>", "1. spoon = łyżka // Podaj łyżkę.", "kot = cat", "fork = widelec", "That's all!"];
         const event = (line) => `data: ${JSON.stringify({ choices: [{ delta: { content: line + "\n" } }] })}\n\n`;
-        if (!delay) return res.end(lines.map(event).join("") + "data: [DONE]\n\n");
-        let i = 0;
-        const next = () => (i < lines.length ? (res.write(event(lines[i++])), setTimeout(next, delay)) : res.end("data: [DONE]\n\n"));
-        return setTimeout(next, delay);
+        return (async () => {
+          for (const [i, line] of lines.entries()) {
+            await gates[i];
+            res.write(event(line));
+          }
+          res.end("data: [DONE]\n\n");
+        })();
       }
       setTimeout(() => {
         res.writeHead(200, { "content-type": "application/json" });
@@ -48,7 +53,6 @@ before(async () => {
 });
 after(() => server.close());
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const plain = (text) => text.replace(/\x1b\[[\d;?]*[a-zA-Z]/g, "");
 
 // /add on one deck, with the library's actions faked; → { type, screen, saved, close }
@@ -76,6 +80,9 @@ async function openAdd({ more = {}, ...props } = {}) {
   return {
     type: async (text, ms = 60) => (stdin.write(text), await wait(ms)),
     screen: () => plain(output),
+    sees: seer(() => plain(output)),
+    // the first `count` cards, once they are saved
+    savedAll: async (count) => (await eventually(() => saved.length >= count), saved),
     saved,
     updated,
     close: () => app.unmount()
@@ -86,30 +93,31 @@ test("after the front and ' = ', the back shows dimmed; Tab takes it, then the e
   requests = [];
   const add = await openAdd();
   await add.type("pies = ", 700);
-  assert.match(add.screen(), /pies = dog\s/);
+  await add.sees(/pies = dog\s/);
   assert.doesNotMatch(add.screen(), /Mój pies/, "the example waits for its turn");
-  assert.match(add.screen(), /✦ suggestion from Ollama/);
+  await add.sees(/✦ suggestion from Ollama/);
   assert.equal(requests.length, 1);
   assert.match(requests[0].messages[1].content, /"front":"kot"/);
   assert.match(requests[0].messages[1].content, /Front: pies$/);
   await add.type("\t");
-  assert.match(add.screen(), /pies = dog \/\/ Mój pies śpi\./);
-  assert.match(add.screen(), /✦ example sentence from Ollama/);
+  await add.sees(/pies = dog \/\/ Mój pies śpi\./);
+  await add.sees(/✦ example sentence from Ollama/);
   await add.type("\t");
   await add.type("\r", 100);
-  assert.deepEqual(add.saved.map(({ front, back, example, ai }) => ({ front, back, example, ai })), [{ front: "pies", back: ["dog"], example: "Mój pies śpi.", ai: true }]);
+  assert.deepEqual((await add.savedAll(1)).map(({ front, back, example, ai }) => ({ front, back, example, ai })), [{ front: "pies", back: ["dog"], example: "Mój pies śpi.", ai: true }]);
   add.close();
 });
 
 test("typing something else makes the suggestion go, and Enter saves only what's typed", async () => {
   const add = await openAdd();
   await add.type("pies = ", 700);
+  await add.sees(/pies = dog/);
   await add.type("d");
-  assert.match(add.screen(), /pies = dog/, "a typed letter that matches keeps it");
+  await add.sees(/pies = dog/, "a typed letter that matches keeps it");
   await add.type("x");
   assert.doesNotMatch(add.screen(), /Mój pies/);
   await add.type("\r", 100);
-  assert.deepEqual(add.saved[0].back, ["dx"]);
+  assert.deepEqual((await add.savedAll(1))[0].back, ["dx"]);
   assert.equal(add.saved[0].ai, false, "typed, not taken");
   add.close();
 });
@@ -118,9 +126,10 @@ test("a front typed on before the pause asks once, for the last front only", asy
   requests = [];
   delay = 200;
   const add = await openAdd();
-  await add.type("pi = ", 100);
+  await add.type("pi = ", 20);
   for (let i = 0; i < 3; i++) await add.type("\x7f", 20);
   await add.type("es = ", 900);
+  await add.sees(/pies = dog/);
   assert.equal(requests.length, 1);
   assert.match(requests[0].messages[1].content, /Front: pies$/);
   delay = 0;
@@ -132,6 +141,7 @@ test("?topic asks for a list: nothing kept until kept, a card already in the dec
   const add = await openAdd();
   await add.type("?kitchen words");
   await add.type("\r", 400);
+  await add.sees(/3 suggestions/);
   assert.equal(requests[0].stream, true);
   assert.match(requests[0].messages[1].content, /Request: kitchen words$/);
   const screen = add.screen();
@@ -143,9 +153,9 @@ test("?topic asks for a list: nothing kept until kept, a card already in the dec
   await add.type("\x1b[B");
   await add.type("\x1b[B");
   await add.type(" ");
-  assert.match(add.screen(), /3 suggestions · 2 kept/);
+  await add.sees(/3 suggestions · 2 kept/);
   await add.type("\r", 150);
-  assert.deepEqual(add.saved.map((card) => card.front), ["spoon", "fork"]);
+  assert.deepEqual((await add.savedAll(2)).map((card) => card.front), ["spoon", "fork"]);
   assert.equal(add.saved[0].example, "Podaj łyżkę.");
   assert.ok(add.saved.every((card) => card.ai));
   add.close();
@@ -155,33 +165,33 @@ test("an AI list with nothing kept goes at once with Esc, its request back in th
   const add = await openAdd();
   await add.type("?kitchen");
   await add.type("\r", 400);
+  await add.sees(/3 suggestions/);
   await add.type("a");
-  assert.match(add.screen(), /2 kept/);
+  await add.sees(/2 kept/);
   await add.type("a");
-  assert.match(add.screen(), /0 kept/);
+  await add.sees(/0 kept/);
   await add.type("\x1b", 120);
-  assert.match(add.screen(), /❯ \?kitchen/);
+  await add.sees(/❯ \?kitchen/);
   assert.deepEqual(add.saved, []);
   add.close();
 });
 
 test("keys before the first card do nothing; Enter with nothing kept lets the list go on", async () => {
-  delay = 150;
+  gates = { 1: held(), 2: held() }; // the first card, and the rest
   const add = await openAdd();
   await add.type("?kitchen");
-  await add.type("\r", 30);
-  await add.type("\x1b[B", 10);
-  await add.type("e", 10);
-  await add.type(" ", 10);
-  await add.type("\r", 10);
-  assert.match(add.screen(), /Ollama is writing…/, "nothing to keep, fix or add before the first card");
-  await wait(250);
-  await add.type("\r", 30);
-  assert.match(add.screen(), /Nothing kept yet/);
-  await wait(900);
-  assert.match(add.screen(), /❯ ○ spoon = łyżka/, "the cursor is on the first card");
-  assert.match(add.screen(), /3 suggestions · 0 kept/, "the list was written to the end");
-  delay = 0;
+  await add.type("\r");
+  await add.sees(/Ollama is writing…/);
+  for (const key of ["\x1b[B", "e", " ", "\r"]) await add.type(key);
+  await add.sees(/Ollama is writing…/, "nothing to keep, fix or add before the first card");
+  gates[1].release();
+  await add.sees(/spoon = łyżka/);
+  await add.type("\r");
+  await add.sees(/Nothing kept yet/);
+  gates[2].release();
+  await add.sees(/3 suggestions · 0 kept/, "the list was written to the end");
+  await add.sees(/❯ ○ spoon = łyżka/, "the cursor is on the first card");
+  gates = {};
   add.close();
 });
 
@@ -189,15 +199,23 @@ test("a list asked for while fixing the last card adds new cards, the fixed one 
   const add = await openAdd();
   await add.type("pear = gruszka");
   await add.type("\r", 150);
+  await add.savedAll(1);
   await add.type("\x1b[A", 100);
+  await add.sees(/❯ pear = gruszka/);
   await add.type("\x15");
+  await eventually(() => !/❯ pear/.test(add.screen()));
   await add.type("?kitchen");
+  await add.sees(/❯ \?kitchen/);
   await add.type("\r", 400);
+  await add.sees(/3 suggestions/);
   await add.type(" ");
+  await add.sees(/1 kept/);
   await add.type("\r", 150);
+  await add.savedAll(2);
   await add.type("apple = jabłko");
+  await add.sees(/❯ apple = jabłko/);
   await add.type("\r", 150);
-  assert.deepEqual(add.saved.map((card) => card.front), ["pear", "spoon", "apple"]);
+  assert.deepEqual((await add.savedAll(3)).map((card) => card.front), ["pear", "spoon", "apple"]);
   add.close();
 });
 
@@ -205,8 +223,8 @@ test("a bare ? asks what to ask for, instead of starting a card", async () => {
   const add = await openAdd();
   await add.type("?");
   await add.type("\r", 100);
-  assert.match(add.screen(), /Type what to ask AI for/);
-  assert.match(add.screen(), /❯ \?/);
+  await add.sees(/Type what to ask AI for/);
+  await add.sees(/❯ \?/);
   add.close();
 });
 
@@ -215,9 +233,9 @@ test("a list that came back empty gives the request back with Esc", async () => 
   const add = await openAdd();
   await add.type("?kitchen");
   await add.type("\r", 400);
-  assert.match(add.screen(), /No cards came back/);
+  await add.sees(/No cards came back/);
   await add.type("\x1b", 150);
-  assert.match(add.screen(), /❯ \?kitchen/);
+  await add.sees(/❯ \?kitchen/);
   listLines = null;
   add.close();
 });
@@ -225,40 +243,45 @@ test("a list that came back empty gives the request back with Esc", async () => 
 test("a suggestion taken and then changed, or an AI card fixed in the list, isn't marked as AI's", async () => {
   const add = await openAdd();
   await add.type("pies = ", 700);
+  await add.sees(/pies = dog/);
   await add.type("\t");
   await add.type("\x7f");
   await add.type("x");
   await add.type("\r", 150);
   await add.type("?kitchen");
   await add.type("\r", 400);
+  await add.sees(/3 suggestions/);
   await add.type("e");
   await add.type("\x15");
   await add.type("spoon = łyżeczka");
   await add.type("\r", 150);
   await add.type("\r", 150);
-  assert.deepEqual(add.saved.map(({ front, ai }) => ({ front, ai })), [{ front: "pies", ai: false }, { front: "spoon", ai: false }]);
+  assert.deepEqual((await add.savedAll(2)).map(({ front, ai }) => ({ front, ai })), [{ front: "pies", ai: false }, { front: "spoon", ai: false }]);
   add.close();
 });
 
 test("a suggestion taken and then dropped with Esc doesn't mark the next card", async () => {
   const add = await openAdd();
   await add.type("pies = d", 700);
+  await add.sees(/pies = dog/);
   await add.type("\t");
   await add.type("\x1b", 100);
   await add.type("frog = żaba");
   await add.type("\r", 150);
-  assert.deepEqual(add.saved.map(({ front, ai }) => ({ front, ai })), [{ front: "frog", ai: false }]);
+  assert.deepEqual((await add.savedAll(1)).map(({ front, ai }) => ({ front, ai })), [{ front: "frog", ai: false }]);
   add.close();
 });
 
 test("an AI card brought back with ↑ and saved unchanged keeps its mark", async () => {
   const add = await openAdd();
   await add.type("pies = ", 700);
+  await add.sees(/pies = dog/);
   await add.type("\t");
   await add.type("\r", 150);
-  assert.equal(add.saved[0].ai, true);
+  assert.equal((await add.savedAll(1))[0].ai, true);
   await add.type("\x1b[A", 100);
   await add.type("\r", 150);
+  await eventually(() => add.updated.length);
   assert.equal(add.updated[0].ai, true);
   add.close();
 });
@@ -274,12 +297,12 @@ test("the welcome offers a first deck from AI, and it opens with the request in 
   app.unmount();
 
   const add = await openAdd({ startNew: true, current: null, into: null, suggest: { name: "Spanish", request: "30 everyday words: Spanish → English" } });
-  assert.match(add.screen(), /❯ Spanish/);
+  await add.sees(/❯ Spanish/);
   await add.type("\r", 150);
-  assert.match(add.screen(), /❯ \?30 everyday words: Spanish → English/);
+  await add.sees(/❯ \?30 everyday words: Spanish → English/);
   assert.doesNotMatch(add.screen(), /then the back/i, "no hint for a lone front under a request");
-  assert.match(add.screen(), /Enter asks AI for its first words/);
-  assert.match(add.screen(), /enter\sask\sAI/);
+  await add.sees(/Enter asks AI for its first words/);
+  await add.sees(/enter\sask\sAI/);
   assert.doesNotMatch(add.screen(), /Paste/, "the ways to add a card make way for the request");
   add.close();
 });
@@ -290,18 +313,20 @@ test("words dracosh add kept for later start in the field, with AI's suggestion;
   const waiting = { list: async () => left.filter((word) => !done.includes(word)), done: async (word) => done.push(word) };
   const add = await openAdd({ waiting });
   await add.type("", 700);
-  assert.match(add.screen(), /❯ pies = dog/, "the word and AI's suggestion");
-  assert.match(add.screen(), /From dracosh add: "pies" · esc drops it · 1 more waiting/);
+  await add.sees(/❯ pies = dog/, "the word and AI's suggestion");
+  await add.sees(/From dracosh add: "pies" · esc drops it · 1 more waiting/);
   await add.type("\t");
   await add.type("\r", 300);
-  assert.deepEqual(add.saved.map((card) => card.front), ["pies"]);
+  assert.deepEqual((await add.savedAll(1)).map((card) => card.front), ["pies"]);
+  await eventually(() => done.length >= 1);
   assert.deepEqual(done.map((word) => word.text), ["pies"]);
   await add.type("", 500);
-  assert.match(add.screen(), /❯ żaba = /);
+  await add.sees(/❯ żaba = /);
   assert.doesNotMatch(add.screen(), /more waiting/);
   await add.type("\x1b", 300);
+  await eventually(() => done.length >= 2);
   assert.deepEqual(done.map((word) => word.text), ["pies", "żaba"]);
-  assert.match(add.screen(), /"żaba" dropped from the waiting list/);
+  await add.sees(/"żaba" dropped from the waiting list/);
   add.close();
 });
 
@@ -312,11 +337,11 @@ test("in a deck with the language you're learning on the back, a waiting word st
   const languagesOf = async () => ({ front: "pl", back: "es", learning: { side: "back", lang: "es", sure: true } });
   const add = await openAdd({ waiting, ai: null, more: { languagesOf } });
   await add.type("", 300);
-  assert.match(add.screen(), /❯\s+= perro/, "the front comes first, before the word");
+  await add.sees(/❯\s+= perro/, "the front comes first, before the word");
   await add.type("pies");
-  assert.match(add.screen(), /❯ pies = perro/);
+  await add.sees(/❯ pies = perro/);
   await add.type("\x15", 150); // cleared after an edit: skipped, kept for later
-  assert.match(add.screen(), /❯\s+= gato/, "the next word takes its place");
+  await add.sees(/❯\s+= gato/, "the next word takes its place");
   assert.deepEqual(done, []);
   add.close();
 });
@@ -327,14 +352,15 @@ test("a waiting word whose back is typed in a second step is the one taken off t
   const waiting = { list: async () => left.filter((word) => !done.includes(word)), done: async (word) => done.push(word) };
   const add = await openAdd({ waiting, ai: null });
   await add.type("", 300);
-  assert.match(add.screen(), /❯ perro = /);
+  await add.sees(/❯ perro = /);
   await add.type("\r", 200); // no back yet: it's asked next
   await add.type("x");
   await add.type("\x1b", 200); // the back cleared: the next waiting word stays out of it
   assert.doesNotMatch(add.screen(), /gato/);
   await add.type("dog");
   await add.type("\r", 300);
-  assert.deepEqual(add.saved.map((card) => [card.front, card.back]), [["perro", ["dog"]]]);
+  assert.deepEqual((await add.savedAll(1)).map((card) => [card.front, card.back]), [["perro", ["dog"]]]);
+  await eventually(() => done.length >= 1);
   assert.deepEqual(done.map((word) => word.text), ["perro"]);
   add.close();
 });
