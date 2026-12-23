@@ -34,6 +34,7 @@ const dynamicKeys = [
   ...RHYTHMS.map((rhythm) => `settings.rhythms.${rhythm}`),
   ...Object.keys(PROVIDERS).map((provider) => `ai.providers.${provider}`),
   ...["noKey", "badKey", "noModel", "noApi", "rateLimit", "noCredit", "offline", "offlineLocal", "timeout", "server", "failed"].map((code) => `ai.errors.${code}`),
+  ...["noAnswer", "slow", "noKey", "badKey", "noModel", "busy", "noCredit", "trouble"].map((why) => `quickAdd.why.${why}`),
   ...["noKey", "badKey", "noCredit", "noVoice", "rateLimit", "offline", "timeout", "server", "failed"].map((code) => `voice.errors.${code}`),
   ...["noKey", "badKey", "noCredit", "noVoice"].map((code) => `voice.short.${code}`),
   ...["always", "sometimes", "off"].map((mode) => `settings.tipModes.${mode}`),

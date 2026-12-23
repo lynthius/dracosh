@@ -1854,6 +1854,23 @@
     "duplicate": "Déjà dans « {deck} » : {card}",
     "waiting": "« {text} » est mis de côté pour « {deck} » : l'IA n'a pas pu écrire sa carte cette fois, complète-la dans /add",
     "waitingNoAi": "« {text} » est mis de côté pour « {deck} » : ajoute sa réponse dans /add",
+    "waitingLater": "« {text} » attend : {why}. Sa carte pour « {deck} » viendra plus tard.",
+    "waitingFix": "« {text} » attend : {why}. Sa carte pour « {deck} » viendra une fois que ce sera réglé.",
+    "why": {
+      "noAnswer": "{provider} ne répond pas",
+      "slow": "{provider} met trop de temps à répondre",
+      "noKey": "il manque la clé {provider} dans /settings",
+      "badKey": "{provider} refuse la clé",
+      "noModel": "{provider} n'a pas ce modèle",
+      "busy": "{provider} reçoit trop de requêtes",
+      "noCredit": "le compte {provider} n'a plus de crédit",
+      "trouble": "{provider} a un problème"
+    },
+    "filled": {
+      "one": "{count} mot en attente a maintenant sa carte : {cards}",
+      "many": "{count} mots en attente ont maintenant leur carte : {cards}",
+      "other": "{count} mots en attente ont maintenant leur carte : {cards}"
+    },
     "waitingLanguage": "« {text} » ne semble pas être en {language} : le mot est mis de côté pour « {deck} », complète-le dans /add",
     "notLanguage": "Cela ne semble pas être en {language}.",
     "sentence": "C'est plus qu'un mot ou une courte expression : sélectionne juste le mot à ajouter",

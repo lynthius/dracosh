@@ -1922,6 +1922,24 @@
     "duplicate": "Już jest w „{deck}”: {card}",
     "waiting": "„{text}” czeka na dodanie do „{deck}”: pomoc AI tym razem nie napisała karty, dokończ ją w /add",
     "waitingNoAi": "„{text}” czeka na dodanie do „{deck}”: dopisz odpowiedź w /add",
+    "waitingLater": "„{text}” czeka: {why}. Karta w „{deck}” powstanie później.",
+    "waitingFix": "„{text}” czeka: {why}. Karta w „{deck}” powstanie, gdy to naprawisz.",
+    "why": {
+      "noAnswer": "{provider} nie odpowiada",
+      "slow": "{provider} odpowiada zbyt długo",
+      "noKey": "brak klucza {provider} w /settings",
+      "badKey": "{provider} nie przyjmuje klucza",
+      "noModel": "{provider} nie ma tego modelu",
+      "busy": "{provider} dostaje za dużo zapytań",
+      "noCredit": "na koncie {provider} skończyły się środki",
+      "trouble": "{provider} ma problem"
+    },
+    "filled": {
+      "one": "{count} czekające słowo ma już kartę: {cards}",
+      "few": "{count} czekające słowa mają już karty: {cards}",
+      "many": "{count} czekających słów ma już karty: {cards}",
+      "other": "{count} czekającego słowa ma już karty: {cards}"
+    },
     "waitingLanguage": "„{text}”: to chyba nie {language}. Czeka na dodanie do „{deck}”, dokończ kartę w /add",
     "notLanguage": "To chyba nie {language}.",
     "sentence": "To więcej niż słowo albo krótka fraza: zaznacz samo słowo do dodania",

@@ -168,10 +168,13 @@ export function libraryActions({ load = loadLibrary, save = saveLibrary, backup 
     },
 
     // → { card, duplicate }, like addCard
-    async addCardTo(deckName, fields) {
+    // `there(cards)`: a card of the deck that makes this one a duplicate, besides one with the same front
+    async addCardTo(deckName, fields, there = null) {
       const library = await load();
       const deck = await deckNamed(library, deckName);
       checkSlashes(deck, fields);
+      const known = there?.(cardsOf(library, deck.id));
+      if (known) return { card: null, duplicate: known };
       const result = addCard(library, deck.id, fields);
       if (result.card) await save(library);
       return result;

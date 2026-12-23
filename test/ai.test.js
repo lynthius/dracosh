@@ -101,13 +101,25 @@ test("failures are told by what to do about them, never with the key", async () 
   assert.equal(await codeOf(200, "not json"), "failed");
 });
 
-test("nothing listening: a local server is said to be off, the internet to be away", async () => {
+test("an address that can't be one turns AI help off instead of breaking an add", () => {
+  assert.equal(normalizeAi({ provider: "custom", model: "m", url: "http://localhost:80000/v1" }), null);
+  assert.ok(normalizeAi({ provider: "custom", model: "m", url: "http://localhost:8000/v1" }));
+});
+
+test("nothing listening: a local server is said to be off, the internet to be away", async (t) => {
   const closed = createServer();
   await new Promise((resolve) => closed.listen(0, "127.0.0.1", resolve));
   const url = `http://127.0.0.1:${closed.address().port}/v1`;
   await new Promise((resolve) => closed.close(resolve));
   await assert.rejects(checkAi({ provider: "ollama", model: "m", url }), { code: "offlineLocal" });
-  await assert.rejects(checkAi({ provider: "openai", model: "m", url }, { key: "k" }), { code: "offline" });
+  const own = await checkAi({ provider: "custom", model: "m", url }).catch((err) => err);
+  assert.equal(own.code, "offlineLocal", "your own server on this computer");
+  assert.match(own.message, new RegExp(`is 127\\.0\\.0\\.1:\\d+ running`), "named by its address");
+  t.mock.method(globalThis, "fetch", async () => {
+    throw new TypeError("fetch failed");
+  });
+  await assert.rejects(checkAi({ provider: "openai", model: "m" }, { key: "k" }), { code: "offline" });
+  await assert.rejects(checkAi({ provider: "custom", model: "m", url: "https://ai.example.com/v1" }), { code: "offline", provider: "ai.example.com" });
 });
 
 test("a cancelled request rejects as cancelled, not as a problem to show", async () => {

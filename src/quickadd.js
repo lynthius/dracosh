@@ -1,7 +1,7 @@
 import { rename } from "node:fs/promises";
 import { realpathSync } from "node:fs";
 import { delimiter, isAbsolute, join, resolve } from "node:path";
-import { AiError, keySaved, providerName, PROVIDERS } from "./ai.js";
+import { AiError, keySaved, PROVIDERS, serverName } from "./ai.js";
 import { deckKind, quickCard, suggestCard } from "./assist.js";
 import { dailyBackup } from "./backup.js";
 import { formatLine, gapsOf, parseBack, parseLine } from "./cardline.js";
@@ -9,7 +9,7 @@ import { t } from "./i18n.js";
 import { frontKey } from "./judge.js";
 import { deckLanguages, homeLanguages, isKnown, languageName, learningSide } from "./language.js";
 import { cardsOf, findDeck, plainText, sameName } from "./library.js";
-import { withFileLock } from "./lock.js";
+import { tryLock, withFileLock } from "./lock.js";
 import { libraryActions } from "./manage.js";
 import { notifyOnce } from "./notify.js";
 import { HOME, loadLibrary, readJson, writeJson } from "./store.js";
@@ -131,14 +131,18 @@ export async function waitingWords(file = WAITING_FILE) {
 }
 
 // a word kept with no deck ("": the library couldn't be read) waits for whichever deck /add is in
-export const waitsFor = (word, deck) => !word.deck || !deck || sameName(word.deck, deck);
+export const waitsFor = (word, deck) => word.anyDeck || !word.deck || !deck || sameName(word.deck, deck);
 const same = (a, b) => waitsFor(a, b.deck) && frontKey(a.text) === frontKey(b.text);
 
 // both under the list's lock: two Quick Actions at once each keep their word
-export const keepWaiting = ({ text, deck }, { file = WAITING_FILE, now = Date.now() } = {}) =>
+// `tried`: AI help answered and had no card for it, so it isn't asked again (see fillWaiting)
+export const keepWaiting = ({ text, deck, tried = false }, { file = WAITING_FILE, now = Date.now() } = {}) =>
   withFileLock(file, async () => {
     const words = await waitingWords(file);
-    if (!words.some((word) => same(word, { text, deck }))) words.push({ text, deck, at: now });
+    const there = words.find((word) => same(word, { text, deck }));
+    if (!there) words.push({ text, deck, at: now, ...(tried && { tried }) });
+    else if (tried) there.tried = true;
+    else delete there.tried; // added again: asked again
     await writeJson(file, { words: words.slice(-MAX_WAITING) });
   });
 
@@ -148,6 +152,42 @@ export const doneWaiting = ({ text, deck }, { file = WAITING_FILE } = {}) =>
     const left = words.filter((word) => !same(word, { text, deck }));
     if (left.length !== words.length) await writeJson(file, { words: left });
   });
+
+// asked about again, but after the others
+const putLast = (word) =>
+  withFileLock(WAITING_FILE, async () => {
+    const words = await waitingWords();
+    const there = words.find((one) => same(one, word));
+    if (there) await writeJson(WAITING_FILE, { words: [...words.filter((one) => one !== there), there] });
+  });
+
+// The words as /add offers them: one whose deck is gone waits for whichever deck /add is in
+export async function waitingToOffer() {
+  const library = await loadLibrary();
+  return (await waitingWords()).map((word) => (word.deck && !findDeck(library, word.deck) ? { ...word, anyDeck: true } : word));
+}
+
+// the library's actions, with the waiting words following their deck when it's renamed or merged
+export function withWaiting(actions) {
+  const move = (from, to) =>
+    withFileLock(WAITING_FILE, async () => {
+      const words = await waitingWords();
+      if (words.some((word) => sameName(word.deck, from))) await writeJson(WAITING_FILE, { words: words.map((word) => (sameName(word.deck, from) ? { ...word, deck: to } : word)) });
+    }).catch(() => {}); // the deck is changed all the same
+  return {
+    ...actions,
+    async renameDeck(from, name) {
+      const deck = await actions.renameDeck(from, name);
+      await move(from, deck.name);
+      return deck;
+    },
+    async mergeDecks(from, into, ...rest) {
+      const result = await actions.mergeDecks(from, into, ...rest);
+      await move(from, into);
+      return result;
+    }
+  };
+}
 
 // What `raw` is and where it goes, before AI is asked: the terminal shows the deck and the direction
 // meanwhile. `deck`: a name (--deck, or the one picked with ←/→). →
@@ -196,13 +236,18 @@ export async function draftFrom(ready, { settings = {}, flip = false, signal, ti
     return { status: "noCard", deck, text, plan, tried: true, error: err };
   }
   if (!fields) return { status: "noCard", deck, text, plan, tried: true };
-  return { status: "draft", deck, text, fields, suggested: fields, plan };
+  return { status: "draft", deck, text, fields, suggested: fields, plan, textSide };
 }
 
-// both steps at once
+// both steps at once, with nobody there to press `s`: a word that isn't in the language you're learning is
+// tried as one in yours ("niezapisany" → "unsaved = niezapisany")
 export async function draftCard(raw, options = {}) {
   const ready = await prepare(raw, options);
-  return ready.status === "ready" ? draftFrom(ready, options) : ready;
+  if (ready.status !== "ready") return ready;
+  const draft = await draftFrom(ready, options);
+  if (!draft.notLanguage || options.flip) return draft;
+  const turned = await draftFrom(ready, { ...options, flip: true });
+  return turned.status === "noCard" && !turned.error ? draft : turned;
 }
 
 // A card from what you typed when there was no card from AI: `typed` is the other side ("pies; psiak
@@ -220,7 +265,13 @@ const sameCard = (a, b) => a.front === b.front && a.back.join("\n") === b.back.j
 // `fields`: the card as edited in the dialog; it keeps AI's ✦ only when nothing was changed.
 export async function keepDraft(draft, { actions = libraryActions(), fields = draft.fields } = {}) {
   const ai = Boolean(draft.suggested) && sameCard(fields, draft.suggested);
-  const { card, duplicate } = await actions.addCardTo(draft.deck, { ...fields, ai });
+  // AI's card once more against the deck as it is now: another process may have added the word meanwhile,
+  // as the model wrote it or as you picked it up
+  const { side } = draft.plan ?? {};
+  const there = ai && side ? (cards) => onSide(cards, side, side === "front" ? fields.front : fields.back[0]) ?? onSide(cards, draft.textSide, draft.text) : null;
+  const { card, duplicate } = await actions.addCardTo(draft.deck, { ...fields, ai }, there);
+  // the same translation as another word's ("stół" on the front, "el escritorio" on the back): this word has no card
+  if (duplicate && there && !there([duplicate])) return { status: "duplicate", deck: draft.deck, card: duplicate, otherWord: true };
   await doneWaiting({ text: draft.text, deck: draft.deck }).catch(() => {});
   if (!card) return { status: "duplicate", deck: draft.deck, card: duplicate };
   return { status: "added", deck: draft.deck, card };
@@ -232,12 +283,20 @@ export async function keepDraft(draft, { actions = libraryActions(), fields = dr
 export async function quickAdd(raw, options = {}) {
   const draft = await draftCard(raw, options);
   const wait = async (error = draft.error ?? null) => {
-    await keepWaiting({ text: draft.text, deck: draft.deck });
-    return { status: "waiting", deck: draft.deck, text: draft.text, tried: Boolean(draft.tried || error), error, ...(draft.notLanguage && { notLanguage: draft.notLanguage }) };
+    const library = await loadLibrary().catch(() => null);
+    const deck = library && findDeck(library, draft.deck);
+    // the same word added by another process while the model failed here
+    const added = error instanceof AiError && draft.plan?.side && deck && onSide(cardsOf(library, deck.id), draft.plan.side, draft.text);
+    if (added) return { status: "duplicate", deck: draft.deck, card: added };
+    // asked again later, unless it's the model's card that was no good (not a full disk, or a deck that went)
+    const tried = error ? !(error instanceof AiError) && !error.code && Boolean(deck) : Boolean(draft.tried || draft.suggested);
+    await keepWaiting({ text: draft.text, deck: draft.deck, tried });
+    return { status: "waiting", deck: draft.deck, text: draft.text, tried: Boolean(draft.tried || draft.suggested || error), error, ...(draft.notLanguage && { notLanguage: draft.notLanguage }) };
   };
   if (draft.status === "draft") {
     try {
-      return await keepDraft(draft, options);
+      const outcome = await keepDraft(draft, options);
+      return outcome.otherWord ? wait() : outcome;
     } catch (err) {
       if (!draft.plan) throw err; // a card line you wrote yourself: what's wrong with it is said
       return wait(err); // a card AI wrote that can't be added (an answer starting with "/"): the word waits
@@ -248,19 +307,76 @@ export async function quickAdd(raw, options = {}) {
   return draft;
 }
 
+// Words still waiting get their cards once AI help answers again: after a quick add, and when the quiz
+// starts, by one process at a time. A word the model has no card for isn't asked about again; the first
+// sign that the model doesn't answer ends it. The cards carry AI's ✦ until you check them.
+// → the outcomes of the cards added
+export async function fillWaiting(options) {
+  if (!options.settings.ai || !(await waitingWords()).length) return [];
+  const release = tryLock(join(HOME, "filling.lock"));
+  if (!release) return [];
+  try {
+    return await fill(options);
+  } finally {
+    release();
+  }
+}
+
+async function fill({ settings, signal, timeoutMs, max = 10 }) {
+  const added = [];
+  const deckThere = async (name) => !name || Boolean(findDeck(await loadLibrary(), name));
+  const words = [];
+  for (const word of await waitingWords()) if (!word.tried && words.length < max && (await deckThere(word.deck))) words.push(word);
+  for (const word of words) {
+    if (signal?.aborted) break;
+    let draft;
+    try {
+      draft = await draftCard(word.text, { deck: word.deck || undefined, settings, signal, timeoutMs });
+    } catch {
+      if (signal?.aborted) break;
+      continue; // its deck is gone by now: the word stays for /add
+    }
+    if (draft.error && draft.error.code !== "failed") break;
+    if (draft.error) {
+      await putLast(word).catch(() => {}); // refused for this word: it doesn't hold up the others
+      continue;
+    }
+    // added or dropped by hand while the model was writing, or /add is open now
+    if (signal?.aborted || !(await waitingWords()).some((one) => same(one, word))) continue;
+    try {
+      if (draft.status === "duplicate") await doneWaiting({ text: word.text, deck: draft.deck });
+      else if (draft.status === "draft") {
+        const outcome = await keepDraft(draft);
+        if (outcome.status === "added") added.push(outcome);
+        if (outcome.otherWord) await keepWaiting({ ...word, tried: true });
+      } else await keepWaiting({ ...word, tried: true });
+    } catch {
+      // a card that can't be added; when it's the deck that went meanwhile, the word isn't to blame
+      if (await deckThere(draft.deck).catch(() => false)) await keepWaiting({ ...word, tried: true }).catch(() => {});
+    }
+  }
+  return added;
+}
+
 const cardText = (card) => formatLine({ front: card.front, back: card.back, cloze: card.cloze });
+
+const WHY = { offline: "noAnswer", offlineLocal: "noAnswer", timeout: "slow", noKey: "noKey", badKey: "badKey", noModel: "noModel", rateLimit: "busy", noCredit: "noCredit" };
+
+const YOURS_TO_FIX = ["noKey", "badKey", "noModel", "noCredit"];
 
 // the outcome in one line: printed, and the notification's text
 export function describeOutcome(outcome) {
   if (outcome.status === "added") return t("quickAdd.added", { deck: outcome.deck, card: cardText(outcome.card) });
   if (outcome.status === "duplicate") return t("quickAdd.duplicate", { deck: outcome.deck, card: cardText(outcome.card) });
   if (outcome.status === "waiting" && outcome.notLanguage) return t("quickAdd.waitingLanguage", { text: outcome.text, deck: outcome.deck, language: languageName(outcome.notLanguage) });
+  if (outcome.status === "waiting" && outcome.error instanceof AiError) return t(YOURS_TO_FIX.includes(outcome.error.code) ? "quickAdd.waitingFix" : "quickAdd.waitingLater", { text: outcome.text, deck: outcome.deck, why: t(`quickAdd.why.${WHY[outcome.error.code] ?? "trouble"}`, { provider: outcome.error.provider }) });
   if (outcome.status === "waiting") return t(outcome.tried ? "quickAdd.waiting" : "quickAdd.waitingNoAi", { text: outcome.text, deck: outcome.deck });
   return t({ sentence: "quickAdd.sentence", lines: "quickAdd.lines" }[outcome.why] ?? "quickAdd.empty");
 }
 
 // Standard input up to its end; a launcher that leaves it open and sends nothing isn't waited on for long
 const QUIET_INPUT_MS = 2_000;
+const FILL_MS = 30_000; // for the words that waited, after a Quick Action
 function readInput(stream) {
   return new Promise((resolve, reject) => {
     let text = "";
@@ -286,11 +402,6 @@ function readInput(stream) {
   });
 }
 
-// `dracosh add <text>`, or the text on standard input. Without a terminal to show it (a Quick Action),
-// the outcome is a desktop notification too. Exit code: 0 added, 2 nothing added, 1 an error.
-// `settings`: the settings, or a function that loads them (a damaged file is then told like any error).
-// `dialog(text, deck, settings)`: the terminal's screen (src/ui/QuickAdd.js), when there's a terminal to
-// answer it → { added: [outcomes], error? }
 // this node as your PATH names it ("/opt/homebrew/bin/node"), so the line outlives an upgrade that
 // moves the versioned file it points to
 export function stableNode(node = process.execPath, path = process.env.PATH ?? "") {
@@ -335,10 +446,15 @@ export async function hotkeyLines({ deck, settings, script, node = stableNode(),
   // a key the model needs, or one you gave it only in the environment, which a shortcut doesn't see
   const needsKey = provider && (provider.needsKey || Boolean(provider.keyEnv && env[provider.keyEnv]?.trim()));
   if (!ai) notes.push(t("quickAdd.hotkey.noAi"));
-  else if (needsKey && !(await keySaved(ai.provider, ai.url))) notes.push(t("quickAdd.hotkey.key", { provider: providerName(ai.provider) }));
+  else if (needsKey && !(await keySaved(ai.provider, ai.url))) notes.push(t("quickAdd.hotkey.key", { provider: serverName(ai) }));
   return notes.length ? [...lines, "", ...notes] : lines;
 }
 
+// `dracosh add <text>`, or the text on standard input. Without a terminal to show it (a Quick Action),
+// the outcome is a desktop notification too. Exit code: 0 added, 2 nothing added, 1 an error.
+// `settings`: the settings, or a function that loads them (a damaged file is then told like any error).
+// `dialog(text, deck, settings)`: the terminal's screen (src/ui/QuickAdd.js), when there's a terminal to
+// answer it → { added: [outcomes], error? }
 export async function runQuickAdd(args, { deck } = {}, settings = {}, { stdin = process.stdin, stdout = process.stdout, notify = notifyOnce, dialog = null } = {}) {
   const watched = Boolean(stdout.isTTY);
   try {
@@ -377,6 +493,16 @@ export async function runQuickAdd(args, { deck } = {}, settings = {}, { stdin = 
     if (outcome.error && watched) console.error(plainText(outcome.error.message));
     if (!watched) await notify(line);
     process.exitCode = outcome.status === "added" ? 0 : 2;
+    // the model has just answered: the words that waited for it get their cards too
+    const answered = outcome.status === "added" || (outcome.tried && !outcome.error);
+    if (!watched && kind === "word" && settings.ai && answered) {
+      const filled = await fillWaiting({ settings, signal: AbortSignal.timeout(FILL_MS) }).catch(() => []);
+      if (filled.length) {
+        const more = t("quickAdd.filled", { count: filled.length, cards: filled.map(({ card }) => cardText(card)).join(", ") });
+        console.log(more);
+        await notify(more);
+      }
+    }
   } catch (err) {
     if (!watched) await notify(err.message);
     throw err;

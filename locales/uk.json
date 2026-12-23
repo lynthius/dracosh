@@ -1923,6 +1923,24 @@
     "duplicate": "Уже є в «{deck}»: {card}",
     "waiting": "«{text}» відкладено для «{deck}»: ШІ цього разу не написав картку, допиши її в /add",
     "waitingNoAi": "«{text}» відкладено для «{deck}»: додай відповідь у /add",
+    "waitingLater": "«{text}» чекає: {why}. Картка для «{deck}» з'явиться пізніше.",
+    "waitingFix": "«{text}» чекає: {why}. Картка для «{deck}» з'явиться, коли це буде виправлено.",
+    "why": {
+      "noAnswer": "{provider} не відповідає",
+      "slow": "{provider} відповідає надто довго",
+      "noKey": "у /settings немає ключа {provider}",
+      "badKey": "{provider} не приймає ключ",
+      "noModel": "{provider} не має цієї моделі",
+      "busy": "{provider} отримує забагато запитів",
+      "noCredit": "на рахунку {provider} закінчилися кошти",
+      "trouble": "{provider} має проблему"
+    },
+    "filled": {
+      "one": "{count} відкладене слово вже має картку: {cards}",
+      "few": "{count} відкладені слова вже мають картки: {cards}",
+      "many": "{count} відкладених слів уже мають картки: {cards}",
+      "other": "{count} відкладеного слова вже мають картки: {cards}"
+    },
     "waitingLanguage": "«{text}»: схоже, це не {language}. Відкладено для «{deck}», допиши картку в /add",
     "notLanguage": "Схоже, це не {language}.",
     "sentence": "Це більше, ніж слово чи коротка фраза: виділи лише слово, яке хочеш додати",

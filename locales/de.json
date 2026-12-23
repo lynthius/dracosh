@@ -1761,6 +1761,22 @@
     "duplicate": "Schon in „{deck}“: {card}",
     "waiting": "„{text}“ ist für „{deck}“ vorgemerkt: Die KI-Hilfe hat die Karte diesmal nicht geschafft, ergänz sie in /add",
     "waitingNoAi": "„{text}“ ist für „{deck}“ vorgemerkt: Ergänz die Antwort in /add",
+    "waitingLater": "„{text}“ wartet: {why}. Die Karte für „{deck}“ kommt später.",
+    "waitingFix": "„{text}“ wartet: {why}. Die Karte für „{deck}“ kommt, sobald das behoben ist.",
+    "why": {
+      "noAnswer": "{provider} antwortet nicht",
+      "slow": "{provider} braucht zu lange",
+      "noKey": "in /settings fehlt der Schlüssel für {provider}",
+      "badKey": "{provider} nimmt den Schlüssel nicht an",
+      "noModel": "{provider} hat das Modell nicht",
+      "busy": "{provider} bekommt zu viele Anfragen",
+      "noCredit": "das Guthaben bei {provider} ist aufgebraucht",
+      "trouble": "{provider} hat ein Problem"
+    },
+    "filled": {
+      "one": "{count} vorgemerktes Wort hat jetzt seine Karte: {cards}",
+      "other": "{count} vorgemerkte Wörter haben jetzt ihre Karten: {cards}"
+    },
     "waitingLanguage": "„{text}“ sieht nicht nach {language} aus: Es ist für „{deck}“ vorgemerkt, ergänz die Karte in /add",
     "notLanguage": "Das sieht nicht nach {language} aus.",
     "sentence": "Das ist mehr als ein Wort oder eine kurze Wendung: Markiere nur das Wort, das du hinzufügen willst",

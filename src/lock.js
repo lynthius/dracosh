@@ -1,5 +1,5 @@
 import { t } from "./i18n.js";
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { mkdir, open, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { HOME } from "./store.js";
@@ -60,8 +60,33 @@ export function acquireLock() {
   };
   process.on("exit", release);
   // with the lock held no other window writes here: temp files left by a crash can go
-  for (const name of readdirSync(HOME)) if (/^(library|state|settings|keys)\.json\.\d+\.tmp$/.test(name)) rmSync(join(HOME, name), { force: true });
+  for (const name of readdirSync(HOME)) if (/^(library|state|settings|keys|waiting)\.json\.\d+\.tmp$/.test(name)) rmSync(join(HOME, name), { force: true });
   return release;
+}
+
+// For work only one Dracosh process should do at a time: → a release function, or null when another one
+// is at it. A lock left by a process that's gone doesn't count, nor a very old one (its pid may be another
+// program's by now).
+const TRY_STALE_MS = 15 * 60_000;
+export function tryLock(file) {
+  mkdirSync(dirname(file), { recursive: true });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      writeFileSync(file, String(process.pid), { flag: "wx" });
+      return () => rmSync(file, { force: true });
+    } catch (err) {
+      if (err.code !== "EEXIST") throw err;
+      let pid = 0;
+      let age = 0;
+      try {
+        pid = Number(readFileSync(file, "utf8"));
+        age = Date.now() - statSync(file).mtimeMs;
+      } catch {}
+      if (pid && age < TRY_STALE_MS && alive(pid)) return null;
+      rmSync(file, { force: true });
+    }
+  }
+  return null;
 }
 
 // A short lock around reading, changing and saving one file, for the Dracosh processes that write

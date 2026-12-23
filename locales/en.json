@@ -1744,6 +1744,22 @@
     "duplicate": "Already in {deck}: {card}",
     "waiting": "\"{text}\" saved for {deck}: AI help couldn't write its card this time, finish it in /add",
     "waitingNoAi": "\"{text}\" saved for {deck}: add its answer in /add",
+    "waitingLater": "\"{text}\" is waiting: {why}. Its card for {deck} comes later.",
+    "waitingFix": "\"{text}\" is waiting: {why}. Its card for {deck} comes once that's fixed.",
+    "why": {
+      "noAnswer": "{provider} doesn't answer",
+      "slow": "{provider} took too long",
+      "noKey": "there's no {provider} key in /settings",
+      "badKey": "{provider} didn't accept the key",
+      "noModel": "{provider} doesn't have the model",
+      "busy": "{provider} is getting too many requests",
+      "noCredit": "the {provider} account is out of credit",
+      "trouble": "{provider} had a problem"
+    },
+    "filled": {
+      "one": "{count} waiting word has its card now: {cards}",
+      "other": "{count} waiting words have their cards now: {cards}"
+    },
     "waitingLanguage": "\"{text}\" doesn't look like {language}: it's saved for {deck}, finish it in /add",
     "notLanguage": "This doesn't look like {language}.",
     "sentence": "That's more than a word or a short phrase: select just the word",

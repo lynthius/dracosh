@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 process.env.DRACOSH_HOME = mkdtempSync(join(tmpdir(), "dracosh-"));
 after(() => rmSync(process.env.DRACOSH_HOME, { recursive: true, force: true }));
-const { cleanText, describeOutcome, draftCard, hotkeyLines, quickAdd, readText, runQuickAdd, stableNode, waitingWords, waitsFor, WAITING_FILE } = await import("../src/quickadd.js");
+const { cleanText, describeOutcome, draftCard, fillWaiting, hotkeyLines, quickAdd, readText, runQuickAdd, stableNode, waitingWords, waitsFor, WAITING_FILE } = await import("../src/quickadd.js");
 const { saveKey } = await import("../src/ai.js");
 const { t } = await import("../src/i18n.js");
 const { addCard, createDeck, emptyLibrary } = await import("../src/library.js");
@@ -151,7 +151,7 @@ test("a word is never lost: without AI help, or when AI fails, it waits, until a
   const offline = await quickAdd("casa", { settings: { ai: gone.ai, deck: "Hiszpański" } });
   assert.equal(offline.status, "waiting");
   assert.equal(offline.error.code, "offlineLocal");
-  assert.match(describeOutcome(offline), /^"casa" saved for Hiszpański: AI help couldn't write its card this time/);
+  assert.match(describeOutcome(offline), /^"casa" is waiting: Ollama doesn't answer\. Its card for Hiszpański comes later\.$/);
   await quickAdd("perro", { settings: { deck: "Hiszpański" } }); // twice: still one
   assert.deepEqual((await waitingWords()).map((w) => w.text), ["perro", "casa"]);
 
@@ -440,7 +440,7 @@ test("dracosh add --hotkey: the line with full paths, quoted, and what would sto
   assert.match((await hotkeyLines({ ...at, platform: "darwin", settings: cloud })).at(-1), /save your OpenAI key in Dracosh/, "a key only in the environment isn't seen");
   const custom = { ai: { provider: "custom", model: "m", url: "http://127.0.0.1:9/v1" } };
   assert.equal((await hotkeyLines({ ...at, platform: "darwin", settings: custom })).length, 3, "a server that needs no key");
-  assert.equal((await hotkeyLines({ ...at, platform: "darwin", settings: custom, env: { DRACOSH_AI_KEY: "k" } })).length, 5, "its key only in the environment");
+  assert.equal((await hotkeyLines({ ...at, platform: "darwin", settings: custom, env: { DRACOSH_AI_KEY: "k" } })).at(-1).includes("save your 127.0.0.1:9 key"), true, "its key only in the environment");
   await saveKey("openai", "sk-test");
   assert.equal((await hotkeyLines({ ...at, platform: "darwin", settings: cloud })).length, 3, "a saved key: nothing to add");
 });
@@ -457,6 +457,242 @@ test("the node in the line is the one your PATH names, not the versioned file it
     assert.equal(stableNode(real, "/nowhere"), real, "not on PATH: the file itself");
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a word in your own language turns the card round when nobody is there to press s", async () => {
+  await library();
+  const ai = await model(() => (ai.asked.at(-1).system.includes("It is in Polish") ? card("sin guardar", ["niezapisany"]) : '{"word": "", "reason": "language"}'));
+  try {
+    const outcome = await quickAdd("niezapisany", { settings: { ai: ai.ai, deck: "Hiszpański" } });
+    assert.deepEqual([outcome.status, outcome.card.front, outcome.card.back, outcome.card.ai], ["added", "sin guardar", ["niezapisany"], true]);
+    assert.equal(ai.asked.length, 2);
+    assert.equal((await quickAdd("kot", { settings: { ai: ai.ai, deck: "Hiszpański" } })).status, "duplicate", "already there, on the other side");
+  } finally {
+    await ai.close();
+  }
+});
+
+test("words that waited for the model get their cards once it answers, each asked about once", async () => {
+  await library();
+  const settings = { deck: "Hiszpański" };
+  for (const word of ["perro", "xyz", "gato", "agua"]) await quickAdd(word, { settings });
+  assert.deepEqual(await fillWaiting({ settings }), [], "no AI help: they wait");
+  const gone = await model(() => "");
+  await gone.close();
+  assert.deepEqual(await fillWaiting({ settings: { ...settings, ai: gone.ai } }), []);
+  assert.equal((await waitingWords()).length, 4, "the server is off: nothing is lost");
+
+  const replies = { perro: card("el perro", ["pies"]), gato: card("el gato", ["kot"]), agua: card("/el agua", ["woda"]) };
+  const ai = await model((prompt) => replies[Object.keys(replies).find((word) => prompt.split("\n").at(-1).includes(word))] ?? "no idea");
+  try {
+    const filled = await fillWaiting({ settings: { ...settings, ai: ai.ai } });
+    assert.deepEqual(filled.map(({ card: made }) => [made.front, made.ai]), [["el perro", true]]);
+    assert.deepEqual((await waitingWords()).map((w) => [w.text, w.tried]), [["xyz", true], ["agua", true]], "no usable card: left for /add; one already there is off the list");
+    const asked = ai.asked.length;
+    assert.deepEqual(await fillWaiting({ settings: { ...settings, ai: ai.ai } }), []);
+    assert.equal(ai.asked.length, asked, "not asked again");
+    await quickAdd("xyz", { settings: { ...settings, ai: gone.ai } });
+    assert.equal((await waitingWords())[0].tried, undefined, "added again while the server was off: its card comes later");
+  } finally {
+    await ai.close();
+  }
+});
+
+test("a word taken care of while the model was writing gets no second card, and a stopped filling adds nothing", async () => {
+  await library();
+  const { doneWaiting } = await import("../src/quickadd.js");
+  const settings = { deck: "Hiszpański" };
+  const stop = new AbortController();
+  let during = () => doneWaiting({ text: "perro", deck: "Hiszpański" });
+  const ai = await model(() => card("el perro", ["pies"]));
+  const slow = createServer(async (req, res) => {
+    for await (const _ of req);
+    await during();
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ choices: [{ message: { content: card("el perro", ["pies"]) } }] }));
+  });
+  await new Promise((resolve) => slow.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${slow.address().port}/v1`;
+  try {
+    await quickAdd("perro", { settings });
+    assert.deepEqual(await fillWaiting({ settings: { ...settings, ai: { ...ai.ai, url } } }), []);
+    await quickAdd("perro", { settings });
+    during = () => stop.abort();
+    assert.deepEqual(await fillWaiting({ settings: { ...settings, ai: { ...ai.ai, url } }, signal: stop.signal }), []);
+    assert.deepEqual((await waitingWords()).map((w) => w.text), ["perro"], "still there for /add");
+    assert.equal((await cardsIn("Hiszpański")).length, 1);
+  } finally {
+    slow.closeAllConnections();
+    slow.close();
+    await ai.close();
+  }
+});
+
+test("words follow a renamed or merged deck; one whose deck is gone is offered in any, and holds up no other", async () => {
+  await library((lib) => (createDeck(lib, { name: "Old", languages: { front: "es", back: "pl" } }), createDeck(lib, { name: "Gone", languages: { front: "es", back: "pl" } })));
+  const { doneWaiting, keepWaiting, waitingToOffer, withWaiting } = await import("../src/quickadd.js");
+  const manage = await import("../src/manage.js");
+  const actions = withWaiting(manage);
+  await quickAdd("perro", { deck: "Old" });
+  await quickAdd("casa", { deck: "Gone" });
+  await actions.renameDeck("Old", "New");
+  assert.deepEqual((await waitingWords()).map((w) => w.deck), ["New", "Gone"]);
+  await actions.mergeDecks("New", "Hiszpański");
+  assert.deepEqual((await waitingWords()).map((w) => w.deck), ["Hiszpański", "Gone"]);
+  await manage.deleteDeck("Gone");
+  assert.deepEqual((await waitingToOffer()).map((w) => [w.text, w.deck]), [["perro", "Hiszpański"], ["casa", "Gone"]]);
+  const offered = (await waitingToOffer())[1];
+  assert.ok(waitsFor(offered, "Hiszpański"), "its deck is gone: any deck will do");
+  await quickAdd("casa", { settings: { deck: "Hiszpański" } });
+  await doneWaiting(offered);
+  assert.deepEqual((await waitingWords()).map((w) => [w.text, w.deck]), [["perro", "Hiszpański"], ["casa", "Hiszpański"]], "the same word for another deck stays");
+  await doneWaiting({ text: "casa", deck: "Hiszpański" });
+  await keepWaiting({ text: "casa", deck: "Gone" });
+  await quickAdd("agua", { settings: { deck: "Hiszpański" } });
+  const ai = await model(() => card("el agua", ["woda"]));
+  try {
+    await quickAdd("agua", { settings: { deck: "Hiszpański" } });
+    const filled = await fillWaiting({ settings: { deck: "Hiszpański", ai: ai.ai }, max: 2 });
+    assert.equal(ai.asked.length, 2, "the word of the deck that's gone isn't asked about");
+    assert.equal(filled.length, 1);
+    assert.deepEqual((await waitingWords()).map((w) => w.text), ["casa"]);
+  } finally {
+    await ai.close();
+  }
+});
+
+test("a word the server refuses goes to the end of the list; an error sent as a success ends the filling", async () => {
+  await library();
+  const settings = { deck: "Hiszpański" };
+  for (const word of ["perro", "casa"]) await quickAdd(word, { settings });
+  let answer = (body) => (body.includes("Picked up: perro") ? [400, { error: { message: "refused" } }] : [200, { choices: [{ message: { content: card("la casa", ["dom"]) } }] }]);
+  let asked = 0;
+  const server = createServer(async (req, res) => {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    asked++;
+    const [status, data] = answer(JSON.parse(body).messages[1].content);
+    res.writeHead(status, { "content-type": "application/json" });
+    res.end(JSON.stringify(data));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const ai = { provider: "ollama", model: "m", url: `http://127.0.0.1:${server.address().port}/v1` };
+  try {
+    await quickAdd("agua", { settings }); // [perro, casa, agua]
+    assert.equal((await fillWaiting({ settings: { ...settings, ai }, max: 2 })).length, 1);
+    assert.deepEqual((await waitingWords()).map((w) => w.text), ["agua", "perro"]);
+    answer = () => [200, { error: { message: "overloaded" } }];
+    asked = 0;
+    assert.deepEqual(await fillWaiting({ settings: { ...settings, ai } }), []);
+    assert.equal(asked, 1);
+    assert.deepEqual((await waitingWords()).map((w) => [w.text, w.tried]), [["agua", undefined], ["perro", undefined]]);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
+test("two at once: one fills, and a word another process added meanwhile gets no second card", async () => {
+  await library((lib) => {
+    const deck = createDeck(lib, { name: "Back", languages: { front: "pl", back: "es" } });
+    deck.learning = "es";
+  });
+  let n = 0;
+  const ai = await model(() => card("el perro", [`pies ${++n}`]));
+  const settings = { deck: "Back", ai: ai.ai };
+  try {
+    await quickAdd("perro", { settings: { deck: "Back" } });
+    const both = await Promise.all([fillWaiting({ settings }), fillWaiting({ settings })]);
+    assert.equal(both.flat().length, 1);
+    assert.equal(ai.asked.length, 1);
+    assert.ok(!existsSync(join(process.env.DRACOSH_HOME, "filling.lock")));
+  } finally {
+    await ai.close();
+  }
+  await library((lib) => (createDeck(lib, { name: "Back", languages: { front: "pl", back: "es" } }).learning = "es"));
+  const again = await model(() => card("el perro", [`pies ${++n}`]));
+  try {
+    const { keepDraft } = await import("../src/quickadd.js");
+    const drafts = await Promise.all([1, 2].map(() => draftCard("perro", { settings: { deck: "Back", ai: again.ai } })));
+    assert.deepEqual((await Promise.all(drafts.map((draft) => keepDraft(draft)))).map((o) => o.status).sort(), ["added", "duplicate"]);
+    assert.equal((await cardsIn("Back")).length, 1);
+  } finally {
+    await again.close();
+  }
+});
+
+test("added at the same moment: two words with one translation both stay, one word in your own language gets one card", async () => {
+  const back = (lib) => (createDeck(lib, { name: "Back", languages: { front: "pl", back: "es" } }).learning = "es");
+  await library(back);
+  const { doneWaiting } = await import("../src/quickadd.js");
+  const same = await model((prompt) => card(prompt.includes("mesa") ? "la mesa" : "el escritorio", ["stół"]));
+  try {
+    const settings = { deck: "Back", ai: same.ai };
+    const outcomes = await Promise.all(["mesa", "escritorio"].map((word) => quickAdd(word, { settings })));
+    assert.deepEqual(outcomes.map((o) => o.status).sort(), ["added", "waiting"]);
+    assert.equal((await waitingWords()).length, 1, "the other word waits for you in /add");
+    assert.equal((await waitingWords())[0].tried, true);
+    await doneWaiting((await waitingWords())[0]);
+  } finally {
+    await same.close();
+  }
+  await library();
+  let n = 0;
+  const turned = await model(() => (turned.asked.at(-1).system.includes("It is in Polish") ? card(["la mesa", "el escritorio"][n++], ["stół"]) : '{"word": "", "reason": "language"}'));
+  try {
+    const settings = { deck: "Hiszpański", ai: turned.ai };
+    const outcomes = await Promise.all([1, 2].map(() => quickAdd("stół", { settings })));
+    assert.equal(n, 2, "both were asked");
+    assert.deepEqual(outcomes.map((o) => o.status).sort(), ["added", "duplicate"]);
+    assert.equal((await cardsIn("Hiszpański")).length, 2);
+    assert.deepEqual(await waitingWords(), []);
+  } finally {
+    await turned.close();
+  }
+});
+
+test("a deck renamed, or the word added by another process, while the model works on it", async () => {
+  await library();
+  const manage = await import("../src/manage.js");
+  let during;
+  let reply;
+  const server = createServer(async (req, res) => {
+    for await (const _ of req);
+    await during();
+    res.writeHead(reply ? 200 : 500, { "content-type": "application/json" });
+    res.end(JSON.stringify(reply ? { choices: [{ message: { content: reply } }] } : {}));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const settings = { deck: "Hiszpański", ai: { provider: "ollama", model: "m", url: `http://127.0.0.1:${server.address().port}/v1` } };
+  try {
+    during = () => manage.addCardTo("Hiszpański", { front: "perro", back: ["pies"] });
+    assert.equal((await quickAdd("perro", { settings })).status, "duplicate", "the model failed here, but the card is there");
+    assert.deepEqual(await waitingWords(), []);
+    during = () => manage.renameDeck("Hiszpański", "Nowa");
+    reply = card("la casa", ["dom"]);
+    assert.equal((await quickAdd("casa", { settings })).status, "waiting");
+    assert.equal((await waitingWords())[0].tried, undefined, "the model's card wasn't to blame");
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
+test("after a word from the shortcut, the ones that waited are added too, in a second notification", async (t) => {
+  await library();
+  t.after(() => (process.exitCode = 0));
+  t.mock.method(console, "log", () => {});
+  const settings = { deck: "Hiszpański" };
+  await quickAdd("perro", { settings });
+  const ai = await model((prompt) => (prompt.includes("perro") ? card("el perro", ["pies"]) : card("la casa", ["dom"])));
+  const notes = [];
+  try {
+    await runQuickAdd(["casa"], {}, { ...settings, ai: ai.ai }, { stdin: { isTTY: true }, stdout: { isTTY: false }, notify: async (text) => notes.push(text) });
+    assert.deepEqual(notes, ["Added to Hiszpański: la casa = dom", "1 waiting word has its card now: el perro = pies"]);
+    assert.equal(process.exitCode, 0);
+  } finally {
+    await ai.close();
   }
 });
 
