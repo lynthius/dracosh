@@ -256,6 +256,9 @@
     "back": "Rückseite",
     "progressKept": "Der Fortschritt bleibt für jede Richtung erhalten, auch für eine ausgeschaltete.",
     "askRow": "Abfragerichtung",
+    "kindRow": "Zweck",
+    "kindAuto": "Nach den Karten",
+    "kindSaved": "„{deck}“: {kind}.",
     "languagesRow": "Sprachen",
     "detectRow": "Aus den Karten erkennen",
     "learningRow": "Lernsprache",
@@ -339,6 +342,11 @@
     "more": {
       "one": "+ 1 frühere Karte",
       "other": "+ {count} frühere Karten"
+    },
+    "kindQuestion": "Wofür ist „{deck}“?",
+    "kinds": {
+      "language": { "label": "Eine Sprache lernen", "note": "Wörter und Übersetzungen" },
+      "terms": { "label": "Begriffe lernen", "note": "Begriffe und Definitionen" }
     },
     "directionQuestion": "Wie soll „{deck}“ fragen?",
     "youType": "du tippst {answer}",

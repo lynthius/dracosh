@@ -5,10 +5,12 @@ import { AnswerInput } from "./AnswerInput.js";
 import { Choice, choiceHints } from "./Choice.js";
 import { LanguagePicker, pairText } from "./Languages.js";
 import { isKnown, languageName } from "../language.js";
-import { TRASH_DAYS } from "../library.js";
+import { DECK_KINDS, TRASH_DAYS } from "../library.js";
 import { cutToWidth, html, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
 
 const DIRECTIONS = ["forward", "backward", "both"];
+const KINDS = [...DECK_KINDS, null]; // null: told by the cards
+const kindLabel = (kind) => (kind ? t(`add.kinds.${kind}.label`) : t("decks.kindAuto"));
 
 // /decks: your decks with their card counts; Enter quizzes the chosen one from now on, and
 // "+ New deck" starts one (`onNew`). → on a deck of yours: which way it's asked, its languages, its
@@ -24,6 +26,7 @@ export function Decks({ current, mix = null, actions, onPick, onPractise, onNew,
   const [menu, setMenu] = useState(null); // { deck, selected }: a deck's settings
   const [setting, setSetting] = useState(null); // { deck, selected }: the direction being picked
   const [naming, setNaming] = useState(null); // the deck whose languages are being picked
+  const [kinding, setKinding] = useState(null); // { deck, selected }: what the deck is for, being picked
   const [renaming, setRenaming] = useState(null); // the deck being renamed
   const [deleting, setDeleting] = useState(null); // { deck, selected }: Delete, asked first
   const [merging, setMerging] = useState(null); // { deck, into, selected }: Merge into another deck, then asked
@@ -45,17 +48,18 @@ export function Decks({ current, mix = null, actions, onPick, onPractise, onNew,
 
   useInput((input, key) => {
     if (!decks?.length && (key.escape || input === "q")) onClose();
-    const listing = !menu && !setting && !naming && !renaming && !deleting && !merging && !saving.current;
+    const listing = !menu && !setting && !kinding && !naming && !renaming && !deleting && !merging && !saving.current;
     if (input === "u" && undo && listing) return restore();
     const deck = decks?.[picked];
     if (input === " " && listing && deck && !deck.tour && own.length >= 2) return together(deck);
     // → into a deck's settings, ← back out of them (Esc works too)
     if (key.leftArrow && !naming && !renaming && !deleting && !merging) {
       if (setting) return setSetting(null);
+      if (kinding) return setKinding(null);
       if (menu) return setMenu(null);
     }
     // not while a change is still being saved: the menu would show the deck as it was
-    if (key.rightArrow && !menu && !setting && !naming && !renaming && !deleting && !merging && !saving.current && deck && !deck.tour) {
+    if (key.rightArrow && !menu && !setting && !kinding && !naming && !renaming && !deleting && !merging && !saving.current && deck && !deck.tour) {
       setMessage("");
       setUndo(null);
       setMenu({ deck, selected: 0 });
@@ -97,12 +101,13 @@ export function Decks({ current, mix = null, actions, onPick, onPractise, onNew,
   }
 
   // the menu stays underneath: Esc in the direction or language picker comes back to it
-  const menuRows = (deck) => ["ask", "languages", ...(deck.learning ? ["learning"] : []), ...(deck.languages.guessed ? [] : ["detect"]), "rename", ...(own.length >= 2 ? ["merge"] : []), "delete"];
+  const menuRows = (deck) => ["ask", "kind", "languages", ...(deck.learning ? ["learning"] : []), ...(deck.languages.guessed ? [] : ["detect"]), "rename", ...(own.length >= 2 ? ["merge"] : []), "delete"];
   function openSetting(index) {
     const { deck } = menu;
     setMenu((m) => ({ ...m, selected: index })); // coming back, the cursor is on the row you opened
     const row = menuRows(deck)[index];
     if (row === "ask") return setSetting({ deck, selected: Math.max(0, DIRECTIONS.indexOf(deck.directions)) });
+    if (row === "kind") return setKinding({ deck, selected: Math.max(0, KINDS.indexOf(deck.languages.kind ?? null)) });
     if (row === "languages") return setNaming(deck);
     if (row === "learning") return setNaming({ ...deck, only: "learning" });
     if (row === "rename") return setRenaming(deck);
@@ -177,6 +182,24 @@ export function Decks({ current, mix = null, actions, onPick, onPractise, onNew,
     }
   }
 
+  async function saveKind(index) {
+    const { deck } = kinding;
+    setKinding(null);
+    setMenu(null);
+    if (KINDS[index] === (deck.languages.kind ?? null)) return;
+    saving.current = true;
+    try {
+      const saved = await actions.setKind(deck.name, KINDS[index]);
+      setDecks((all) => all.map((d) => (d.name === deck.name ? { ...d, languages: saved, learning: saved.learning } : d)));
+      setMessage(t("decks.kindSaved", { deck: deck.name, kind: kindLabel(KINDS[index]) }));
+      onLanguages?.(deck.name);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      saving.current = false;
+    }
+  }
+
   // the language you're learning in the deck (pronunciation reads it, "almost" applies to it)
   async function saveLearning(deck, lang) {
     setNaming(null);
@@ -235,6 +258,19 @@ export function Decks({ current, mix = null, actions, onPick, onPractise, onNew,
     />`;
 
   if (setting) return directionPicker();
+
+  if (kinding)
+    return html`
+      <${Fragment}>
+        <${Box} flexDirection="column" borderStyle="round" borderColor=${theme.accent} paddingX=${2} width=${panel}>
+          <${Text} bold color=${theme.accent}>${t("add.kindQuestion", { deck: kinding.deck.name })}<//>
+          <${Box} marginTop=${1}>
+            <${Choice} options=${KINDS.map((kind) => ({ label: kindLabel(kind), note: kind ? t(`add.kinds.${kind}.note`) : "" }))} selected=${kinding.selected} onMove=${(selected) => setKinding((k) => ({ ...k, selected }))} onPick=${saveKind} onCancel=${() => setKinding(null)} />
+          <//>
+        <//>
+        <${Box} paddingX=${1}><${KeyHints} text=${t("keyHints.choiceLeft", { choose: t("choice.keys") })} /><//>
+      <//>
+    `;
 
   if (renaming)
     return html`
@@ -306,6 +342,7 @@ export function Decks({ current, mix = null, actions, onPick, onPractise, onNew,
             <${Choice}
               options=${[
                 { label: t("decks.askRow"), note: deck.directions === "both" ? t("add.bothWays") : how },
+                { label: t("decks.kindRow"), note: kindLabel(deck.languages.kind) },
                 { label: t("decks.languagesRow"), note: pairText(deck.languages) + guessedNote },
                 ...(deck.learning ? [{ label: t("decks.learningRow"), note: languageName(deck.learning.lang) + (deck.learning.sure ? "" : ` · ${t("languages.guessShort")}`) }] : []),
                 ...(deck.languages.guessed ? [] : [{ label: t("decks.detectRow") }]),

@@ -184,6 +184,22 @@ test("a deck that isn't for a language gets the word as its front, the back from
   }
 });
 
+test("a deck made for terms gets a definition for its very first word, in your language", async () => {
+  await library((lib) => void createDeck(lib, { name: "Python i AI", kind: "terms" }));
+  const { setOwnLanguage } = await import("../src/language.js");
+  setOwnLanguage("pl");
+  const ai = await model(() => '{"back": ["funkcja, która oddaje wartości po jednej"], "example": ""}');
+  try {
+    const outcome = await quickAdd("generator", { deck: "Python i AI", settings: { learningLanguage: "en", homeLanguage: "pl", ai: ai.ai } });
+    assert.match(ai.asked[0].system, /terms and their definitions/);
+    assert.match(ai.asked[0].system, /its backs in Polish/);
+    assert.deepEqual([outcome.status, outcome.card.front], ["added", "generator"]);
+  } finally {
+    setOwnLanguage(null);
+    await ai.close();
+  }
+});
+
 test("the deck: --deck, else the one picked in /decks, else your first; never the tour", async () => {
   const lib = emptyLibrary();
   createDeck(lib, { name: "Getting started", tour: true });

@@ -260,6 +260,9 @@
     "back": "verso",
     "progressKept": "La progression de chaque sens est conservée, même si tu le désactives.",
     "askRow": "Sens des questions",
+    "kindRow": "Usage",
+    "kindAuto": "D'après les cartes",
+    "kindSaved": "« {deck} » : {kind}.",
     "languagesRow": "Langues",
     "detectRow": "Détecter d'après les cartes",
     "learningRow": "Langue apprise",
@@ -349,6 +352,11 @@
       "one": "+ 1 carte précédente",
       "many": "+ {count} cartes précédentes",
       "other": "+ {count} cartes précédentes"
+    },
+    "kindQuestion": "À quoi sert « {deck} » ?",
+    "kinds": {
+      "language": { "label": "Apprendre une langue", "note": "des mots et leurs traductions" },
+      "terms": { "label": "Apprendre des notions", "note": "des termes et leurs définitions" }
     },
     "directionQuestion": "Dans quel sens interroger « {deck} » ?",
     "youType": "tu tapes {answer}",

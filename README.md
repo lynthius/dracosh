@@ -79,7 +79,7 @@ Type the answer and press Enter. Not sure, or the answer is a whole sentence? Pr
 | --- | --- |
 | `/add` | add cards to one of your decks, or start a new deck (one line per card, ↑ fixes the last one) |
 | `/import` | import cards from an Anki package, a CSV or a text file: type its path or drag the file in |
-| `/decks` | switch to another deck (Dracosh remembers it), practise several together (space marks them, or pick All decks), start a new one, or press → to change how a deck is asked, which languages it's in, its name, to merge it into another, or to delete it |
+| `/decks` | switch to another deck (Dracosh remembers it), practise several together (space marks them, or pick All decks), start a new one, or press → to change how a deck is asked, what it's for (a language, or terms and their definitions), which languages it's in, its name, to merge it into another, or to delete it |
 | `/cards` | the deck's cards: type to search, Enter to fix a card, move it to another deck or delete it |
 | `/trash` | decks and cards you deleted, kept for 30 days with their progress: Enter brings one back |
 | `/hint` | reveal one more letter |
@@ -99,7 +99,7 @@ They're slash commands because "pause" and "quit" are perfectly good English ans
 
 Optional, and everything works without it. Turn it on in `/settings` → AI help: pick Anthropic, OpenAI, OpenRouter, Ollama, LM Studio or any other OpenAI-compatible address, paste a key (local models need none), pick a model, and Dracosh checks that they work together before saving anything.
 
-Then, in `/add`, type a word and ` = ` (`pies = `): a suggested answer appears dimmed after it. In a deck of definitions it suggests a short definition, and in a deck of questions (`Capital of Spain? = `) the answer. Tab or → takes it, and an example sentence follows the same way; typing on ignores the suggestion, and Enter saves only what's in the field.
+Then, in `/add`, type a word and ` = ` (`pies = `): a suggested answer appears dimmed after it. In a deck for terms it suggests a short definition, and in a deck of questions (`Capital of Spain? = `) the answer. Tab or → takes it, and an example sentence follows the same way; typing on ignores the suggestion, and Enter saves only what's in the field.
 
 For a whole list, type `?` and what you want, like `?20 words for the kitchen`: the cards come in as they're written, and none is kept until you say so. Space keeps one, `a` keeps them all, `e` fixes one, and Enter adds the ones kept; cards already in the deck are marked.
 
@@ -113,7 +113,7 @@ What it costs stays in sight: `/settings` shows "free" next to a model on your c
 
 ## Add a word from anywhere
 
-`dracosh add perro` in any terminal opens a small window: the deck and the direction on top, and the card AI help wrote under it, like "el perro = pies" with an example. Enter adds it, `e` fixes it first, `s` turns it round (for a word typed in your own language), ←/→ picks another deck for this word, and Esc adds nothing. `dracosh add` with no word adds one after another until Esc. A whole card line (`perro = pies`) goes in as typed. The deck is the one from `--deck`, otherwise the one you practise.
+`dracosh add perro` in any terminal opens a small window: the deck and the direction on top, and the card AI help wrote under it, like "el perro = pies" with an example. Enter adds it, `e` fixes it first, `s` turns it round (for a word typed in your own language), ←/→ picks another deck for this word, and Esc adds nothing. `dracosh add` with no word adds one after another until Esc. A whole card line (`perro = pies`) goes in as typed. In a deck for terms (you say so when you make it, or later in `/decks`) the word gets a short definition instead of a translation. The deck is the one from `--deck`, otherwise the one you practise.
 
 It works while the quiz runs in another window: the quiz picks the card up at its next question and says so in one line.
 

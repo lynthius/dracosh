@@ -41,6 +41,7 @@ const dynamicKeys = [
   ...["auto", "dark", "light"].map((name) => `settings.themes.${name}`),
   ...["standard", "colorblind", "contrast"].map((name) => `settings.colorModes.${name}`),
   ...["dragon", "compact"].map((name) => `companion.looks.${name}`),
+  ...["language", "terms"].flatMap((kind) => [`add.kinds.${kind}.label`, `add.kinds.${kind}.note`]),
   ...["deck", "line", "back"].flatMap((field) => [`add.fields.${field}.label`, `add.fields.${field}.hint`]),
   ...["noBack", "noFront", "slash", "inDeck", "twice"].map((issue) => `add.paste.issues.${issue}`),
   ...["article", "umlaut", "article-umlaut"].map((reason) => `quiz.almost.${reason}`),

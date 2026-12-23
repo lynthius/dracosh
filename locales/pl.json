@@ -264,6 +264,9 @@
     "back": "tył",
     "progressKept": "Postęp każdego kierunku zostaje, nawet gdy go wyłączysz.",
     "askRow": "Jak pytać",
+    "kindRow": "Rodzaj",
+    "kindAuto": "Rozpoznaj po kartach",
+    "kindSaved": "Talia „{deck}”: {kind}.",
     "languagesRow": "Języki",
     "detectRow": "Wróć do rozpoznawania z kart",
     "learningRow": "Język nauki",
@@ -359,6 +362,11 @@
       "few": "+ {count} wcześniejsze karty",
       "many": "+ {count} wcześniejszych kart",
       "other": "+ {count} wcześniejszej karty"
+    },
+    "kindQuestion": "Do czego jest talia „{deck}”?",
+    "kinds": {
+      "language": { "label": "Nauka języka", "note": "słowa i ich tłumaczenia" },
+      "terms": { "label": "Nauka pojęć", "note": "pojęcia i ich definicje" }
     },
     "directionQuestion": "Jak pytać w talii „{deck}”?",
     "youType": "wpisujesz {answer}",

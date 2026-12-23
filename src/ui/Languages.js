@@ -85,11 +85,11 @@ export function LanguagePicker({ deck, sample, languages, learning = null, home,
       const list = matching("", [next.back, languages.back]);
       return setSelected(Math.max(0, isKnown(next.back) ? list.indexOf(next.back) : 0));
     }
-    if (isKnown(next.front) && isKnown(next.back) && next.front !== next.back) {
+    if (isKnown(next.front) && isKnown(next.back) && next.front !== next.back && languages.kind !== "terms") {
       setSide("learning");
       return setSelected(learningIndex(next));
     }
-    onDone({ ...next, learning: null });
+    onDone({ ...next, learning: languages.kind === "terms" ? undefined : null }); // terms: a choice made before stays
   }
 
   useInput((input, key) => {

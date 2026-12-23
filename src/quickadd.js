@@ -79,6 +79,7 @@ export function planFor(library, deck, settings = {}) {
   const cards = cardsOf(library, deck.id);
   const languages = deckLanguages(deck, cards);
   const home = homeLanguages({ others: library.decks.filter((d) => d !== deck && d.languages).map((d) => d.languages) });
+  if (languages.kind === "terms") return { mode: "plain", languages: { ...languages, home }, cards };
   let learning = learningSide(languages, deck, home);
   // only a guess (`sure: false`): the language you said you're learning, when the deck has it
   const said = settings.learningLanguage;

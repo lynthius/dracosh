@@ -379,3 +379,21 @@ test("a waiting word whose back is typed in a second step is the one taken off t
   assert.deepEqual(done.map((word) => word.text), ["perro"]);
   add.close();
 });
+
+test("a new deck asks once what it's for; Esc goes back to its name", async () => {
+  const started = [];
+  const add = await openAdd({ into: null, startNew: true, more: { startDeck: async (deck) => (started.push(deck), { deck: { name: deck.name, directions: "forward" }, removed: [] }) } });
+  await add.type("Python");
+  await add.type("\r");
+  await add.sees(/What is "Python" for\?/);
+  await add.type("\x1b", 150);
+  await add.sees(/Python/);
+  assert.equal(started.length, 0);
+  await add.type("\r");
+  await add.sees(/2\. Learning terms/);
+  await wait(350); // a pick right after the list appears is ignored
+  await add.type("2");
+  await add.sees(/Your deck "Python" is ready/);
+  assert.deepEqual(started, [{ name: "Python", kind: "terms" }]);
+  add.close();
+});

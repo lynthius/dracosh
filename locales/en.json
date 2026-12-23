@@ -253,6 +253,9 @@
     "back": "back",
     "progressKept": "Progress stays for every direction, even one you turn off.",
     "askRow": "How it asks",
+    "kindRow": "What it's for",
+    "kindAuto": "Tell by the cards",
+    "kindSaved": "\"{deck}\": {kind}.",
     "languagesRow": "Languages",
     "detectRow": "Detect from the cards",
     "learningRow": "Learning",
@@ -336,6 +339,11 @@
     "more": {
       "one": "+ 1 earlier card",
       "other": "+ {count} earlier cards"
+    },
+    "kindQuestion": "What is \"{deck}\" for?",
+    "kinds": {
+      "language": { "label": "Learning a language", "note": "words and their translations" },
+      "terms": { "label": "Learning terms", "note": "terms and their definitions" }
     },
     "directionQuestion": "How should \"{deck}\" ask?",
     "youType": "you type {answer}",
