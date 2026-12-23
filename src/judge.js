@@ -78,7 +78,7 @@ export function closestCandidate(answer, candidates, { lang = null } = {}) {
   const given = normalize(answer);
   let best = candidates[0];
   let bestDistance = Infinity;
-  for (const candidate of candidates.flatMap((c) => [c, spelledOut(c, lang)])) {
+  for (const candidate of withShort(candidates).flatMap((c) => [c, spelledOut(c, lang)])) {
     const distance = editDistance(given, normalize(candidate));
     if (distance < bestDistance) {
       bestDistance = distance;
@@ -177,6 +177,14 @@ const readings = (candidate) => {
   return ONE_CHARACTER_WORDS.test(bracket[2]) ? [candidate, bracket[1], bracket[2]] : [candidate, bracket[1]];
 };
 
+// "kot (zwierzę)", "das Haus (n)": the note after the word doesn't have to be typed. Only a note set
+// apart by a space: "Freund(in)" stays one word. → the word alone, or null when there's no note
+export function withoutNote(candidate) {
+  const word = candidate.replace(/(?:\s+(?:\([^()]*\)|\[[^[\]]*\]))+\s*$/, "");
+  return word !== candidate && word.trim() ? word : null;
+}
+const withShort = (candidates) => candidates.flatMap((c) => [c, ONE_CHARACTER_WORDS.test(c) ? null : withoutNote(c)]).filter(Boolean);
+
 // → "exact" | "accent" | "article" | "umlaut" | "typo" | "wrong"; accepts any one of the candidate answers. Missing or wrong
 // diacritics ("zolw" for "żółw") are "accent": right, quietly (not everyone has the letters on their
 // keyboard), with the missing letters marked in the verdict. `lang` is the answer's language, when the
@@ -191,6 +199,7 @@ const readings = (candidate) => {
 export const ALMOST = ["article", "umlaut", "article-umlaut"];
 export function judge(answer, candidates, { lang = null, otherLang = null, learning = lang } = {}) {
   if (!answer.trim()) return "wrong";
+  candidates = withShort(candidates);
   if (candidates.some((c) => plain(c) === plain(answer))) return "exact";
   // each candidate on its own: a card with "猫" and "cat" still forgives a typo in "cat"
   const words = candidates.filter((c) => ONE_CHARACTER_WORDS.test(c));
