@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deckLanguages, guessLanguage, learningSide, languageInName, languageName, languagesInName, UNKNOWN } from "../src/language.js";
+import { deckLanguages, guessLanguage, learningSide, languageName, languagesInName, UNKNOWN } from "../src/language.js";
 
 test("a deck's cards tell their language: letters, common words, spellings", () => {
   assert.equal(guessLanguage(["kot", "pies", "jabłko", "żółw", "dziękuję", "szkoła"]), "pl");
@@ -56,11 +56,11 @@ test("language names come in the UI's language", () => {
 });
 
 test("a deck named after a language says which: in the UI's language, in English or in its own", () => {
-  assert.equal(languageInName("Hiszpański", "pl"), "es");
-  assert.equal(languageInName("Spanish verbs", "pl"), "es");
-  assert.equal(languageInName("Español A1", "en"), "es");
-  assert.equal(languageInName("Німецька", "uk"), "de");
-  assert.equal(languageInName("Biology", "en"), null);
+  assert.equal(languagesInName("Hiszpański", "pl")[0], "es");
+  assert.equal(languagesInName("Spanish verbs", "pl")[0], "es");
+  assert.equal(languagesInName("Español A1", "en")[0], "es");
+  assert.equal(languagesInName("Німецька", "uk")[0], "de");
+  assert.equal(languagesInName("Biology", "en")[0], undefined);
   assert.deepEqual(languagesInName("German-English", "pl"), ["de", "en"]);
 });
 

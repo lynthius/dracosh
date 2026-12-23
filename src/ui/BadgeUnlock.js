@@ -1,6 +1,5 @@
 import { t } from "../i18n.js";
 import { useEffect, useState } from "react";
-import { Box } from "ink";
 import { badgeColor } from "./icons.js";
 import { html, readable, Text, theme } from "./kit.js";
 

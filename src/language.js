@@ -258,7 +258,6 @@ export function languagesInName(name, ui = language()) {
   });
   return found.sort((a, b) => a.at - b.at).map((f) => f.code);
 }
-export const languageInName = (name, ui = language()) => languagesInName(name, ui)[0] ?? null;
 
 const SAMPLE_CARDS = 200; // enough to tell, and cheap to read before every question
 const SAMPLE_LENGTH = 300; // characters of each side of a card: long answers say no more
