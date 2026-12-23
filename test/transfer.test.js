@@ -324,6 +324,8 @@ test("a folder, a picture or a phrase: each is said for what it is", () => {
   assert.match(run(home, ["import", png]).stderr, /isn't a text file/);
   assert.match(run(home, ["import", "a.txt", "b.txt"]).stderr, /one file at a time/);
   assert.match(run(home, ["--bogus"]).stderr, /Unknown option --bogus/);
+  assert.match(run(home, ["--deck"]).stderr, /^Something is off with --deck:/);
+  assert.match(run(home, ["--stats=yes"]).stderr, /^Something is off with --stats:/);
   assert.equal(planImport(emptyLibrary(), "Hello, world\tCześć, świecie", { deckName: "D" }).read.splittable, 0);
 });
 

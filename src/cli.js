@@ -165,7 +165,7 @@ async function main() {
       preview: { type: "boolean", default: false },
       hotkey: { type: "boolean", default: false },
       yes: { type: "boolean", short: "y", default: false },
-      version: { type: "boolean", default: false },
+      version: { type: "boolean", short: "v", default: false },
       help: { type: "boolean", short: "h", default: false }
     }
   });
@@ -261,7 +261,8 @@ async function main() {
 
 main().catch((err) => {
   // an option Dracosh doesn't have, said in the app's language
-  if (err.code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") err.message = t("cli.unknownOption", { option: /'([^']+)'/.exec(err.message)?.[1] ?? "" });
+  if (err.code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") err.message = t("cli.unknownOption", { option: (/'([^']+)'/.exec(err.message)?.[1] ?? "").replace(/^-=$/, () => process.argv.find((arg) => /^-\w+=/.test(arg)) ?? "-=") });
+  if (err.code === "ERR_PARSE_ARGS_INVALID_OPTION_VALUE") err.message = t("cli.badOption", { option: /--[\w-]+/.exec(err.message)?.[0] ?? "" });
   if (["EACCES", "EPERM", "ENOTDIR", "EEXIST"].includes(err.code)) {
     console.error(t("cli.cantUseFolder", { home: HOME, code: err.code }));
     process.exit(1);

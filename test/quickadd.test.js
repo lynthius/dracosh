@@ -457,6 +457,13 @@ test("the node in the line is the one your PATH names, not the versioned file it
   }
 });
 
+test("dracosh -v is short for --version", () => {
+  const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
+  const print = (flag) => spawnSync(process.execPath, [cli, flag], { encoding: "utf8" }).stdout;
+  assert.match(print("-v"), /^\d+\.\d+\.\d+\n$/);
+  assert.equal(print("-v"), print("--version"));
+});
+
 test("a word that isn't in the language you're learning waits, and the outcome says why", async () => {
   await library();
   const ai = await model(() => '{"word": "", "reason": "language"}');

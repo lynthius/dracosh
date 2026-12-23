@@ -62,7 +62,7 @@ dracosh --deck "Spanish"   # quiz this deck, this run only (otherwise the one pi
 dracosh --every 5m         # a card every 5 minutes instead of 10, this run only
 dracosh --no-sound
 dracosh --stats            # print your progress and exit
-dracosh --version          # which version you have
+dracosh -v                 # which version you have
 dracosh --data             # show where your cards, progress and backups are kept
 dracosh --preview
 dracosh restore            # list your backups; dracosh restore 2 brings one back
