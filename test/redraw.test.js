@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { after, test } from "node:test";
-import { wait } from "./waiting.js";
+import { eventually, wait } from "./waiting.js";
 
 process.env.DRACOSH_HOME = mkdtempSync(join(tmpdir(), "dracosh-"));
 after(() => rmSync(process.env.DRACOSH_HOME, { recursive: true, force: true }));
@@ -125,6 +125,7 @@ test("/add with cards added and AI help on fits a 24-row window, in every langua
       for (let n = 0; n < 7; n++) {
         await type(`w${n} = o${n}`);
         stdin.write("\r");
+        await eventually(() => counter.last.includes(`✓ w${n} = o${n}`)); // saved, and the field is empty again
         await wait(80);
       }
       await type("some = ");
