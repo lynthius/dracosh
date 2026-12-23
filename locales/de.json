@@ -399,7 +399,7 @@
       "listOff": "KI-Hilfe ist aus: Schalte sie unter /settings → KI-Hilfe ein, um eine Liste zu bekommen.",
       "needRequest": "Schreib nach dem ?, worum du die KI bittest, z. B. ?Küchenwörter."
     },
-    "waiting": "Aus dracosh add: „{text}“ · esc verwirft es",
+    "waiting": "Aus dracosh add · esc für später, löschen zum Verwerfen",
     "waitingLeft": {
       "one": "noch {count} wartet",
       "other": "noch {count} warten"

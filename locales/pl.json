@@ -425,7 +425,7 @@
       "listOff": "Pomoc AI jest wyłączona: włącz ją w /settings → Pomoc AI, żeby prosić o listę.",
       "needRequest": "Po ? wpisz, o co poprosić AI, np. ?słówka z kuchni."
     },
-    "waiting": "Z dracosh add: „{text}” · esc usuwa je z listy",
+    "waiting": "Z dracosh add · esc na później, skasuj, by usunąć",
     "waitingLeft": {
       "one": "czeka jeszcze {count}",
       "few": "czekają jeszcze {count}",

@@ -307,14 +307,14 @@ test("the welcome offers a first deck from AI, and it opens with the request in 
   add.close();
 });
 
-test("words dracosh add kept for later start in the field, with AI's suggestion; Esc drops one", async () => {
+test("words dracosh add kept for later start in the field, with AI's suggestion; Esc keeps them, erasing one drops it", async () => {
   const left = [{ text: "pies", deck: "Polish" }, { text: "żaba", deck: "Polish" }, { text: "Hund", deck: "Deutsch" }];
   const done = [];
   const waiting = { list: async () => left.filter((word) => !done.includes(word)), done: async (word) => done.push(word) };
   const add = await openAdd({ waiting });
   await add.type("", 700);
   await add.sees(/❯ pies = dog/, "the word and AI's suggestion");
-  await add.sees(/From dracosh add: "pies" · esc drops it · 1 more waiting/);
+  await add.sees(/From dracosh add · esc for later, erase to drop · 1 more waiting/);
   await add.type("\t");
   await add.type("\r", 300);
   assert.deepEqual((await add.savedAll(1)).map((card) => card.front), ["pies"]);
@@ -323,14 +323,29 @@ test("words dracosh add kept for later start in the field, with AI's suggestion;
   await add.type("", 500);
   await add.sees(/❯ żaba = /);
   assert.doesNotMatch(add.screen(), /more waiting/);
-  await add.type("\x1b", 300);
+  for (const _ of "żaba = ") await add.type("\x7f", 20);
   await eventually(() => done.length >= 2);
   assert.deepEqual(done.map((word) => word.text), ["pies", "żaba"]);
   await add.sees(/"żaba" dropped from the waiting list/);
   add.close();
+
+  done.length = 0;
+  const later = await openAdd({ waiting, ai: null });
+  await later.sees(/❯ pies = /);
+  await later.type("\x1b", 300);
+  assert.doesNotMatch(later.screen(), /From dracosh add/, "Esc: the field is free, and no other word lands in it");
+  assert.deepEqual(done, [], "and none is lost");
+  later.close();
+
+  const half = await openAdd({ waiting, ai: null });
+  await half.sees(/❯ pies = /);
+  for (const _ of "ies = ") await half.type("\x7f", 20);
+  await half.type("\x1b", 300);
+  assert.deepEqual(done, [], "Esc keeps it, however little of it is left");
+  half.close();
 });
 
-test("in a deck with the language you're learning on the back, a waiting word starts on the back; a skipped one makes way for the next", async () => {
+test("in a deck with the language you're learning on the back, a waiting word starts on the back", async () => {
   const left = [{ text: "perro", deck: "Polish" }, { text: "gato", deck: "Polish" }];
   const done = [];
   const waiting = { list: async () => left.filter((word) => !done.includes(word)), done: async (word) => done.push(word) };
@@ -340,8 +355,8 @@ test("in a deck with the language you're learning on the back, a waiting word st
   await add.sees(/❯\s+= perro/, "the front comes first, before the word");
   await add.type("pies");
   await add.sees(/❯ pies = perro/);
-  await add.type("\x15", 150); // cleared after an edit: skipped, kept for later
-  await add.sees(/❯\s+= gato/, "the next word takes its place");
+  await add.type("\x15", 150); // cleared at once: kept for later, like with Esc
+  assert.doesNotMatch(add.screen(), /gato/);
   assert.deepEqual(done, []);
   add.close();
 });

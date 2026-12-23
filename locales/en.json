@@ -396,7 +396,7 @@
       "listOff": "AI help is off: turn it on in /settings → AI help to ask for a list.",
       "needRequest": "Type what to ask AI for after the ?, like ?kitchen words."
     },
-    "waiting": "From dracosh add: \"{text}\" · esc drops it",
+    "waiting": "From dracosh add · esc for later, erase to drop",
     "waitingLeft": {
       "one": "{count} more waiting",
       "other": "{count} more waiting"

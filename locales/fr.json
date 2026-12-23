@@ -412,7 +412,7 @@
       "listOff": "L'aide IA est désactivée : active-la dans /settings → Aide IA pour demander une liste.",
       "needRequest": "Après le ?, écris ce que tu demandes à l'IA, par ex. ?mots de cuisine."
     },
-    "waiting": "Depuis dracosh add : « {text} » · échap le retire",
+    "waiting": "Depuis dracosh add · échap pour plus tard, efface pour retirer",
     "waitingLeft": {
       "one": "encore {count} en attente",
       "many": "encore {count} en attente",

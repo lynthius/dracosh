@@ -36,7 +36,7 @@ const args = (value) => value.trim().split(/\s+/).slice(1).join(" ");
 // `commandOnly` is the between-questions variant: it starts at "/" and Esc or erasing the "/" closes it.
 // `plain` is a text field with no commands at all ("and/or" is just text there); `escLeaves`: Esc leaves
 // it at once, typed text and all, instead of clearing it first (a name being changed, a path).
-// `onChange` hears every edit; `onRecall` is ↑ on an empty plain field (/add brings back the last card);
+// `onChange` hears every edit, and whether it cleared the field at once (Esc, ctrl+u); `onRecall` is ↑ on an empty plain field (/add brings back the last card);
 // `onPaste` takes a paste of several lines, as it came (/add reviews them as cards); anything else is typed in.
 // A card line's next part from the cursor: front → back → example → front again. A part that isn't
 // there yet is started: "kot" → "kot = ", "kot = cat" → "kot = cat // ". → { value, cursor }
@@ -63,12 +63,12 @@ export function AnswerInput({ onSubmit, onCommand, onExit, onEdit, onCancel, onC
   const matches = isCommand ? matchCommands(value, commands) : [];
   const pick = Math.min(selected, Math.max(matches.length - 1, 0));
 
-  const edit = (next, at = next.length) => {
+  const edit = (next, at = next.length, cleared = false) => {
     setValue(next);
     setCursor(Math.max(0, Math.min(at, next.length)));
     setSelected(0);
     onEdit?.();
-    onChange?.(next);
+    onChange?.(next, cleared);
   };
 
   // pasted text arrives whole (bracketed paste); lines become spaces unless /add takes them as cards
@@ -81,7 +81,7 @@ export function AnswerInput({ onSubmit, onCommand, onExit, onEdit, onCancel, onC
   usePaste(paste);
 
   useInput((input, key) => {
-    if (key.escape) return commandOnly ? onCancel() : value && !escLeaves ? edit("") : onExit();
+    if (key.escape) return commandOnly ? onCancel() : value && !escLeaves ? edit("", 0, true) : onExit();
     if (key.return) {
       // no command starts like this: on a card it's simply the answer (some answers begin with "/")
       if (!isCommand || (!matches.length && !commandOnly)) return onSubmit(value);
@@ -110,7 +110,7 @@ export function AnswerInput({ onSubmit, onCommand, onExit, onEdit, onCancel, onC
       if (cursor === 0) return;
       return edit(value.slice(0, cursor - 1) + value.slice(cursor), cursor - 1);
     }
-    if (key.ctrl && input === "u") return commandOnly ? onCancel() : edit("");
+    if (key.ctrl && input === "u") return commandOnly ? onCancel() : edit("", 0, true);
     if (key.ctrl && input === "a") return setCursor(0);
     if (key.ctrl && input === "e") return setCursor(value.length);
     if (key.ctrl || key.meta || key.pageUp || key.pageDown) return;
