@@ -467,3 +467,14 @@ test("cards that came in from another window are told once at the next question;
   assert.equal(empty.empty, true);
   assert.deepEqual(empty.arrived, { deck: "Deutsch", fronts: ["die Katze"], later: true }, "they come tomorrow");
 });
+
+test("switching the weekend setting is saved with its day, at once", async () => {
+  const settings = {};
+  const saves = [];
+  const state = { items: {}, newToday: { date: "", count: 0 } };
+  const session = createSession({ loadWords: async () => ({ words }), state, getSettings: () => ({ ...DEFAULTS, ...settings }), save: async (s) => saves.push(structuredClone(s)), now: () => NOON });
+  session.stats();
+  settings.skipWeekends = false;
+  await session.weekendsChanged();
+  assert.deepEqual(saves.at(-1).progress.weekends, [{ from: "", rest: true }, { from: dayKey(NOON), rest: false }]);
+});

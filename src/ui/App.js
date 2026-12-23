@@ -545,6 +545,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
     setSettings(next);
     alerts.configure({ sound: next.sound, volume: next.volume, speak: next.speak, voice: next.voice });
     persistSettings(patch).catch(() => {});
+    if (patch.skipWeekends !== undefined) session.weekendsChanged().catch(() => {});
     if (patch.everyMs && phase === "waiting") setNextAt((at) => at - previous.everyMs + patch.everyMs);
     if (patch.rhythm) {
       sessionDone.current = 0;

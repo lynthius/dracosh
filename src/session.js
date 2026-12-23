@@ -1,7 +1,7 @@
 import { t as say } from "./i18n.js"; // `t` and `text` are taken here (the clock, an answer)
 import { blankGap, plainFront } from "./cardline.js";
 import { ALMOST, closestCandidate, judge } from "./judge.js";
-import { addVacation, applyAnswer, applyCaughtUp, markWorkWaiting, applyOverrule, calendarMonth, cancelVacations, dropElement, ensureProgress, markBadgesSeen, missedOn, recordMiss, snapshot, undoMiss, unseenBadges, vacationInfo } from "./progress.js";
+import { addVacation, applyAnswer, applyCaughtUp, markWorkWaiting, applyOverrule, calendarMonth, cancelVacations, dropElement, ensureProgress, markBadgesSeen, missedOn, noteWeekends, recordMiss, snapshot, undoMiss, unseenBadges, vacationInfo } from "./progress.js";
 import { describeDue, grade, intervalDays, itemKey, NEW_PER_DAY, newToday, nextDueAt, pickNext, Rating, ratingFor, startOfTomorrow } from "./scheduler.js";
 import { recordAnswer, saveState, STATE_VERSION } from "./store.js";
 import { createTipDeck } from "./tips.js";
@@ -41,7 +41,12 @@ function heldBack(entry, would) {
 }
 
 export function createSession({ loadWords, loadAllWords, state, getSettings, save = saveState, now = Date.now, tipDeck = createTipDeck({ state }) }) {
-  const rules = () => ({ skipWeekends: getSettings().skipWeekends });
+  // every use notes how weekends are set today, so days already past keep the setting they had
+  const rules = () => {
+    const { skipWeekends } = getSettings();
+    noteWeekends(state, skipWeekends, now());
+    return { skipWeekends };
+  };
   const totals = { asked: 0, correct: 0, combo: 0 };
   let lastNoteId = null;
   let inTour = false; // the tour teaches one thing per card; tips on top of that are too much
@@ -229,6 +234,12 @@ export function createSession({ loadWords, loadAllWords, state, getSettings, sav
   const month = (offset) => calendarMonth(state, { offset, rules: rules(), now: now() });
   const missed = (offset) => missedOn(state, { offset, now: now() });
 
+  // "Weekends are rest days" was switched in /settings: kept with today's date, even if you quit now
+  async function weekendsChanged() {
+    rules();
+    await save(state);
+  }
+
   // /pause: a break today (the UI holds it, this returns its length) or days off that keep the
   // streak (saved here). → { snooze?: ms | "off", list?: true, message? }
   async function pause(args) {
@@ -363,5 +374,5 @@ export function createSession({ loadWords, loadAllWords, state, getSettings, sav
     await settleDay(); // nothing askable after all (a direction switched off): the quiet stretch goes on
   }
 
-  return { totals, next, quietly: () => (quiet = true), answer, workAdded, reveal, selfGrade, setDirections, forgetKeys, progressOf, restoreProgress, overrule, canOverrule, wrongAnswer, stats, month, missed, nextTip, pause, isFirstRun, markHatched, welcomeStep, setWelcomeStep, openBadges, defaultLook, forget, reset, inTour: () => inTour };
+  return { totals, next, weekendsChanged, quietly: () => (quiet = true), answer, workAdded, reveal, selfGrade, setDirections, forgetKeys, progressOf, restoreProgress, overrule, canOverrule, wrongAnswer, stats, month, missed, nextTip, pause, isFirstRun, markHatched, welcomeStep, setWelcomeStep, openBadges, defaultLook, forget, reset, inTour: () => inTour };
 }

@@ -96,9 +96,25 @@ export function markWorkWaiting(progress, today) {
   if (last && today >= last.from && today < last.until) last.until = today > last.from ? today : addDays(today, 1);
 }
 
+// "Weekends are rest days", as it was set on each day: `weekends` lists { from, rest }, oldest first, each
+// from its day on. Switching it in /settings counts from today, so a streak never breaks or comes back
+// over days already past. The first time it's noted, all the days before follow it too.
+export function noteWeekends(state, rest, now = Date.now()) {
+  const progress = ensureProgress(state, now);
+  const today = dayKey(now);
+  const list = Array.isArray(progress.weekends) ? progress.weekends.filter((w) => typeof w?.from === "string" && typeof w.rest === "boolean" && w.from <= today) : [];
+  progress.weekends = list; // without what can't be read, or was noted while the clock was ahead
+  if (list.length && list.at(-1).rest === rest) return;
+  const before = list.filter((w) => w.from < today); // switched twice in a day: the last one counts
+  if (before.at(-1)?.rest !== rest) before.push({ from: before.length ? today : "", rest });
+  progress.weekends = before;
+}
+
+const weekendsRest = (progress, key, rules) => (Array.isArray(progress.weekends) ? progress.weekends.findLast((w) => key >= w.from) : null)?.rest ?? rules.skipWeekends;
+
 export function isRestDay(progress, key, rules = NO_RULES) {
   if (nothingToDo(progress, key)) return true;
-  if (rules.skipWeekends) {
+  if (weekendsRest(progress, key, rules)) {
     const weekday = new Date(`${key}T12:00:00`).getDay();
     if (weekday === 0 || weekday === 6) return true;
   }

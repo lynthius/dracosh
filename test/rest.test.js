@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addVacation, applyAnswer, calendarMonth, cancelVacations, currentStreak, ensureProgress, snapshot } from "../src/progress.js";
+import { addVacation, applyAnswer, calendarMonth, cancelVacations, currentStreak, ensureProgress, isRestDay, noteWeekends, snapshot } from "../src/progress.js";
 import { parseVacation } from "../src/vacation.js";
 
 const at = (day, hour = 10) => new Date(`${day}T${String(hour).padStart(2, "0")}:00:00`).getTime();
@@ -145,4 +145,41 @@ test("parsePause tells a short break from days off", async () => {
   assert.equal(parsePause("30", today), null);
   assert.deepEqual(parsePause("24.12", today), { action: "days", from: "2026-12-24", to: "2026-12-24" }, "a single date is a date");
   assert.equal(parsePause("soon", today), null);
+});
+
+test("switching the weekend setting counts from that day: days already past keep the one they had", () => {
+  const state = fresh(at("2026-10-08"));
+  state.progress.streak.freezes = 0;
+  noteWeekends(state, true, at("2026-10-08"));
+  done(state, "2026-10-08", weekdays); // Thu
+  done(state, "2026-10-09", weekdays); // Fri
+  noteWeekends(state, false, at("2026-10-12")); // Monday: weekends count from now on
+  const off = { skipWeekends: false };
+  state.progress.streak.freezeWeek = "2026-10-12"; // no freeze given back for the new week
+  assert.equal(currentStreak(state.progress, "2026-10-12", off), 2, "the weekend before was a rest");
+  assert.equal(isRestDay(state.progress, "2026-10-17", off), false, "the next one isn't");
+
+  noteWeekends(state, true, at("2026-10-19")); // on again, a week later
+  assert.equal(isRestDay(state.progress, "2026-10-10", weekdays), true);
+  assert.equal(isRestDay(state.progress, "2026-10-17", weekdays), false, "a missed weekend doesn't become a rest afterwards");
+  assert.equal(isRestDay(state.progress, "2026-10-24", weekdays), true);
+});
+
+test("the weekend setting flicked back and forth in one day leaves only where it ended", () => {
+  const state = fresh(at("2026-10-08"));
+  for (const rest of [true, false, true]) noteWeekends(state, rest, at("2026-10-08"));
+  assert.deepEqual(state.progress.weekends, [{ from: "", rest: true }]);
+  noteWeekends(state, false, at("2026-10-09"));
+  noteWeekends(state, true, at("2026-10-09"));
+  assert.deepEqual(state.progress.weekends, [{ from: "", rest: true }]);
+});
+
+test("a weekend history that can't be read, or noted while the clock was ahead, is left out", () => {
+  const state = fresh(at("2026-10-06"));
+  state.progress.weekends = [{ from: "", rest: true }, null, { from: "2027-10-05", rest: false }];
+  noteWeekends(state, true, at("2026-10-06"));
+  assert.deepEqual(state.progress.weekends, [{ from: "", rest: true }]);
+  state.progress.weekends.push({ from: "2027-10-05", rest: false });
+  noteWeekends(state, false, at("2026-10-06"));
+  assert.equal(isRestDay(state.progress, "2026-10-10", { skipWeekends: false }), false);
 });
