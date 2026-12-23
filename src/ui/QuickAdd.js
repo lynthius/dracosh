@@ -216,7 +216,7 @@ export function QuickAdd({ text: given = "", deck: startDeck, settings, onExit, 
       if (!fields.front || (!fields.cloze && !fields.back.length)) return setProblem(t("add.needBack"));
       keep(fields);
     };
-    return shell(html`<${AnswerInput} plain cardLine initial=${formatLine(draft.fields)} onSubmit=${save} onExit=${() => setStep("card")} />`, t("keyHints.tabPart") + " · " + t("quickAdd.keys.add") + " · " + t("quickAdd.keys.back"));
+    return shell(html`<${AnswerInput} plain cardLine initial=${formatLine(draft.fields)} onSubmit=${save} onExit=${() => (setProblem(""), setStep("card"))} />`, t("keyHints.tabPart") + " · " + t("quickAdd.keys.add") + " · " + t("quickAdd.keys.back"));
   }
 
   if (step === "back") {
@@ -225,7 +225,7 @@ export function QuickAdd({ text: given = "", deck: startDeck, settings, onExit, 
       if (!fields) return setProblem(t("add.needBack"));
       keep(fields);
     };
-    return shell(html`<${Box} flexDirection="column"><${Text}>${t("quickAdd.typeBack", { text: ready.text })}<//><${AnswerInput} plain onSubmit=${save} onExit=${() => setStep("card")} /><//>`, t("quickAdd.keys.add") + " · " + t("quickAdd.keys.back"));
+    return shell(html`<${Box} flexDirection="column"><${Text}>${t("quickAdd.typeBack", { text: ready.text })}<//><${AnswerInput} plain onSubmit=${save} onExit=${() => (setProblem(""), setStep("card"))} /><//>`, t("quickAdd.keys.add") + " · " + t("quickAdd.keys.back"));
   }
 
   // the card step: writing, the card, already there, or no card from AI
