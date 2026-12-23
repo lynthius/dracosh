@@ -293,11 +293,20 @@ function detectFormat(lines, { csv = false, comments = true } = {}) {
   if (!csv && equals >= 0.5) return { format: "lines" };
   if (!csv && share((line) => dashOf(line)) >= 0.5) return { format: "dashes" };
   // commas and semicolons in sentences ("Yes, I do") come with a space after them; a spreadsheet's don't
-  const prose = (separator) => share((line) => line.includes(`${separator} `)) >= 0.5;
+  // (in a .csv, what's in quotes says nothing about the separator)
+  const bare = csv ? content.map((line) => line.replace(/"(?:[^"]|"")*"/g, '""')) : content;
+  const bareShare = (test) => (bare.length ? bare.filter(test).length / bare.length : 0);
+  const prose = (separator) => bareShare((line) => line.includes(`${separator} `)) >= 0.5;
+  // "kot;cat, kitty" (a Polish or German Excel): both split every row, but the comma is only in the answers.
+  // The one in more of the rows wins (a header has it too), then the one with no space after it, then
+  // the one that comes first in the rows, then the steadier one
+  const rows = (separator) => bareShare((line) => line.includes(separator));
+  const first = (separator) => bareShare((line) => TABLE_SEPARATORS.every((other) => other === separator || !line.includes(other) || (line.includes(separator) && line.indexOf(separator) < line.indexOf(other))));
   const best = TABLE_SEPARATORS.filter((separator) => csv || !prose(separator))
     .map((separator) => ({ separator, ...tableScore(content, separator) }))
-    .sort((a, b) => b.score - a.score)[0];
-  if (best && best.score >= (csv ? 0.5 : 0.9) && content.length >= (csv ? 1 : 2)) return { format: "table", separator: best.separator };
+    .filter(({ score }) => score >= (csv ? 0.5 : 0.9))
+    .sort((a, b) => rows(b.separator) - rows(a.separator) || prose(a.separator) - prose(b.separator) || first(b.separator) - first(a.separator) || b.score - a.score)[0];
+  if (best && content.length >= (csv ? 1 : 2)) return { format: "table", separator: best.separator };
   return csv ? { format: "table", separator: "," } : { format: "lines" };
 }
 

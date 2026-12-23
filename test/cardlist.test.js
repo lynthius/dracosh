@@ -144,3 +144,21 @@ test("Anki's HTML: named characters, a ruby's reading, table cells, styles and n
   assert.deepEqual(cards("#separator:tab\n#html:true\n<ruby>猫<rt>ねこ</rt></ruby><style>.x{color:red}</style>\t<table><tr><td>a</td><td>b</td></tr></table>"), [["猫", "a b", ""]]);
   assert.equal(readCardList("#separator:tab\n#html:true\nUn {{c1::gato {{c2::negro}} grande}}.\t").items[0].fields.front, "Un {{gato negro grande}}.");
 });
+
+test("a semicolon CSV with commas in its answers (Polish or German Excel) is split on the semicolon", () => {
+  const expected = [["kot", "cat, kitty", ""], ["dom", "house, home", ""]];
+  assert.deepEqual(cards("kot;cat, kitty\ndom;house, home", { csv: true }), expected);
+  assert.deepEqual(cards("kot;cat,kitty\ndom;house,home", { csv: true }).map(([front]) => front), ["kot", "dom"]);
+  assert.deepEqual(cards("Tak, jasne;Yes, sure\nNie, dzięki;No, thanks", { csv: true }).map(([front]) => front), ["Tak, jasne", "Nie, dzięki"]);
+  assert.deepEqual(cards("kot,cat; kitty\ndom,house; home", { csv: true }), [["kot", "cat|kitty", ""], ["dom", "house|home", ""]], "a comma CSV with our own ;");
+  assert.deepEqual(cards("kot,cat;kitty\ndom,house;home", { csv: true }), [["kot", "cat|kitty", ""], ["dom", "house|home", ""]]);
+});
+
+test("what's in quotes, or only in some rows, doesn't pick a CSV's separator", () => {
+  const fronts = (text) => cards(text, { csv: true }).map(([front]) => front);
+  assert.deepEqual(cards('kot,cat;kitty,"Yes, a cat."\npies,dog;hound,"Oh, a dog."', { csv: true })[0], ["kot", "cat|kitty", "Yes, a cat."]);
+  assert.deepEqual(fronts('"Tak, jasne",Yes;Sure\n"Nie, dzięki",No;Nope'), ["Tak, jasne", "Nie, dzięki"]);
+  assert.deepEqual(fronts('Polish,English\nkot; kocur,"cat, kitty"\npies; psiak,"dog, hound"').slice(-2), ["kot; kocur", "pies; psiak"]);
+  assert.deepEqual(fronts("Polish;English\n1,5;one and a half\n2,5;two and a half").slice(-2), ["1,5", "2,5"]);
+  assert.deepEqual(fronts('Polish;English\nTak, jasne;"Yes; sure"\nNie, dzięki;"No; nope"').slice(-2), ["Tak, jasne", "Nie, dzięki"]);
+});
