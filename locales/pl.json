@@ -1920,6 +1920,8 @@
     "duplicate": "Już jest w „{deck}”: {card}",
     "waiting": "„{text}” czeka na dodanie do „{deck}”: pomoc AI tym razem nie napisała karty, dokończ ją w /add",
     "waitingNoAi": "„{text}” czeka na dodanie do „{deck}”: dopisz odpowiedź w /add",
+    "waitingLanguage": "„{text}”: to chyba nie {language}. Czeka na dodanie do „{deck}”, dokończ kartę w /add",
+    "notLanguage": "To chyba nie {language}.",
     "sentence": "To więcej niż słowo albo krótka fraza: zaznacz samo słowo do dodania",
     "empty": "Nie ma czego dodać. Spróbuj: dracosh add perro",
     "noDeck": "Nie masz jeszcze własnej talii: uruchom dracosh i utwórz ją w /add",

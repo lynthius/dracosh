@@ -1759,6 +1759,8 @@
     "duplicate": "Schon in „{deck}“: {card}",
     "waiting": "„{text}“ ist für „{deck}“ vorgemerkt: Die KI-Hilfe hat die Karte diesmal nicht geschafft, ergänz sie in /add",
     "waitingNoAi": "„{text}“ ist für „{deck}“ vorgemerkt: Ergänz die Antwort in /add",
+    "waitingLanguage": "„{text}“ sieht nicht nach {language} aus: Es ist für „{deck}“ vorgemerkt, ergänz die Karte in /add",
+    "notLanguage": "Das sieht nicht nach {language} aus.",
     "sentence": "Das ist mehr als ein Wort oder eine kurze Wendung: Markiere nur das Wort, das du hinzufügen willst",
     "empty": "Nichts hinzuzufügen. Probier mal: dracosh add perro",
     "noDeck": "Du hast noch keinen eigenen Stapel: Starte dracosh und leg einen mit /add an",

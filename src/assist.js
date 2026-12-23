@@ -242,7 +242,8 @@ export function quickCardPrompt({ text, from, learning, home, languages, cards =
   const flipped = from !== learning;
   const system = [
     `You write one flashcard for someone learning ${target}, from a word or short phrase they picked up.`,
-    `It is in ${english(from)}. If it isn't a word or phrase of that language, reply {"word": ""}.`,
+    `It is in ${english(from)}. If it isn't a word or phrase of that language, reply {"word": "", "reason": "language"}.`,
+    "Inflected forms, loanwords, names and small misspellings do count as that language; if unsure, write the card.",
     flipped ? `"word": its usual ${target} translation,` : `"word": the ${target} term itself,`,
     "in its dictionary form (a verb's infinitive, a noun in the singular, an adjective's base form), with",
     `the article when ${target} nouns have one, written the way the deck's own cards write it. A phrase or`,
@@ -258,16 +259,18 @@ export function quickCardPrompt({ text, from, learning, home, languages, cards =
   return { system, prompt };
 }
 
-// the model's answer → { word, translations, example }, or null when it had nothing usable
+// the model's answer → { word, translations, example }, { notLanguage: true } when it says the text isn't
+// in that language, or null when it had nothing usable
 export function readQuickCard(text) {
   const data = jsonIn(answerPart(String(text ?? "")));
   if (!data) return null;
   const word = typeof data.word === "string" ? answer(data.word) : "";
+  if (!word && /^language$/i.test(String(data.reason ?? "").trim())) return { notLanguage: true };
   const translations = [data.translations ?? data.translation].flat().filter((value) => typeof value === "string").map(answer).filter(Boolean).slice(0, 3);
   return word && translations.length ? { word, translations, example: clean(data.example) } : null;
 }
 
-// → { word, translations, example } or null; throws AiError. `timeoutMs`: shorter where nobody watches
+// → what readQuickCard makes of the answer; throws AiError. `timeoutMs`: shorter where nobody watches
 export async function quickCard(ai, { text, from, learning, home, languages, cards, signal, timeoutMs }) {
   const { system, prompt } = quickCardPrompt({ text, from, learning, home, languages, cards });
   const local = PROVIDERS[ai.provider].local;

@@ -1852,6 +1852,8 @@
     "duplicate": "Déjà dans « {deck} » : {card}",
     "waiting": "« {text} » est mis de côté pour « {deck} » : l'IA n'a pas pu écrire sa carte cette fois, complète-la dans /add",
     "waitingNoAi": "« {text} » est mis de côté pour « {deck} » : ajoute sa réponse dans /add",
+    "waitingLanguage": "« {text} » ne semble pas être en {language} : le mot est mis de côté pour « {deck} », complète-le dans /add",
+    "notLanguage": "Cela ne semble pas être en {language}.",
     "sentence": "C'est plus qu'un mot ou une courte expression : sélectionne juste le mot à ajouter",
     "empty": "Rien à ajouter. Essaie : dracosh add perro",
     "noDeck": "Tu n'as pas encore de paquet à toi : lance dracosh et crée-en un avec /add",

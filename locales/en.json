@@ -1742,6 +1742,8 @@
     "duplicate": "Already in {deck}: {card}",
     "waiting": "\"{text}\" saved for {deck}: AI help couldn't write its card this time, finish it in /add",
     "waitingNoAi": "\"{text}\" saved for {deck}: add its answer in /add",
+    "waitingLanguage": "\"{text}\" doesn't look like {language}: it's saved for {deck}, finish it in /add",
+    "notLanguage": "This doesn't look like {language}.",
     "sentence": "That's more than a word or a short phrase: select just the word",
     "empty": "Nothing to add. Try: dracosh add perro",
     "noDeck": "You have no deck of your own yet: start dracosh and make one with /add",

@@ -239,9 +239,7 @@ The other languages live next to it in `locales/`, the tour included. `npm test`
 
 ## What's next
 
-Coming next, roughly in this order:
-
-- 1.2: when a word you add with a keyboard shortcut isn't in the language you're learning, the notification says so, instead of only that AI help couldn't write its card.
+Nothing is picked for the next version yet. Ideas and bug reports are welcome in the [issues](https://github.com/lynthius/dracosh/issues).
 
 ## License
 
