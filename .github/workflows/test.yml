@@ -20,10 +20,6 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         node: [22.15.0, 24, current]
-        include:
-          # one version: GitHub has few macOS machines, and a job that gets none fails the run
-          - os: macos-latest
-            node: 24
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

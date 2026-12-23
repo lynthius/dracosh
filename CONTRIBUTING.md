@@ -44,7 +44,7 @@ npm start -- --preview      # every screen and animation on made-up data
 
 ## Tests
 
-- `npm test` must pass. CI runs it on macOS, Ubuntu and Windows.
+- `npm test` must pass. CI runs it on Ubuntu and Windows.
 - Tests never touch the real `~/.dracosh`: each one uses its own temporary `DRACOSH_HOME`.
 - Tests never go online and never play sound. AI providers, voices and AnkiConnect are local fakes.
 - `test/i18n.test.js` fails when a text is missing in a language, isn't used anymore, or has
