@@ -36,7 +36,7 @@
       "anyKey": "any key",
       "anyKeyWhat": "wakes a sleeping dragon",
       "grade": "1 / 2",
-      "gradeWhat": "after the answer is shown: didn't know (or Esc) / knew it"
+      "gradeWhat": "after the answer is shown: didn't know / knew it"
     },
     "how": {
       "spacing": "Every card gets its own spacing: the better you know it, the longer it waits, from days to months. A miss brings it back in 10 minutes.",

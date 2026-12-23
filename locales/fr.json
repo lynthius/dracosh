@@ -36,7 +36,7 @@
       "anyKey": "une touche",
       "anyKeyWhat": "réveille un dragon endormi",
       "grade": "1 / 2",
-      "gradeWhat": "une fois la réponse affichée : je ne savais pas (ou Échap) / je savais"
+      "gradeWhat": "une fois la réponse affichée : je ne savais pas / je savais"
     },
     "how": {
       "spacing": "Chaque carte a son propre espacement : mieux tu la connais, plus elle attend, de quelques jours à plusieurs mois. Une erreur la fait revenir 10 minutes plus tard.",

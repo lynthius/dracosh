@@ -421,12 +421,14 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
   });
 
   // the answer is revealed: you say whether you knew it. 1/2 or ←/→ (AZERTY's digits need Shift, so
-  // & and é too); Esc is "didn't know"; Enter never grades, it only shows the keys again
+  // & and é too); Enter never grades, it only shows the keys again, and so does Esc: twice, it quits
+  // with nothing recorded, so the card is still waiting next time
   useInput((input, key) => {
     if (screen !== "quiz" || phase !== "grading" || asleepRef.current || Date.now() - shownAt.current < SETTLE_MS) return;
-    if (input === "1" || input === "&" || key.leftArrow || key.escape) return gradeSelf(false);
+    if (input === "1" || input === "&" || key.leftArrow) return gradeSelf(false);
     if (input === "2" || input === "é" || key.rightArrow) return gradeSelf(true);
-    if (key.return) setNudge(true);
+    if (key.return || key.escape) setNudge(true);
+    if (key.escape) escapeExit();
   });
 
   useInput((input, key) => {
@@ -655,6 +657,11 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
     if (spoken) alerts.speak(spoken.text, spoken.lang);
   }
 
+  // the second Esc counts only on the screen that asked for it: a revealed or a graded card starts over
+  useEffect(() => {
+    escArmed.current = 0;
+    setNotice((shown) => (shown === t("quiz.escAgain") ? "" : shown));
+  }, [phase, question]);
   const gradeSelf = (knew) => settle(() => session.selfGrade(question, knew, { hinted: hintLevel > 0 }));
 
   // a graded answer: the verdict, the celebration, then the wait for the next card

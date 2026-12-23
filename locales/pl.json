@@ -36,7 +36,7 @@
       "anyKey": "dowolny klawisz",
       "anyKeyWhat": "budzi śpiącego smoka",
       "grade": "1 / 2",
-      "gradeWhat": "po pokazaniu odpowiedzi: nie pamiętam (albo Esc) / pamiętam"
+      "gradeWhat": "po pokazaniu odpowiedzi: nie pamiętam / pamiętam"
     },
     "how": {
       "spacing": "Każda karta ma własny odstęp między powtórkami: im lepiej ją znasz, tym dłużej czeka, od kilku dni do miesięcy. Po błędzie wraca za 10 minut.",

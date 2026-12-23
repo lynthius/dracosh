@@ -36,7 +36,7 @@
       "anyKey": "beliebige Taste",
       "anyKeyWhat": "weckt einen schlafenden Drachen",
       "grade": "1 / 2",
-      "gradeWhat": "nach dem Zeigen: wusste ich nicht (oder Esc) / wusste ich"
+      "gradeWhat": "nach dem Zeigen: wusste ich nicht / wusste ich"
     },
     "how": {
       "spacing": "Jede Karte bekommt ihren eigenen Abstand: Je besser du sie kannst, desto länger wartet sie, von Tagen bis zu Monaten. Ein Fehler holt sie nach 10 Minuten zurück.",

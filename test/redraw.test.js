@@ -199,3 +199,40 @@ test("in a narrow, short window /badges keeps three columns, so it still fits", 
     unmount();
   }
 });
+
+test("esc after a reveal records nothing: it lights the keys, and a second one quits", async () => {
+  const { counter, stdin, unmount } = await app();
+  try {
+    await wait(300); // an empty Enter right after the card appears is ignored
+    stdin.write("\r");
+    await shown(counter, /Did you know it/);
+    await wait(500);
+    stdin.write("\x1b");
+    assert.match(await shown(counter, /Esc again to quit/), /Did you know it/);
+    assert.match(counter.last, /0\/20/);
+    stdin.write("2");
+    await shown(counter, /1\/20/);
+    assert.doesNotMatch(counter.last, /Esc again/);
+    stdin.write("\x1b"); // the first Esc on this screen, however soon
+    await wait(300);
+    assert.doesNotMatch(counter.last, /Session over/);
+  } finally {
+    unmount();
+  }
+});
+
+test("an esc before the reveal doesn't make the first one after it quit", async () => {
+  const { counter, stdin, unmount } = await app();
+  try {
+    await wait(300);
+    stdin.write("\x1b");
+    await shown(counter, /Esc again to quit/);
+    stdin.write("\r");
+    await shown(counter, /Did you know it/);
+    await wait(400);
+    stdin.write("\x1b");
+    assert.match(await shown(counter, /Esc again to quit/), /Did you know it/);
+  } finally {
+    unmount();
+  }
+});
