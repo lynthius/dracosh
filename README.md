@@ -24,9 +24,9 @@ It's made for people who live in a terminal or spend most of the day at a comput
 - Dracosh works out which languages a deck is in (Spanish → English, say) and which of the two you're learning, from the cards, the deck's name and your other decks, whatever language you use Dracosh in, and says when it's only a guess; set either in `/decks` when it can't tell or guesses wrong
 - Type the answer, or press Enter with nothing typed to see it and say whether you knew it (`1` or `2`): handy for whole sentences, and it counts just the same
 - Cloze cards for sentences: `I {{look forward}} to it` asks one gap at a time
-- Forgiving answer checks: case and punctuation don't matter, a missing accent or special letter (ż, ł, é, ø…, and ß written as ss) still counts and the right spelling is shown with it marked, German "Baer" for "Bär" and Danish "aa" for "å" count too, an article can be left out in English ("cat" for "the cat"), while a missing or wrong article where it carries the gender ("Hund" for "der Hund") or a German umlaut left plain ("Bar" for "Bär") counts as almost: right, but the card comes back sooner, one typo is fine on longer words, and after a miss you see letter by letter where you went wrong. Chinese, Japanese and Korean answers are checked exactly
-- Spaced repetition with FSRS, the open-source scheduler Anki offers too: every card gets its own spacing, so the ones you know come back less and less often, from days to months. A miss brings a card back in 10 minutes, and a typo, an "almost" or a hint brings it back sooner than a clean answer. A card is only asked when it's due, and can be done any time on that day; up to 20 new cards a day, and the rest are said to be waiting for tomorrow. Progress from older versions carries over
-- Daily goal, streaks (weekends, days off and days with nothing to practise don't break them) and 36 badges (one of them a secret)
+- Forgiving answer checks: case and punctuation don't matter, a missing accent or special letter (ż, ł, é, ø…, and ß written as ss) still counts and the right spelling is shown with it marked, German "Baer" for "Bär" and Danish "aa" for "å" count too, an article can be left out in English ("cat" for "the cat"), while a missing or wrong article where it carries the gender ("Hund" for "der Hund") or a German umlaut left plain ("Bar" for "Bär") counts as almost: right, but the card comes back sooner, a note in brackets on a card ("kot (animal)") doesn't have to be typed, one typo is fine on longer words unless it makes another word ("affect" for "effect"), and after a miss you see letter by letter where you went wrong. Chinese, Japanese and Korean answers are checked exactly
+- Spaced repetition with FSRS, the open-source scheduler Anki offers too: every card gets its own spacing, so the ones you know come back less and less often, from days to months. A miss brings a card back in 10 minutes, and a typo, an "almost" or a hint brings it back sooner than a clean answer. A card is only asked when it's due, and can be done any time on that day; up to 20 new cards a day, and the rest are said to be waiting for tomorrow. In a deck asked both ways, a card's other way round comes on a later day, up to 20 a day too. Progress from older versions carries over
+- Daily goal, streaks (weekends, days off and days with nothing to practise don't break them; switching weekends in `/settings` counts from that day on) and 36 badges (one of them a secret)
 - A pixel dragon that hatches from an egg, evolves over a year of streaks, blinks, and falls asleep if you ignore it
 - 8-bit sound effects, generated from code
 - Now and then, a short tip about Dracosh while you wait for the next card
@@ -62,6 +62,7 @@ dracosh --deck "Spanish"   # quiz this deck, this run only (otherwise the one pi
 dracosh --every 5m         # a card every 5 minutes instead of 10, this run only
 dracosh --no-sound
 dracosh --stats            # print your progress and exit
+dracosh --version          # which version you have
 dracosh --data             # show where your cards, progress and backups are kept
 dracosh --preview
 dracosh restore            # list your backups; dracosh restore 2 brings one back
@@ -238,9 +239,7 @@ The other languages live next to it in `locales/`, the tour included. `npm test`
 
 ## What's next
 
-Coming next, roughly in this order:
-
-- 1.2: when a word you add with a keyboard shortcut isn't in the language you're learning, the notification says so, instead of only that AI help couldn't write its card.
+Nothing is picked for the next version yet. Ideas and bug reports are welcome in the [issues](https://github.com/lynthius/dracosh/issues).
 
 ## License
 

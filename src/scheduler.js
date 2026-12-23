@@ -22,6 +22,15 @@ export function newToday(state, now) {
   return state.newToday?.date === dayKey(now) ? state.newToday.count : 0;
 }
 
+// a card never asked yet, in any direction, one its deck no longer asks included
+export const isNew = (word, state, directions = DIRECTIONS) => ![...DIRECTIONS, ...(word.directions ?? directions)].some((d) => state.items[itemKey(word.noteId, d)]);
+
+// The other ways round of cards already started are brought in at the same pace, counted apart: a deck
+// switched to both directions doesn't bring hundreds of them at once.
+export function othersToday(state, now) {
+  return state.newToday?.date === dayKey(now) ? (state.newToday.others ?? 0) : 0;
+}
+
 // A review is waiting for the whole day it falls due, from midnight: a card answered at 17:00 yesterday
 // can be done this morning. But never sooner than half a day after it was answered, so a sitting across
 // midnight doesn't ask it again minutes later. A card still being learned (just missed, or new) comes
@@ -32,6 +41,15 @@ export function readyAt(entry) {
   const day = new Date(entry.due);
   day.setHours(0, 0, 0, 0);
   return Math.min(entry.due, Math.max(day.getTime(), (entry.last ?? 0) + MIN_GAP));
+}
+
+// A card's other way round (or a sentence's next gap) isn't asked the day the card was answered: its
+// answer was just on the screen. → the time it can be asked from; null when the card isn't started
+function otherWayAt(word, state, directions) {
+  const answered = [...new Set([...DIRECTIONS, ...(word.directions ?? directions)])].map((direction) => state.items[itemKey(word.noteId, direction)]).filter(Boolean);
+  if (!answered.length) return null;
+  const last = Math.max(...answered.map((entry) => entry.last ?? 0));
+  return last ? Math.max(startOfTomorrow(last), last + MIN_GAP) : 0;
 }
 
 // the same time of day, `days` calendar days later (a day with a clock change is still one day)
@@ -68,9 +86,13 @@ export function pickNext({ words, state, now = Date.now(), lastNoteId = null, di
   if (tour) return candidates.find((c) => !c.entry) ?? null;
 
   const canIntroduce = newToday(state, now) < NEW_PER_DAY;
-  // the other way round of a card already started is no new card: the daily limit counts cards
-  const started = new Set(candidates.filter((c) => c.entry).map((c) => c.word.noteId));
-  const waiting = candidates.filter((c) => (c.entry ? readyAt(c.entry) <= now : canIntroduce || started.has(c.word.noteId)));
+  // the other way round of a card already started is no new card: it has a daily limit of its own
+  const canTurn = othersToday(state, now) < NEW_PER_DAY;
+  const waiting = candidates.filter((c) => {
+    if (c.entry) return readyAt(c.entry) <= now;
+    const other = otherWayAt(c.word, state, directions);
+    return other === null ? canIntroduce : canTurn && other <= now;
+  });
   if (!waiting.length) return null;
   const pool = waiting.some((c) => c.word.noteId !== lastNoteId) ? waiting.filter((c) => c.word.noteId !== lastNoteId) : waiting;
 
@@ -83,11 +105,13 @@ export function pickNext({ words, state, now = Date.now(), lastNoteId = null, di
 // When something will next be waiting, once pickNext has nothing: the earliest due card, or the
 // start of tomorrow when only new cards are left (the daily cap is reached). null = nothing ever.
 export function nextDueAt({ words, state, now = Date.now(), directions = DIRECTIONS }) {
+  const canTurn = othersToday(state, now) < NEW_PER_DAY;
   let next = null;
   for (const word of words) {
     for (const direction of word.directions ?? directions) {
       const entry = state.items[itemKey(word.noteId, direction)];
-      const at = entry ? readyAt(entry) : startOfTomorrow(now);
+      const other = entry ? null : otherWayAt(word, state, directions);
+      const at = entry ? readyAt(entry) : other === null ? startOfTomorrow(now) : canTurn ? other : Math.max(other, startOfTomorrow(now));
       if (next === null || at < next) next = at;
     }
   }

@@ -48,5 +48,10 @@ export async function loadWords(deckRef) {
 // every deck of yours (not the tour), for "is anything still waiting today?"
 export async function loadAllWords() {
   const library = await loadLibrary();
-  return library.decks.filter((deck) => !deck.tour).map((deck) => ({ words: toWords(cardsOf(library, deck.id)), deck: { name: deck.name, directions: deck.directions } }));
+  return library.decks.filter((deck) => !deck.tour).map((deck) => {
+    const cards = cardsOf(library, deck.id);
+    // guessed once, and only when a typo is checked against your other cards: it takes time
+    let languages;
+    return { words: toWords(cards), deck: { name: deck.name, directions: deck.directions, get languages() { return (languages ??= deckLanguages(deck, cards)); } } };
+  });
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { editDistance, judge, normalize } from "../src/judge.js";
+import { closestCandidate, editDistance, judge, normalize } from "../src/judge.js";
 
 test("normalize ignores case, diacritics, ł and punctuation", () => {
   assert.equal(normalize("  Żółć, ŁÓDŹ! "), "zolc lodz");
@@ -176,4 +176,36 @@ test("the other side's articles never excuse a wrong answer, and almost leaves y
   assert.equal(judge("Hund", ["der Hund"], { lang: "de", learning: null }), "accent", "a deck that isn't for a language: no almost");
   assert.equal(judge("Hundes", ["des Hundes"], { lang: "de" }), "article", "German des shows the gender");
   assert.equal(judge("perros", ["los perros"], { lang: "es" }), "article", "Spanish los shows it too");
+});
+
+test("a note in brackets after a word doesn't have to be typed", () => {
+  assert.equal(judge("kot", ["kot (zwierzę)"]), "exact");
+  assert.equal(judge("kot zwierzę", ["kot (zwierzę)"]), "exact", "with it is fine too");
+  assert.equal(judge("haus", ["das Haus (n)"], { lang: "de", learning: "de" }), "article");
+  assert.equal(judge("das Haus", ["das Haus (n)"], { lang: "de", learning: "de" }), "exact");
+  assert.equal(judge("zolw", ["żółw [animal]"]), "accent");
+  assert.equal(judge("run", ["run (a race) (v)"]), "exact");
+  assert.equal(judge("optymalizcja", ["optymalizacja (kodu)"]), "typo");
+  assert.equal(judge("Freund", ["Freund(in)"]), "wrong", "part of the word, not a note");
+  assert.equal(judge("zwierzę", ["kot (zwierzę)"]), "wrong", "the note alone isn't the answer");
+  assert.equal(judge("(a)", ["(a)"]), "exact");
+  assert.equal(closestCandidate("kott", ["kot (zwierzę)"]), "kot", "a miss is compared with the word alone");
+});
+
+test("one letter that makes another word isn't a typo", () => {
+  assert.equal(judge("affect", ["effect"]), "wrong");
+  assert.equal(judge("the affect", ["the effect"], { lang: "en" }), "wrong");
+  assert.equal(judge("dessert", ["desert"]), "wrong", "a pair people mix up");
+  assert.equal(judge("caballo", ["cabello"], { lang: "es" }), "wrong");
+  assert.equal(judge("market", ["marker"], { isWord: (word) => word === "market" }), "wrong", "a word of your own decks");
+  assert.equal(judge("effetc", ["effect"]), "typo");
+  assert.equal(judge("efect", ["effect"]), "typo");
+  assert.equal(judge("fefect", ["effect"]), "typo", "the first two letters swapped");
+});
+
+test("behind an elided article, another first letter is another word too", () => {
+  assert.equal(judge("l'omission", ["l'émission"], { lang: "fr" }), "wrong");
+  assert.equal(judge("l'émision", ["l'émission"], { lang: "fr" }), "typo");
+  assert.equal(judge("l'écolle", ["l'école"], { lang: "fr" }), "typo");
+  assert.equal(judge("l’amicizzia", ["l'amicizia"], { lang: "it" }), "typo");
 });

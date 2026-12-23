@@ -7,7 +7,7 @@ import { dailyBackup } from "./backup.js";
 import { formatLine, gapsOf, parseBack, parseLine } from "./cardline.js";
 import { t } from "./i18n.js";
 import { frontKey } from "./judge.js";
-import { deckLanguages, homeLanguages, isKnown, learningSide } from "./language.js";
+import { deckLanguages, homeLanguages, isKnown, languageName, learningSide } from "./language.js";
 import { cardsOf, findDeck, plainText, sameName } from "./library.js";
 import { withFileLock } from "./lock.js";
 import { libraryActions } from "./manage.js";
@@ -165,7 +165,8 @@ export async function prepare(raw, { deck: ref, settings = {} } = {}) {
 // is in your own language, so AI writes the word you're learning. →
 //   { status: "draft", deck, text, fields, suggested, plan }   a card to keep (suggested: as AI wrote it)
 //   { status: "duplicate", deck, text, card, plan }            the deck has it already
-//   { status: "noCard", deck, text, plan, tried?, error? }     AI help is off, failed or said nothing usable
+//   { status: "noCard", deck, text, plan, tried?, error?, notLanguage? }   AI help is off, failed or said
+//     nothing usable; `notLanguage`: the language (a code) it says the text isn't in
 export async function draftFrom(ready, { settings = {}, flip = false, signal, timeoutMs } = {}) {
   const { text, deck, plan } = ready;
   if (ready.kind === "line") return { status: "draft", deck, text, fields: parseLine(text), suggested: null, plan: null };
@@ -180,6 +181,7 @@ export async function draftFrom(ready, { settings = {}, flip = false, signal, ti
     if (language) {
       const from = flip ? plan.home : plan.learning;
       const card = await quickCard(settings.ai, { text, from, learning: plan.learning, home: plan.home, languages: plan.languages, cards: plan.cards, signal, timeoutMs });
+      if (card?.notLanguage) return { status: "noCard", deck, text, plan, tried: true, notLanguage: from };
       if (card) {
         const again = onSide(plan.cards, plan.side, card.word); // "perro" came back as "el perro"
         if (again) return { status: "duplicate", deck, text, card: again, plan };
@@ -225,12 +227,13 @@ export async function keepDraft(draft, { actions = libraryActions(), fields = dr
 }
 
 // No questions asked: the draft is kept, and a word with no card waits. → the outcome:
-// added, duplicate, waiting (with `error` when AI help failed) or refused
+// added, duplicate, waiting (with `error` when AI help failed, `notLanguage` when it says the word isn't
+// in the language you're learning) or refused
 export async function quickAdd(raw, options = {}) {
   const draft = await draftCard(raw, options);
   const wait = async (error = draft.error ?? null) => {
     await keepWaiting({ text: draft.text, deck: draft.deck });
-    return { status: "waiting", deck: draft.deck, text: draft.text, tried: Boolean(draft.tried || error), error };
+    return { status: "waiting", deck: draft.deck, text: draft.text, tried: Boolean(draft.tried || error), error, ...(draft.notLanguage && { notLanguage: draft.notLanguage }) };
   };
   if (draft.status === "draft") {
     try {
@@ -251,6 +254,7 @@ const cardText = (card) => formatLine({ front: card.front, back: card.back, cloz
 export function describeOutcome(outcome) {
   if (outcome.status === "added") return t("quickAdd.added", { deck: outcome.deck, card: cardText(outcome.card) });
   if (outcome.status === "duplicate") return t("quickAdd.duplicate", { deck: outcome.deck, card: cardText(outcome.card) });
+  if (outcome.status === "waiting" && outcome.notLanguage) return t("quickAdd.waitingLanguage", { text: outcome.text, deck: outcome.deck, language: languageName(outcome.notLanguage) });
   if (outcome.status === "waiting") return t(outcome.tried ? "quickAdd.waiting" : "quickAdd.waitingNoAi", { text: outcome.text, deck: outcome.deck });
   return t({ sentence: "quickAdd.sentence", lines: "quickAdd.lines" }[outcome.why] ?? "quickAdd.empty");
 }

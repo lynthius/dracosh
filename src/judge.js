@@ -1,3 +1,4 @@
+import { confused } from "./confusables.js";
 import { GENDERED_LANGUAGES } from "./language.js";
 // Typos are forgiven only on longer answers: on short words one edit often makes a different word
 const TYPO_MIN_LENGTH = 6;
@@ -78,7 +79,7 @@ export function closestCandidate(answer, candidates, { lang = null } = {}) {
   const given = normalize(answer);
   let best = candidates[0];
   let bestDistance = Infinity;
-  for (const candidate of candidates.flatMap((c) => [c, spelledOut(c, lang)])) {
+  for (const candidate of withShort(candidates).flatMap((c) => [c, spelledOut(c, lang)])) {
     const distance = editDistance(given, normalize(candidate));
     if (distance < bestDistance) {
       bestDistance = distance;
@@ -177,6 +178,32 @@ const readings = (candidate) => {
   return ONE_CHARACTER_WORDS.test(bracket[2]) ? [candidate, bracket[1], bracket[2]] : [candidate, bracket[1]];
 };
 
+// "kot (zwierzę)", "das Haus (n)": the note after the word doesn't have to be typed. Only a note set
+// apart by a space: "Freund(in)" stays one word. → the word alone, or null when there's no note
+export function withoutNote(candidate) {
+  const word = candidate.replace(/(?:\s+(?:\([^()]*\)|\[[^[\]]*\]))+\s*$/, "");
+  return word !== candidate && word.trim() ? word : null;
+}
+const withShort = (candidates) => candidates.flatMap((c) => [c, ONE_CHARACTER_WORDS.test(c) ? null : withoutNote(c)]).filter(Boolean);
+
+// Is this one edit a slip of the finger, or another word? A different first letter ("affect" for
+// "effect", "kitten" for "mitten"), a pair people mix up ("dessert" for "desert") and a word that's in
+// your own decks are other words. `given` and `target` are normalized; `isWord(text)`: see judge.
+function anotherWord(given, target, isWord) {
+  if (isWord(given)) return true;
+  const [mine, theirs] = [given.split(" "), target.split(" ")];
+  if (mine.length !== theirs.length) return false;
+  return mine.some((word, i) => {
+    const right = theirs[i];
+    if (word === right) return false;
+    const swapped = word[0] === right[1] && word[1] === right[0];
+    return (word[0] !== right[0] && !swapped) || confused(word, right) || isWord(word);
+  });
+}
+
+// "l'émission" is compared as "lemission": without its article, "l'omission" starts with another letter
+const withoutElided = (s) => s.replace(/(?<!\p{L})(?:l|d|un)['’](?=\p{L})/giu, "");
+
 // → "exact" | "accent" | "article" | "umlaut" | "typo" | "wrong"; accepts any one of the candidate answers. Missing or wrong
 // diacritics ("zolw" for "żółw") are "accent": right, quietly (not everyone has the letters on their
 // keyboard), with the missing letters marked in the verdict. `lang` is the answer's language, when the
@@ -184,13 +211,15 @@ const readings = (candidate) => {
 // article be left out ("cat" for "the cat": "accent"). Where the article carries the gender, one left
 // out or swapped ("Hund", "die Hund" for "der Hund") is "article", and a German umlaut left plain
 // ("Bar" for "Bär") is "umlaut": right, but not quite, so the card stays where it was. One more typo
-// is forgiven on longer answers, but never in numbers: "123457" isn't "123456".
+// is forgiven on longer answers, but never in numbers ("123457" isn't "123456") nor when it makes
+// another word (see anotherWord). `isWord(text)`: is this normalized text a word in the learner's decks?
 // `otherLang`: the other side's language (a card may be written the other way round); `learning`: the
 // language you're learning in this deck (null: none), the only one where "almost" applies; not given,
 // the answer's own language
 export const ALMOST = ["article", "umlaut", "article-umlaut"];
-export function judge(answer, candidates, { lang = null, otherLang = null, learning = lang } = {}) {
+export function judge(answer, candidates, { lang = null, otherLang = null, learning = lang, isWord = () => false } = {}) {
   if (!answer.trim()) return "wrong";
+  candidates = withShort(candidates);
   if (candidates.some((c) => plain(c) === plain(answer))) return "exact";
   // each candidate on its own: a card with "猫" and "cat" still forgives a typo in "cat"
   const words = candidates.filter((c) => ONE_CHARACTER_WORDS.test(c));
@@ -228,6 +257,10 @@ export function judge(answer, candidates, { lang = null, otherLang = null, learn
   const compact = (s) => s.replace(/\s/g, ""); // hyphens between letters are spaces by now
   if (targets.some((t) => compact(t) === compact(given))) return "typo";
   const numbers = /\d/.test(given);
-  const close = targets.some((t) => t.length >= TYPO_MIN_LENGTH && !numbers && !/\d/.test(t) && editDistance(given, t) <= 1);
+  const inner = normalize(cyrillicLookalikes(withoutElided(answer)));
+  const anotherInside = (c) => inner !== given && withoutElided(c) !== c && spellings(withoutElided(c), lang).some((t) => t !== inner && editDistance(inner, t) <= 1 && anotherWord(inner, t, isWord));
+  const close = candidates.some((c) =>
+    spellings(c, lang).some((t) => t.length >= TYPO_MIN_LENGTH && !numbers && !/\d/.test(t) && editDistance(given, t) <= 1 && !anotherWord(given, t, isWord)) && !anotherInside(c)
+  );
   return close ? "typo" : "wrong";
 }

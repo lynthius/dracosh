@@ -3,6 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { wait } from "./waiting.js";
 
 process.env.DRACOSH_HOME = mkdtempSync(join(tmpdir(), "dracosh-"));
 const { setLanguage } = await import("../src/i18n.js");
@@ -38,7 +39,7 @@ const fake = (broken = [], hung = []) => {
   };
   return { runs, run, bell: () => (bells += 1), bells: () => bells };
 };
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const settle = () => wait(50);
 
 test("the text goes to the notification as an argument, never into a script", async () => {
   const mac = fake();

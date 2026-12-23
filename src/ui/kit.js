@@ -202,6 +202,19 @@ export function cutToWidth(text, cells) {
   return `${out.trimEnd()}…`; // "Übers Ziel…", not "Übers Ziel …"
 }
 
+// how many lines a text takes in a column this wide, wrapped at its spaces
+export function linesIn(text, width) {
+  let lines = 1;
+  let used = 0;
+  for (const word of text.split(" ")) {
+    const size = cellWidth(word);
+    if (used && used + 1 + size > width) [lines, used] = [lines + 1, 0];
+    used += (used ? 1 : 0) + size;
+    while (used > width) [lines, used] = [lines + 1, used - width];
+  }
+  return lines;
+}
+
 // A panel's top edge with a label set into its right corner, like a title on the border: the card's
 // direction ("EN → PL"), the deck's name, the settings' title
 export function CardTop({ label, width, color }) {

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { after, test } from "node:test";
+import { wait } from "./waiting.js";
 
 process.env.DRACOSH_HOME = mkdtempSync(join(tmpdir(), "dracosh-"));
 after(() => rmSync(process.env.DRACOSH_HOME, { recursive: true, force: true }));
@@ -15,7 +16,6 @@ const { DEFAULTS } = await import("../src/settings.js");
 const { DEMO_WORDS } = await import("../src/demo.js");
 const { setLanguage } = await import("../src/i18n.js");
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // the whole app on a fake terminal, in memory; `writes` counts every frame it draws
 async function app(settings = {}, { columns = 80, rows = 24 } = {}) {
@@ -34,7 +34,8 @@ async function app(settings = {}, { columns = 80, rows = 24 } = {}) {
     counter.tallest = Math.max(counter.tallest, frame.replace(/\n+$/, "").split("\n").length);
   });
   const asked = [];
-  const alerts = new Proxy({}, { get: (_, name) => (name === "ask" ? () => asked.push(Date.now()) : () => {}) });
+  const played = [];
+  const alerts = new Proxy({}, { get: (_, name) => (name === "play" ? (sound) => played.push(sound) : name === "ask" ? () => asked.push(Date.now()) : () => {}) });
   const ink = render(React.createElement(App, { session, deck: "Demo", initialSettings: all, alerts, persistSettings: async () => {} }), { stdout, stdin, debug: true, patchConsole: false, exitOnCtrlC: false });
   // the first card is asked once the words are in: waits for its answer line, however slow the machine
   for (let tries = 0; tries < 100 && !/❯/.test(counter.last); tries++) await wait(50);
@@ -45,7 +46,7 @@ async function app(settings = {}, { columns = 80, rows = 24 } = {}) {
       await wait(10);
     }
   };
-  return { counter, asked, type, stdin, stdout, unmount: () => ink.unmount() };
+  return { counter, asked, played, type, stdin, stdout, unmount: () => ink.unmount() };
 }
 
 test("a screen with no clock on it isn't redrawn while it waits, so a short window keeps its scrollback", async () => {
@@ -195,6 +196,109 @@ test("in a narrow, short window /badges keeps three columns, so it still fits", 
     await shown(counter, /Hello!/);
     await wait(200);
     assert.ok(counter.last.replace(/\n+$/, "").split("\n").length <= 23, counter.last);
+  } finally {
+    unmount();
+  }
+});
+
+const height = (frame) => frame.split("\n").length; // the blank line under a screen counts too
+const LANGS = ["en", "pl", "de", "fr", "uk"];
+
+test("the / menu, /help, /companion and /stats fit an 80×24 window in every language", async () => {
+  for (const lang of LANGS) {
+    setLanguage(lang);
+    const { counter, type, stdin, unmount } = await app();
+    try {
+      await type("/");
+      await shown(counter, /\/add/);
+      for (let i = 0; i < 13; i++) stdin.write("\x1b[B"), await wait(10);
+      await shown(counter, /❯ \/quit/);
+      assert.match(counter.last, /↑ \//, `${lang}: the menu scrolled`);
+      stdin.write("\x1b");
+      await wait(100);
+      for (const command of ["/help", "/companion", "/stats"]) {
+        await type(command);
+        stdin.write("\r");
+        await wait(100);
+        for (let i = 0; i < 3; i++) stdin.write("\x1b[C"), await wait(30);
+        stdin.write("\x1b");
+        await wait(150);
+      }
+      const tallest = Math.max(...counter.frames.map(height));
+      assert.ok(tallest <= 23, `${lang}: ${tallest} lines\n${counter.frames.find((frame) => height(frame) === tallest)}`);
+    } finally {
+      unmount();
+      setLanguage("en");
+    }
+  }
+});
+
+test("/help shows everything on one screen where it fits, and in pages where it doesn't", async () => {
+  const { pagesOf } = await import("../src/ui/Help.js");
+  const rows = (...heights) => heights.map((h) => ({ height: h, node: h }));
+  const sections = [{ title: "a", rows: rows(1, 1) }, { title: "b", rows: rows(3, 3, 3) }, { title: "c", rows: rows(1) }];
+  const shape = (pages) => pages.map((page) => page.map(({ title, rows: list }) => `${title}${list.length}`).join(" "));
+  assert.deepEqual(shape(pagesOf(sections, Infinity)), ["a2 b3 c1"]);
+  assert.deepEqual(shape(pagesOf(sections, 11)), ["a2", "b3", "c1"]);
+  assert.deepEqual(shape(pagesOf(sections, 8)), ["a2", "b2", "b1 c1"], "a section longer than a page goes on");
+});
+
+test("esc after a reveal records nothing: it lights the keys, and a second one quits", async () => {
+  const { counter, stdin, unmount } = await app();
+  try {
+    await wait(300); // an empty Enter right after the card appears is ignored
+    stdin.write("\r");
+    await shown(counter, /Did you know it/);
+    await wait(500);
+    stdin.write("\x1b");
+    assert.match(await shown(counter, /Esc again to quit/), /Did you know it/);
+    assert.match(counter.last, /0\/20/);
+    stdin.write("2");
+    await shown(counter, /1\/20/);
+    assert.doesNotMatch(counter.last, /Esc again/);
+    stdin.write("\x1b"); // the first Esc on this screen, however soon
+    await wait(300);
+    assert.doesNotMatch(counter.last, /Session over/);
+  } finally {
+    unmount();
+  }
+});
+
+test("an esc before the reveal doesn't make the first one after it quit", async () => {
+  const { counter, stdin, unmount } = await app();
+  try {
+    await wait(300);
+    stdin.write("\x1b");
+    await shown(counter, /Esc again to quit/);
+    stdin.write("\r");
+    await shown(counter, /Did you know it/);
+    await wait(400);
+    stdin.write("\x1b");
+    assert.match(await shown(counter, /Esc again to quit/), /Did you know it/);
+  } finally {
+    unmount();
+  }
+});
+
+test("opening the / menu between cards doesn't unlock the badges again", async () => {
+  const { counter, played, stdin, unmount } = await app();
+  try {
+    await wait(300);
+    stdin.write("\r");
+    await shown(counter, /Did you know it/);
+    await wait(400);
+    stdin.write("2"); // the first right answer: Hello!
+    for (let tries = 0; tries < 100 && !played.some((name) => /^badge/.test(name)); tries++) await wait(50);
+    await wait(1_500);
+    const before = played.filter((name) => /^badge/.test(name)).length;
+    assert.ok(before > 0);
+    stdin.write("/");
+    await shown(counter, /\/settings/);
+    assert.doesNotMatch(counter.last, /Hello!/, "the menu takes its place");
+    stdin.write("\x1b");
+    await wait(2_000);
+    assert.match(counter.last, /Hello!/);
+    assert.equal(played.filter((name) => /^badge/.test(name)).length, before);
   } finally {
     unmount();
   }

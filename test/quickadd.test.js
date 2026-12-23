@@ -456,3 +456,19 @@ test("the node in the line is the one your PATH names, not the versioned file it
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a word that isn't in the language you're learning waits, and the outcome says why", async () => {
+  await library();
+  const ai = await model(() => '{"word": "", "reason": "language"}');
+  try {
+    const outcome = await quickAdd("wąsy", { settings: { ai: ai.ai, deck: "Hiszpański" } });
+    assert.deepEqual([outcome.status, outcome.notLanguage], ["waiting", "es"]);
+    assert.equal(describeOutcome(outcome), "\"wąsy\" doesn't look like Spanish: it's saved for Hiszpański, finish it in /add");
+    assert.deepEqual((await waitingWords()).map((w) => w.text), ["wąsy"]);
+    const flipped = await draftCard("perro", { flip: true, settings: { ai: ai.ai, deck: "Hiszpański" } });
+    assert.equal(flipped.notLanguage, "pl");
+  } finally {
+    await ai.close();
+  }
+  assert.equal(readQuickCard('{"word": ""}'), null, "no card without a reason stays that");
+});

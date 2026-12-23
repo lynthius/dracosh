@@ -1,8 +1,9 @@
+import { isKnown } from "./language.js";
 import { t as say } from "./i18n.js"; // `t` and `text` are taken here (the clock, an answer)
 import { blankGap, plainFront } from "./cardline.js";
-import { ALMOST, closestCandidate, judge } from "./judge.js";
-import { addVacation, applyAnswer, applyCaughtUp, markWorkWaiting, applyOverrule, calendarMonth, cancelVacations, dropElement, ensureProgress, markBadgesSeen, missedOn, recordMiss, snapshot, undoMiss, unseenBadges, vacationInfo } from "./progress.js";
-import { describeDue, grade, intervalDays, itemKey, NEW_PER_DAY, newToday, nextDueAt, pickNext, Rating, ratingFor, startOfTomorrow } from "./scheduler.js";
+import { ALMOST, closestCandidate, judge, normalize, withoutNote } from "./judge.js";
+import { addVacation, applyAnswer, applyCaughtUp, markWorkWaiting, applyOverrule, calendarMonth, cancelVacations, dropElement, ensureProgress, markBadgesSeen, missedOn, noteWeekends, recordMiss, snapshot, undoMiss, unseenBadges, vacationInfo } from "./progress.js";
+import { describeDue, grade, intervalDays, itemKey, NEW_PER_DAY, newToday, nextDueAt, pickNext, Rating, ratingFor, startOfTomorrow, isNew } from "./scheduler.js";
 import { recordAnswer, saveState, STATE_VERSION } from "./store.js";
 import { createTipDeck } from "./tips.js";
 import { dayKey } from "./dates.js";
@@ -41,7 +42,12 @@ function heldBack(entry, would) {
 }
 
 export function createSession({ loadWords, loadAllWords, state, getSettings, save = saveState, now = Date.now, tipDeck = createTipDeck({ state }) }) {
-  const rules = () => ({ skipWeekends: getSettings().skipWeekends });
+  // every use notes how weekends are set today, so days already past keep the setting they had
+  const rules = () => {
+    const { skipWeekends } = getSettings();
+    noteWeekends(state, skipWeekends, now());
+    return { skipWeekends };
+  };
   const totals = { asked: 0, correct: 0, combo: 0 };
   let lastNoteId = null;
   let inTour = false; // the tour teaches one thing per card; tips on top of that are too much
@@ -99,8 +105,9 @@ export function createSession({ loadWords, loadAllWords, state, getSettings, sav
     // nothing to ask is a normal state, not an error: the UI shows a way on (a finished tour, a new
     // deck) or when the next card is due. Done with everything for today counts as the daily goal.
     if (!item) {
-      // new cards held back by the daily limit, so "all done" doesn't hide them
-      const heldNew = deck?.tour ? 0 : words.filter((word) => !(word.directions ?? directionsOf(deck)).some((d) => state.items[itemKey(word.noteId, d)])).length;
+      // new cards held back by the daily limit, so "all done" doesn't hide them (a card already asked
+      // the other way round isn't new)
+      const heldNew = deck?.tour ? 0 : words.filter((word) => isNew(word, state, directionsOf(deck))).length;
       const empty = { empty: true, tour: Boolean(deck?.tour), count: words.length, nextDue: null, cheers: [], dayDone: false, heldNew, arrived };
       if (!deck?.tour && words.length) {
         empty.nextDue = nextDueAt({ words, state, now: now(), directions: directionsOf(deck) });
@@ -152,8 +159,36 @@ export function createSession({ loadWords, loadAllWords, state, getSettings, sav
   async function answer(question, text, { hinted = false } = {}) {
     const key = itemKey(question.word.noteId, question.direction);
     // answers you once declared right (/correct) count for this card from now on
-    const result = judge(text, [...question.expected, ...(state.accepted?.[key] ?? [])], { lang: question.answerLanguage, otherLang: question.promptLanguage, learning: question.learningLanguage ?? null });
+    const candidates = [...question.expected, ...(state.accepted?.[key] ?? [])];
+    const options = { lang: question.answerLanguage, otherLang: question.promptLanguage, learning: question.learningLanguage ?? null };
+    let result = judge(text, candidates, options);
+    // a word from another card of yours isn't a typo of this one
+    if (result === "typo") {
+      const words = await wordsLike(question);
+      result = judge(text, candidates, { ...options, isWord: (word) => words.has(word) });
+    }
     return record(question, { result, text, hinted });
+  }
+
+  // The answers of your other cards in the language this one is answered in (when that isn't known: the
+  // same side of the same deck), normalized; a note in brackets left out
+  async function wordsLike(question) {
+    const lang = isKnown(question.answerLanguage) ? question.answerLanguage : null;
+    const add = (text) => words.add(normalize(withoutNote(text) ?? text));
+    const decks = lang && loadAllWords ? await loadAllWords().catch(() => [current]) : [current];
+    const words = new Set();
+    for (const { words: cards, deck } of decks) {
+      const own = lang ? deck?.languages : null;
+      for (const card of cards) {
+        if (card.noteId === question.word.noteId || card.cloze) continue;
+        if (!lang && card.deck?.name !== question.word.deck?.name) continue; // decks practised together: its own only
+        const { front, back } = card.deck?.languages ?? own ?? {};
+        const forward = question.direction !== "pl-en";
+        if (lang ? front === lang : !forward) add(card.word);
+        if (lang ? back === lang : forward) card.translations.forEach(add);
+      }
+    }
+    return words;
   }
 
   // An empty Enter shows the answer and nothing is written yet: you say whether you knew it (selfGrade).
@@ -228,6 +263,12 @@ export function createSession({ loadWords, loadAllWords, state, getSettings, sav
 
   const month = (offset) => calendarMonth(state, { offset, rules: rules(), now: now() });
   const missed = (offset) => missedOn(state, { offset, now: now() });
+
+  // "Weekends are rest days" was switched in /settings: kept with today's date, even if you quit now
+  async function weekendsChanged() {
+    rules();
+    await save(state);
+  }
 
   // /pause: a break today (the UI holds it, this returns its length) or days off that keep the
   // streak (saved here). → { snooze?: ms | "off", list?: true, message? }
@@ -363,5 +404,5 @@ export function createSession({ loadWords, loadAllWords, state, getSettings, sav
     await settleDay(); // nothing askable after all (a direction switched off): the quiet stretch goes on
   }
 
-  return { totals, next, quietly: () => (quiet = true), answer, workAdded, reveal, selfGrade, setDirections, forgetKeys, progressOf, restoreProgress, overrule, canOverrule, wrongAnswer, stats, month, missed, nextTip, pause, isFirstRun, markHatched, welcomeStep, setWelcomeStep, openBadges, defaultLook, forget, reset, inTour: () => inTour };
+  return { totals, next, weekendsChanged, quietly: () => (quiet = true), answer, workAdded, reveal, selfGrade, setDirections, forgetKeys, progressOf, restoreProgress, overrule, canOverrule, wrongAnswer, stats, month, missed, nextTip, pause, isFirstRun, markHatched, welcomeStep, setWelcomeStep, openBadges, defaultLook, forget, reset, inTour: () => inTour };
 }

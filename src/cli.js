@@ -8,10 +8,10 @@ import { createAlerts } from "./alerts.js";
 import { detectBackground } from "./background.js";
 import { issueBody, issueUrl, openInBrowser } from "./bug.js";
 import { checkAll, report } from "./doctor.js";
-import { existsSync, unwatchFile, watchFile } from "node:fs";
+import { existsSync, readFileSync, unwatchFile, watchFile } from "node:fs";
 import { language, setLanguage, t } from "./i18n.js";
 import { BACKUP_DIR, dailyBackup, listBackups, restoreBackup, saveUpgraded, withDailyBackup } from "./backup.js";
-import { ensureProgress, snapshot } from "./progress.js";
+import { noteWeekends, snapshot } from "./progress.js";
 import { intervalDays, MASTERED_DAYS } from "./scheduler.js";
 import { setOwnLanguage } from "./language.js";
 import { createSession } from "./session.js";
@@ -45,8 +45,9 @@ function parseVolume(value) {
 }
 
 function printStats(state, settings) {
-  ensureProgress(state);
-  const stats = snapshot(state, { goal: settings.dailyGoal });
+  const rules = { skipWeekends: settings.skipWeekends };
+  noteWeekends(state, settings.skipWeekends);
+  const stats = snapshot(state, { goal: settings.dailyGoal, rules });
   const { streak, today } = stats;
   console.log(t("cli.stats.streak", { days: streak.days, best: streak.best, count: streak.freezes }));
   console.log(t("cli.stats.today", { correct: today.correct, goal: stats.goal, goal_reached: today.goalMet ? t("cli.stats.goalReached") : "" }));
@@ -164,10 +165,12 @@ async function main() {
       preview: { type: "boolean", default: false },
       hotkey: { type: "boolean", default: false },
       yes: { type: "boolean", short: "y", default: false },
+      version: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false }
     }
   });
   if (values.help) return console.log(help());
+  if (values.version) return console.log(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
   const [command, ...args] = positionals;
   if (command === "restore") return restore(args[0], values);
   if (command === "doctor") return doctor(early);

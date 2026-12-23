@@ -252,7 +252,7 @@ export function QuickAdd({ text: given = "", deck: startDeck, settings, onExit, 
       <${Box} flexDirection="column">
         <${Text}>${draft.text}<//>
         ${draft.error && html`<${Text} color=${theme.warn}>${draft.error.message}<//>`}
-        ${draft.tried && !draft.error && html`<${Text} color=${theme.warn}>${t("quickAdd.noSuggestion")}<//>`}
+        ${draft.tried && !draft.error && html`<${Text} color=${theme.warn}>${draft.notLanguage ? t("quickAdd.notLanguage", { language: languageName(draft.notLanguage) }) : t("quickAdd.noSuggestion")}<//>`}
       <//>
     `;
     keys = [t("quickAdd.keys.type"), ...flipKey, ...deckKeys, leave];

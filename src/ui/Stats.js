@@ -3,7 +3,7 @@ import { Fragment, useState } from "react";
 import { Box, useInput } from "ink";
 import { dragonName } from "../progress.js";
 import { formatRange } from "../vacation.js";
-import { html, keepPhrases, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
+import { html, keepPhrases, KeyHints, Text, theme, usePanelWidth, useWindow } from "./kit.js";
 
 // One shape for every day; only the color tells them apart, GitHub-contribution style.
 function tileColor(cell, goal) {
@@ -65,8 +65,14 @@ function Labeled({ text }) {
   `;
 }
 
+const ROWS_FOR_STATS = 35; // in a shorter window the month's numbers go beside its calendar
+const COLUMNS_FOR_BESIDE = 56;
+
 export function Stats({ stats, getMonth, onClose }) {
   const panel = usePanelWidth();
+  const { rows } = useWindow();
+  const beside = rows > 0 && rows < ROWS_FOR_STATS && panel >= COLUMNS_FOR_BESIDE;
+  const gap = beside && (rows < 24 || panel < 66) ? 0 : 1; // no blank lines where even that is too tall
   const [offset, setOffset] = useState(0);
   useInput((input, key) => {
     if (key.escape || key.return || input === "q") return onClose();
@@ -86,7 +92,7 @@ export function Stats({ stats, getMonth, onClose }) {
       <${Box} flexDirection="column" borderStyle="round" borderColor=${theme.accent} paddingX=${2} width=${panel}>
         <${Text} bold color=${theme.accent}>${t("stats.title")}<//>
 
-        <${Box} marginTop=${1} flexDirection="column">
+        <${Box} marginTop=${gap} flexDirection="column">
           <${Text}>
             ${streak.days > 0 ? html`<${Text} color=${theme.warn} bold>${t("stats.streak", { count: streak.days })}<//>` : html`<${Text} dimColor>${t("stats.noStreak")}<//>`}
             <${Text} dimColor>${keepPhrases(t("stats.bestAndFreezes", { best: streak.best, count: streak.freezes }))}<//>
@@ -97,16 +103,17 @@ export function Stats({ stats, getMonth, onClose }) {
           <${Labeled} text=${t("stats.restDays", { weekends: t(stats.skipWeekends ? "stats.weekends" : "stats.noWeekends"), daysOff: stats.vacation.upcoming.length ? t("stats.daysOff", { ranges: stats.vacation.upcoming.map((v) => formatRange(v.from, v.to)).join(", ") }) : "" })} />
         <//>
 
-        <${Box} marginTop=${1} flexDirection="column">
-          <${Text} bold>${month.label}<//>
-          <${Box} marginTop=${1}><${Calendar} month=${month} goal=${goal} /><//>
-          <${Box} marginTop=${1} flexDirection="column">
+        <${Box} marginTop=${gap} flexDirection=${beside ? "row" : "column"}>
+          ${!beside && html`<${Text} bold>${month.label}<//>`}
+          <${Box} marginTop=${beside ? 0 : 1} flexShrink=${0}><${Calendar} month=${month} goal=${goal} /><//>
+          <${Box} marginTop=${beside ? 0 : 1} marginLeft=${beside ? 3 : 0} flexDirection="column">
+            ${beside && html`<${Text} bold>${month.label}<//>`}
             <${Text} dimColor>${t("stats.month", { goalDays: month.goalDays, days: month.daysSoFar, correct: month.correct })}<//>
             <${Legend} goal=${goal} />
           <//>
         <//>
 
-        <${Box} marginTop=${1}><${Text} dimColor>${keepPhrases(t("stats.badgesLine", { unlocked, total: stats.badges.length }))}<//><//>
+        <${Box} marginTop=${gap}><${Text} dimColor>${keepPhrases(t("stats.badgesLine", { unlocked, total: stats.badges.length }))}<//><//>
       <//>
       <${Box} paddingX=${1}><${KeyHints} text=${t("keyHints.stats")} /><//>
     <//>

@@ -40,3 +40,10 @@ test("--stats reads progress from Dracosh 0.5 as FSRS sees it, and leaves the fi
   assert.match(out, /1 cards? mastered/);
   assert.equal(readFileSync(join(home, "state.json"), "utf8"), v1, "only the quiz saves it, after a backup");
 });
+
+test("--version prints the version and nothing else", () => {
+  const home = mkdtempSync(join(tmpdir(), "dracosh-"));
+  const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.equal(run(home, "--version"), `${version}\n`);
+  assert.deepEqual(readdirSync(home), []);
+});
