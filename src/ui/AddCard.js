@@ -12,9 +12,11 @@ import { suggestCard, suggestCards } from "../assist.js";
 import { AnswerInput } from "./AnswerInput.js";
 import { Choice, choiceHints } from "./Choice.js";
 import { t } from "../i18n.js";
-import { cellWidth, cutToWidth, html, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
+import { cellWidth, cutToWidth, html, KeyHints, Text, theme, usePanelWidth, useWindow } from "./kit.js";
 
 const SHOWN_CARDS = 5; // the cards added so far, newest last
+const SHOWN_SHORT = 3; // in a window as short as 24 rows, where the ways to add a card go too once you've added one
+const SHORT_ROWS = 30;
 const PASTE_ROWS = 8; // rows of a pasted list on screen at once
 const answers = (back) => back.join(" / ");
 
@@ -93,6 +95,7 @@ function Ways({ example, ai }) {
 
 export function AddCard({ current, actions, onDone, startNew = false, suggest = null, into = null, ai = null, waiting = null }) {
   const panel = usePanelWidth();
+  const { rows } = useWindow();
   const [step, setStep] = useState("loading"); // loading | pick | deck | line | back | direction | review | fix | saving
   const [decks, setDecks] = useState([]);
   const [picked, setPicked] = useState(0);
@@ -544,6 +547,8 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
   const shownPaste = pasted ? withRepeats(pasted.items) : [];
   const ready = shownPaste.filter((item) => !item.dropped && !item.issue).length;
   const narrow = panel < 60;
+  const short = rows > 0 && rows < SHORT_ROWS;
+  const shownCards = short ? SHOWN_SHORT : SHOWN_CARDS;
   const firstRow = pasted ? Math.max(0, Math.min(pasted.selected - Math.floor(PASTE_ROWS / 2), pasted.items.length - PASTE_ROWS)) : 0;
   const label = (text) => cutToWidth(text, Math.max(12, Math.floor(panel / 2) - 8)); // a long front or definition shortened in the list
 
@@ -551,11 +556,11 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
     <${Fragment}>
       <${Box} flexDirection="column" borderStyle="round" borderColor=${theme.accent} paddingX=${2} width=${panel}>
         <${Text} bold color=${theme.accent}>${title}<//>
-        ${added.length > 0 && (step === "line" || step === "back" || step === "direction" || step === "saving") &&
+        ${added.length > 0 && (step === "line" || step === "back" || (step === "direction" && !short) || step === "saving") &&
         html`
           <${Box} flexDirection="column" marginTop=${1}>
-            ${added.length > SHOWN_CARDS && html`<${Text} dimColor>${t("add.more", { count: added.length - SHOWN_CARDS })}<//>`}
-            ${added.slice(-SHOWN_CARDS).map((card) => html`<${Text} key=${card.id} dimColor wrap="truncate-end"><${Text} color=${card.ai ? theme.accent : theme.good}>${card.ai ? "✦" : card.fixed ? "✎" : "✓"}<//> ${card.cloze ? plainFront(card.front) : `${card.front} = ${answers(card.back)}`}<//>`)}
+            ${added.length > shownCards && html`<${Text} dimColor>${t("add.more", { count: added.length - shownCards })}<//>`}
+            ${added.slice(-shownCards).map((card) => html`<${Text} key=${card.id} dimColor wrap="truncate-end"><${Text} color=${card.ai ? theme.accent : theme.good}>${card.ai ? "✦" : card.fixed ? "✎" : "✓"}<//> ${card.cloze ? plainFront(card.front) : `${card.front} = ${answers(card.back)}`}<//>`)}
           <//>
         `}
         ${message && html`<${Box} marginTop=${1}><${Text} color=${theme.good}>${message}<//><//>`}
@@ -567,7 +572,7 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
           <${Box} flexDirection="column" marginTop=${1}>
             <${Text} bold>${t(`add.fields.${fieldLabel}.label`)}<//>
             ${fieldLabel === "line"
-              ? !asking && html`<${Ways} example=${suggest?.example || t("add.fields.line.hint")} ai=${ai && !editing} />`
+              ? !asking && !(short && added.length) && html`<${Ways} example=${suggest?.example || t("add.fields.line.hint")} ai=${ai && !editing} />`
               : html`<${Text} dimColor>${t(`add.fields.${fieldLabel}.hint`)}<//>`}
             <${Box} marginTop=${1}>
               <${AnswerInput}

@@ -18,7 +18,7 @@ const { setLanguage } = await import("../src/i18n.js");
 
 
 // the whole app on a fake terminal, in memory; `writes` counts every frame it draws
-async function app(settings = {}, { columns = 80, rows = 24 } = {}) {
+async function app(settings = {}, { columns = 80, rows = 24, library } = {}) {
   const state = { items: {}, newToday: { date: "", count: 0 }, hatched: true };
   const all = { ...DEFAULTS, sound: false, tips: "off", ...settings };
   const session = createSession({ loadWords: async () => ({ words: DEMO_WORDS }), state, getSettings: () => all, save: async () => {} });
@@ -36,7 +36,7 @@ async function app(settings = {}, { columns = 80, rows = 24 } = {}) {
   const asked = [];
   const played = [];
   const alerts = new Proxy({}, { get: (_, name) => (name === "play" ? (sound) => played.push(sound) : name === "ask" ? () => asked.push(Date.now()) : () => {}) });
-  const ink = render(React.createElement(App, { session, deck: "Demo", initialSettings: all, alerts, persistSettings: async () => {} }), { stdout, stdin, debug: true, patchConsole: false, exitOnCtrlC: false });
+  const ink = render(React.createElement(App, { session, deck: "Demo", initialSettings: all, alerts, persistSettings: async () => {}, library }), { stdout, stdin, debug: true, patchConsole: false, exitOnCtrlC: false });
   // the first card is asked once the words are in: waits for its answer line, however slow the machine
   for (let tries = 0; tries < 100 && !/❯/.test(counter.last); tries++) await wait(50);
   await wait(200); // the field listens for keys a moment after it's drawn; on a slow machine the first ones get lost
@@ -104,6 +104,37 @@ test("a wrong answer with its example and a tip under it fits a 24-row window", 
   } finally {
     unmount();
     setLanguage("en");
+  }
+});
+
+test("/add with cards added and AI help on fits a 24-row window, in every language", async () => {
+  const manage = await import("../src/manage.js");
+  for (const lang of ["en", "pl", "de", "fr", "uk"]) {
+    const name = `Deck ${lang}`;
+    await manage.startDeck({ name });
+    const url = "http://127.0.0.1:9/v1"; // nothing answers: the longest line under the field
+    setLanguage(lang);
+    const { counter, type, stdin, unmount } = await app({ language: lang, ai: { provider: "ollama", model: "m", url } }, { library: { ...manage, ownDecks: async () => [{ name, cards: 0 }] } });
+    try {
+      await type("/add");
+      stdin.write("\r");
+      await wait(200);
+      stdin.write("\r"); // the deck
+      await wait(200);
+      counter.tallest = 0;
+      for (let n = 0; n < 7; n++) {
+        await type(`w${n} = o${n}`);
+        stdin.write("\r");
+        await wait(80);
+      }
+      await type("some = ");
+      await wait(900);
+      assert.match(counter.last, /w6 = o6/, lang);
+      assert.ok(counter.tallest <= 23, `${lang}: ${counter.tallest} lines`);
+    } finally {
+      unmount();
+      setLanguage("en");
+    }
   }
 });
 
