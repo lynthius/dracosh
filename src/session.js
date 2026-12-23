@@ -1,6 +1,7 @@
+import { isKnown } from "./language.js";
 import { t as say } from "./i18n.js"; // `t` and `text` are taken here (the clock, an answer)
 import { blankGap, plainFront } from "./cardline.js";
-import { ALMOST, closestCandidate, judge } from "./judge.js";
+import { ALMOST, closestCandidate, judge, normalize, withoutNote } from "./judge.js";
 import { addVacation, applyAnswer, applyCaughtUp, markWorkWaiting, applyOverrule, calendarMonth, cancelVacations, dropElement, ensureProgress, markBadgesSeen, missedOn, noteWeekends, recordMiss, snapshot, undoMiss, unseenBadges, vacationInfo } from "./progress.js";
 import { describeDue, grade, intervalDays, itemKey, NEW_PER_DAY, newToday, nextDueAt, pickNext, Rating, ratingFor, startOfTomorrow, isNew } from "./scheduler.js";
 import { recordAnswer, saveState, STATE_VERSION } from "./store.js";
@@ -158,8 +159,36 @@ export function createSession({ loadWords, loadAllWords, state, getSettings, sav
   async function answer(question, text, { hinted = false } = {}) {
     const key = itemKey(question.word.noteId, question.direction);
     // answers you once declared right (/correct) count for this card from now on
-    const result = judge(text, [...question.expected, ...(state.accepted?.[key] ?? [])], { lang: question.answerLanguage, otherLang: question.promptLanguage, learning: question.learningLanguage ?? null });
+    const candidates = [...question.expected, ...(state.accepted?.[key] ?? [])];
+    const options = { lang: question.answerLanguage, otherLang: question.promptLanguage, learning: question.learningLanguage ?? null };
+    let result = judge(text, candidates, options);
+    // a word from another card of yours isn't a typo of this one
+    if (result === "typo") {
+      const words = await wordsLike(question);
+      result = judge(text, candidates, { ...options, isWord: (word) => words.has(word) });
+    }
     return record(question, { result, text, hinted });
+  }
+
+  // The answers of your other cards in the language this one is answered in (when that isn't known: the
+  // same side of the same deck), normalized; a note in brackets left out
+  async function wordsLike(question) {
+    const lang = isKnown(question.answerLanguage) ? question.answerLanguage : null;
+    const add = (text) => words.add(normalize(withoutNote(text) ?? text));
+    const decks = lang && loadAllWords ? await loadAllWords().catch(() => [current]) : [current];
+    const words = new Set();
+    for (const { words: cards, deck } of decks) {
+      const own = lang ? deck?.languages : null;
+      for (const card of cards) {
+        if (card.noteId === question.word.noteId || card.cloze) continue;
+        if (!lang && card.deck?.name !== question.word.deck?.name) continue; // decks practised together: its own only
+        const { front, back } = card.deck?.languages ?? own ?? {};
+        const forward = question.direction !== "pl-en";
+        if (lang ? front === lang : !forward) add(card.word);
+        if (lang ? back === lang : forward) card.translations.forEach(add);
+      }
+    }
+    return words;
   }
 
   // An empty Enter shows the answer and nothing is written yet: you say whether you knew it (selfGrade).

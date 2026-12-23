@@ -40,7 +40,7 @@
     },
     "how": {
       "spacing": "Jede Karte bekommt ihren eigenen Abstand: Je besser du sie kannst, desto länger wartet sie, von Tagen bis zu Monaten. Ein Fehler holt sie nach 10 Minuten zurück.",
-      "typos": "Ein falscher Buchstabe in einem längeren Wort zählt trotzdem, und du siehst die richtige Schreibweise. Die Karte kommt dann etwas früher wieder, wie nach einem Hinweis.",
+      "typos": "Ein falscher Buchstabe in einem längeren Wort zählt trotzdem, solange kein anderes Wort daraus wird, und du siehst die richtige Schreibweise. Die Karte kommt dann etwas früher wieder, wie nach einem Hinweis.",
       "streak": "Erreiche dein Tagesziel, um deine Serie zu halten; ein Tag, an dem du alle verfügbaren Karten geschafft hast, zählt auch. Dein Drache wächst mit deiner längsten Serie.",
       "freezes": "Ein Freeze rettet einen verpassten Tag. Du startest mit {max} und bekommst jede Woche einen zurück, höchstens {max}.",
       "cards": "In /add ist eine Zeile eine Karte: cat = Katze; Mieze // Beispiel. Geschweifte Klammern erzeugen eine Lücke: I {{look forward}} to it."

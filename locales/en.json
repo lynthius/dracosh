@@ -40,7 +40,7 @@
     },
     "how": {
       "spacing": "Every card gets its own spacing: the better you know it, the longer it waits, from days to months. A miss brings it back in 10 minutes.",
-      "typos": "One wrong letter in a longer word still counts, and you see the right spelling. The card comes back a little sooner, as with a hint.",
+      "typos": "One wrong letter in a longer word still counts, unless it makes another word, and you see the right spelling. The card comes back a little sooner, as with a hint.",
       "streak": "Reach your daily goal to keep your streak going; a day where you did every card there was counts too. Your dragon grows with your best streak.",
       "freezes": "A freeze covers a day you missed. You start with {max} and get one back each week, {max} at most.",
       "cards": "In /add a line is a card: kot = cat; kitty // example. Braces make a gap to fill in: I {{look forward}} to it."

@@ -475,6 +475,16 @@ test("cards that came in from another window are told once at the next question;
   assert.deepEqual(empty.arrived, { deck: "Deutsch", fronts: ["die Katze"], later: true }, "they come tomorrow");
 });
 
+test("a word from another card of yours isn't a typo of this one", async () => {
+  const cards = [{ noteId: 1, word: "brzeg", translations: ["shore line"], example: "" }, { noteId: 2, word: "linia", translations: ["shore lane (road)"], example: "" }];
+  const state = { items: {}, newToday: { date: "", count: 0 } };
+  const session = createSession({ loadWords: async () => ({ words: cards, deck: { name: "D", directions: "forward" } }), state, getSettings: () => DEFAULTS, save: async () => {}, now: () => NOON });
+  let q = await session.next();
+  if (q.word.noteId !== 1) (await session.answer(q, q.expected[0]), (q = await session.next()));
+  assert.equal((await session.answer(q, "shore lane")).result, "wrong");
+  assert.equal((await session.overrule()).result, "exact");
+});
+
 test("switching the weekend setting is saved with its day, at once", async () => {
   const settings = {};
   const saves = [];
@@ -496,4 +506,19 @@ test("a deck turned the other way round has no new cards waiting, only cards alr
   }
   deck.directions = "backward";
   await assert.rejects(session.next(), (err) => err.empty && err.heldNew === 0 && err.nextDue > NOON);
+});
+
+test("a typo looks at each deck's languages without guessing them card by card, and unknown ones only in the same deck and side", async () => {
+  let guesses = 0;
+  const cards = Array.from({ length: 300 }, (_, i) => ({ noteId: `o${i}`, word: `q${i}`, translations: [i ? `x${i}` : "adapter"], example: "" }));
+  const run = async (languages, directions, card) => {
+    const deck = { name: "D", directions, languages };
+    const all = [{ words: [card], deck }, { words: cards, deck: { name: "E", get languages() { guesses++; return languages; } } }];
+    const session = createSession({ loadWords: async () => ({ words: [card], deck }), loadAllWords: async () => all, state: { items: {}, newToday: { date: "", count: 0 } }, getSettings: () => DEFAULTS, save: async () => {}, now: () => NOON });
+    return (await session.answer(await session.next(), "adapter")).result;
+  };
+  const card = { noteId: "a", word: "adaptor", translations: ["przejściówka"], example: "" };
+  assert.equal(await run({ front: "und", back: "und" }, "backward", card), "typo");
+  assert.equal(await run({ front: "pl", back: "en" }, "forward", { ...card, word: "przejściówka", translations: ["adaptor"] }), "wrong");
+  assert.ok(guesses <= 1, `${guesses} reads`);
 });

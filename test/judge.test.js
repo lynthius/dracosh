@@ -191,3 +191,21 @@ test("a note in brackets after a word doesn't have to be typed", () => {
   assert.equal(judge("(a)", ["(a)"]), "exact");
   assert.equal(closestCandidate("kott", ["kot (zwierzę)"]), "kot", "a miss is compared with the word alone");
 });
+
+test("one letter that makes another word isn't a typo", () => {
+  assert.equal(judge("affect", ["effect"]), "wrong");
+  assert.equal(judge("the affect", ["the effect"], { lang: "en" }), "wrong");
+  assert.equal(judge("dessert", ["desert"]), "wrong", "a pair people mix up");
+  assert.equal(judge("caballo", ["cabello"], { lang: "es" }), "wrong");
+  assert.equal(judge("market", ["marker"], { isWord: (word) => word === "market" }), "wrong", "a word of your own decks");
+  assert.equal(judge("effetc", ["effect"]), "typo");
+  assert.equal(judge("efect", ["effect"]), "typo");
+  assert.equal(judge("fefect", ["effect"]), "typo", "the first two letters swapped");
+});
+
+test("behind an elided article, another first letter is another word too", () => {
+  assert.equal(judge("l'omission", ["l'émission"], { lang: "fr" }), "wrong");
+  assert.equal(judge("l'émision", ["l'émission"], { lang: "fr" }), "typo");
+  assert.equal(judge("l'écolle", ["l'école"], { lang: "fr" }), "typo");
+  assert.equal(judge("l’amicizzia", ["l'amicizia"], { lang: "it" }), "typo");
+});

@@ -40,7 +40,7 @@
     },
     "how": {
       "spacing": "Każda karta ma własny odstęp między powtórkami: im lepiej ją znasz, tym dłużej czeka, od kilku dni do miesięcy. Po błędzie wraca za 10 minut.",
-      "typos": "Jedna zła litera w dłuższym słowie wciąż się liczy, a Dracosh pokazuje poprawną pisownię. Karta wraca wtedy trochę wcześniej, jak po podpowiedzi.",
+      "typos": "Jedna zła litera w dłuższym słowie wciąż się liczy, chyba że wychodzi z niej inne słowo, a Dracosh pokazuje poprawną pisownię. Karta wraca wtedy trochę wcześniej, jak po podpowiedzi.",
       "streak": "Osiągaj cel dnia, żeby utrzymać serię; dzień, w którym zrobisz wszystkie dostępne karty, też się liczy. Twój smok rośnie wraz z najdłuższą serią.",
       "freezes": "Zamrożenie ratuje opuszczony dzień. Na start masz {max} i co tydzień jedno wraca, maksymalnie {max}.",
       "cards": "W /add jedna linia to karta: cat = kot; kotek // przykład. Nawiasy klamrowe tworzą lukę do uzupełnienia: I {{look forward}} to it."

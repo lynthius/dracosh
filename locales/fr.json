@@ -40,7 +40,7 @@
     },
     "how": {
       "spacing": "Chaque carte a son propre espacement : mieux tu la connais, plus elle attend, de quelques jours à plusieurs mois. Une erreur la fait revenir 10 minutes plus tard.",
-      "typos": "Une seule lettre fausse dans un mot assez long compte quand même, et tu vois la bonne orthographe. La carte revient alors un peu plus tôt, comme avec un indice.",
+      "typos": "Une seule lettre fausse dans un mot assez long compte quand même, sauf si elle donne un autre mot, et tu vois la bonne orthographe. La carte revient alors un peu plus tôt, comme avec un indice.",
       "streak": "Atteins ton objectif du jour pour garder ta série ; un jour où tu as fait toutes les cartes disponibles compte aussi. Ton dragon grandit avec ta meilleure série.",
       "freezes": "Un gel couvre un jour manqué. Tu commences avec {max} et tu en récupères un chaque semaine, {max} au maximum.",
       "cards": "Dans /add, une ligne fait une carte : cat = chat; minou // exemple. Les accolades font un trou à remplir : I {{look forward}} to it."
