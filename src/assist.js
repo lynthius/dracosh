@@ -58,20 +58,25 @@ export function readSuggestion(text) {
 // (most fronts ask something), "definition" (terms explained in one language) or "word". A deck in two
 // languages is always words: its questions and sentences are to be translated, not answered.
 export function deckKind({ front = "", languages = {}, cards = [] }) {
+  const asks = (text) => /\?\s*$/.test(text);
+  if (languages.kind === "language") return "word"; // you said what the deck is for
+  if (languages.kind === "terms") return asks(front) ? "question" : "definition";
   if (isKnown(languages.front) && isKnown(languages.back) && languages.front !== languages.back) return "word";
   const recent = cards.filter((card) => !card.cloze && card.back?.length).slice(-10);
-  const asks = (text) => /\?\s*$/.test(text);
   if (recent.length ? recent.filter((card) => asks(card.front)).length * 2 > recent.length : asks(front)) return "question";
   const long = recent.length > 0 && recent.reduce((sum, card) => sum + card.back[0].length, 0) / recent.length > 30;
   if ((isKnown(languages.front) && languages.front === languages.back) || long) return "definition";
   return "word";
 }
 
+// a deck of terms with no cards yet: its definitions are in your own language
+const ownFor = (languages, cards) => (languages.kind === "terms" && !cards.length ? english(languages.home?.[0]?.code) : undefined);
+
 // `languages`: the deck's { front, back, learning } (codes, any of them unknown); `cards`: the deck's
 // cards, the newest are the examples
 export function suggestionPrompt({ front, languages = {}, cards = [] }) {
   const frontLanguage = english(languages.front);
-  const backLanguage = english(languages.back);
+  const backLanguage = english(languages.back) ?? ownFor(languages, cards);
   const learning = english(languages.learning?.lang);
   const examples = cards
     .filter((card) => !card.cloze && card.back?.length)
@@ -129,12 +134,16 @@ function deckContext({ languages = {}, cards = [] }) {
 // A list of new cards on a topic: `request` as you typed it ("20 words for the kitchen")
 export function listPrompt({ request, languages, cards = [] }) {
   const { sides, examples, learning } = deckContext({ languages, cards });
+  const backLanguage = english(languages?.back);
+  const terms = languages?.kind === "terms";
+  const own = terms && !backLanguage && ownFor(languages, cards);
   const fronts = cards.filter((card) => !card.cloze).slice(-AVOID).map((card) => card.front);
   const system = [
-    "You write flashcards for a learner's vocabulary deck, on the topic or list they ask for.",
+    `You write flashcards for a learner's ${terms ? "deck of terms and their definitions" : "vocabulary deck"}, on the topic or list they ask for.`,
     `Write as many cards as asked; if no number is given, write 10; never more than ${MAX_CARDS}.`,
     "One card per line, in exactly this format and nothing else:",
-    "front = main answer; other accepted answer // one short example sentence",
+    terms ? "term = one short, accurate definition, at most about 20 words, with no semicolons and without repeating the term" : "front = main answer; other accepted answer // one short example sentence",
+    own ? `Write the definitions in ${own}.` : "",
     "No numbering, bullets, headings, markdown or explanations. Keep answers short.",
     sides || "If the deck has cards, follow their languages; otherwise use the languages the request implies.",
     learning ? `The example sentence is in ${learning}.` : "",

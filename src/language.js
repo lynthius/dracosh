@@ -258,7 +258,6 @@ export function languagesInName(name, ui = language()) {
   });
   return found.sort((a, b) => a.at - b.at).map((f) => f.code);
 }
-export const languageInName = (name, ui = language()) => languagesInName(name, ui)[0] ?? null;
 
 const SAMPLE_CARDS = 200; // enough to tell, and cheap to read before every question
 const SAMPLE_LENGTH = 300; // characters of each side of a card: long answers say no more
@@ -291,6 +290,7 @@ const systemLocale = () => {
 // word", though that's only a guess (`sure: false`), so the app asks. Pronunciation reads that
 // language and "almost" applies to it.
 export function learningSide(languages, deck, home = homeLanguages()) {
+  if (deck?.kind === "terms") return null;
   const { front, back } = languages ?? {};
   const known = [front, back].filter(isKnown);
   if (!known.length || front === back) return null;
@@ -316,11 +316,12 @@ export function learningSide(languages, deck, home = homeLanguages()) {
 // when nothing points either way the side stays unknown: better unknown than wrong. A cloze card's
 // front is a sentence in the front language; its back is only a hint, so it isn't guessed from.
 export function deckLanguages(deck, cards = [], ui = language()) {
-  if (deck?.languages) return { front: deck.languages.front, back: deck.languages.back, guessed: false };
+  const kind = ["language", "terms"].includes(deck?.kind) ? { kind: deck.kind } : {};
+  if (deck?.languages) return { front: deck.languages.front, back: deck.languages.back, guessed: false, ...kind };
   try {
-    return guessDeck(deck, cards, ui);
+    return { ...guessDeck(deck, cards, ui), ...kind };
   } catch {
-    return { front: UNKNOWN, back: UNKNOWN, guessed: true }; // a guess is never worth a crash
+    return { front: UNKNOWN, back: UNKNOWN, guessed: true, ...kind }; // a guess is never worth a crash
   }
 }
 

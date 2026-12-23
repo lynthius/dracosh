@@ -2,7 +2,7 @@ import { language as uiLanguage, t } from "./i18n.js";
 import { backupNow } from "./backup.js";
 import { seedLibrary } from "./starter.js";
 import { gapsOf } from "./cardline.js";
-import { addCard, cardsOf, confirmCard, createDeck, emptyLibrary, emptyOldTrash, findDeck, findDuplicate, moveCards as moveLibraryCards, removeDeck, renameDeck as renameLibraryDeck, restoreDeck, trashCards, setDirections as setLibraryDirections, setLanguages as setLibraryLanguages, trashDeck, trashedUntil, typedSides, updateCard } from "./library.js";
+import { addCard, cardsOf, confirmCard, createDeck, DECK_KINDS, emptyLibrary, emptyOldTrash, findDeck, findDuplicate, moveCards as moveLibraryCards, removeDeck, renameDeck as renameLibraryDeck, restoreDeck, trashCards, setDirections as setLibraryDirections, setLanguages as setLibraryLanguages, trashDeck, trashedUntil, typedSides, updateCard } from "./library.js";
 import { firstWords } from "./firstwords.js";
 import { applyImport, planImport } from "./importer.js";
 import { deckLanguages, homeLanguages, languageName, learningSide } from "./language.js";
@@ -75,7 +75,7 @@ export function libraryActions({ load = loadLibrary, save = saveLibrary, backup 
 
     // A new deck, asked front → back until its first card says otherwise. Your first one replaces the
     // tour: it's removed (after a backup) and the ids of its cards are returned, so their progress can go too.
-    async startDeck({ name }) {
+    async startDeck({ name, kind = null }) {
       const library = await load();
       const tour = library.decks.find((d) => d.tour);
       let removed = [];
@@ -83,7 +83,7 @@ export function libraryActions({ load = loadLibrary, save = saveLibrary, backup 
         await backup("before-delete");
         removed = removeDeck(library, tour.id);
       }
-      const deck = createDeck(library, { name, languages: null, directions: "forward" });
+      const deck = createDeck(library, { name, kind, languages: null, directions: "forward" });
       await save(library);
       return { deck, removed };
     },
@@ -145,6 +145,16 @@ export function libraryActions({ load = loadLibrary, save = saveLibrary, backup 
       return withLearning(library, deck);
     },
 
+    // `kind`: "language", "terms", or null to tell by the cards again
+    async setKind(deckName, kind) {
+      const library = await load();
+      const deck = await deckNamed(library, deckName);
+      if (DECK_KINDS.includes(kind)) deck.kind = kind;
+      else delete deck.kind;
+      await save(library);
+      return withLearning(library, deck);
+    },
+
     // the language you're learning in a deck (a code), from /decks → Learning → as it now stands
     async setLearning(deckName, lang) {
       const library = await load();
@@ -168,10 +178,13 @@ export function libraryActions({ load = loadLibrary, save = saveLibrary, backup 
     },
 
     // → { card, duplicate }, like addCard
-    async addCardTo(deckName, fields) {
+    // `there(cards)`: a card of the deck that makes this one a duplicate, besides one with the same front
+    async addCardTo(deckName, fields, there = null) {
       const library = await load();
       const deck = await deckNamed(library, deckName);
       checkSlashes(deck, fields);
+      const known = there?.(cardsOf(library, deck.id));
+      if (known) return { card: null, duplicate: known };
       const result = addCard(library, deck.id, fields);
       if (result.card) await save(library);
       return result;
@@ -368,4 +381,4 @@ export function libraryActions({ load = loadLibrary, save = saveLibrary, backup 
 
 // the app's own: reads and writes ~/.dracosh
 const actions = libraryActions();
-export const { allDecks, ownDecks, startDeck, startFirstWords, setDirections, languagesOf, setLanguages, setLearning, existingDeck, existingCard, addCardTo, addCardsTo, confirmCardIn, updateCardIn, previewImport, importCards, renameDeck, deleteDeck, trash, restoreFromTrash, cardsIn, deleteCards, moveCards, mergeDecks, matchTourLanguage, backupBeforeReset, resetLibrary } = actions;
+export const { allDecks, ownDecks, startDeck, startFirstWords, setDirections, languagesOf, setLanguages, setKind, setLearning, existingDeck, existingCard, addCardTo, addCardsTo, confirmCardIn, updateCardIn, previewImport, importCards, renameDeck, deleteDeck, trash, restoreFromTrash, cardsIn, deleteCards, moveCards, mergeDecks, matchTourLanguage, backupBeforeReset, resetLibrary } = actions;

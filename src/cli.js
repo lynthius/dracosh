@@ -28,7 +28,7 @@ import * as manage from "./manage.js";
 import { findDeck, plainText } from "./library.js";
 import { loadAllWords, loadWords, missingDeck } from "./words.js";
 import { runExport, runImport } from "./transfer.js";
-import { doneWaiting, hotkeyLines, runQuickAdd, waitingWords } from "./quickadd.js";
+import { doneWaiting, fillWaiting, hotkeyLines, runQuickAdd, waitingToOffer, withWaiting } from "./quickadd.js";
 
 const help = () => t("cli.help", { interval: formatInterval(DEFAULTS.everyMs), volume: DEFAULTS.volume });
 
@@ -165,7 +165,7 @@ async function main() {
       preview: { type: "boolean", default: false },
       hotkey: { type: "boolean", default: false },
       yes: { type: "boolean", short: "y", default: false },
-      version: { type: "boolean", default: false },
+      version: { type: "boolean", short: "v", default: false },
       help: { type: "boolean", short: "h", default: false }
     }
   });
@@ -227,7 +227,9 @@ async function main() {
   let mix = values.deck ? null : settings.mix; // decks practised together (/decks); --deck is one deck
   const session = createSession({ loadWords: () => loadWords(mix ?? active), loadAllWords, state, getSettings: () => current, save: withDailyBackup(saveState) });
   const alerts = createAlerts({ sound: settings.sound, volume: settings.volume, speak: settings.speak, voice: settings.voice });
+  const filling = new AbortController(); // see fillWaiting below
   const persistSettings = async (patch) => {
+    if ("ai" in patch) filling.abort(); // AI help changed or turned off: nothing more goes to the old one
     current = { ...current, ...patch };
     await patchSettings(patch);
   };
@@ -252,16 +254,22 @@ async function main() {
   };
   // a change made in this window doesn't count as cards that came in from outside
   const reads = new Set(["allDecks", "ownDecks", "languagesOf", "existingDeck", "existingCard", "previewImport", "cardsIn", "trash", "backupBeforeReset"]);
-  const actions = Object.fromEntries(Object.entries(manage).map(([name, value]) => [name, typeof value === "function" && !reads.has(name) ? (...args) => (session.quietly(), value(...args)) : value]));
+  const actions = Object.fromEntries(Object.entries(withWaiting(manage)).map(([name, value]) => [name, typeof value === "function" && !reads.has(name) ? (...args) => (session.quietly(), value(...args)) : value]));
+  // words from `dracosh add` that had no answer from AI help get their cards now; /add offers them itself,
+  // so opening it ends this
+  const waiting = { list: () => (filling.abort(), waitingToOffer()), done: doneWaiting };
+  fillWaiting({ settings, signal: filling.signal }).catch(() => {});
   // the session summary screen stays on screen after exit, so nothing more to print here
-  const app = render(React.createElement(App, { session, deck: deck.name, initialSettings: settings, initialMix: mix, alerts, persistSettings, library: actions, onSwitchDeck: (name) => (active = name), onMix: (decks) => (mix = decks), waiting: { list: waitingWords, done: doneWaiting }, watchLibrary }));
+  const app = render(React.createElement(App, { session, deck: deck.name, initialSettings: settings, initialMix: mix, alerts, persistSettings, library: actions, onSwitchDeck: (name) => (active = name), onMix: (decks) => (mix = decks), waiting, watchLibrary }));
   await app.waitUntilExit();
-  checking?.abort(); // a slow npm doesn't keep the closed quiz waiting
+  checking?.abort(); // a slow npm doesn't keep the closed quiz waiting, nor does a slow model
+  filling.abort();
 }
 
 main().catch((err) => {
   // an option Dracosh doesn't have, said in the app's language
-  if (err.code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") err.message = t("cli.unknownOption", { option: /'([^']+)'/.exec(err.message)?.[1] ?? "" });
+  if (err.code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") err.message = t("cli.unknownOption", { option: (/'([^']+)'/.exec(err.message)?.[1] ?? "").replace(/^-=$/, () => process.argv.find((arg) => /^-\w+=/.test(arg)) ?? "-=") });
+  if (err.code === "ERR_PARSE_ARGS_INVALID_OPTION_VALUE") err.message = t("cli.badOption", { option: /--[\w-]+/.exec(err.message)?.[0] ?? "" });
   if (["EACCES", "EPERM", "ENOTDIR", "EEXIST"].includes(err.code)) {
     console.error(t("cli.cantUseFolder", { home: HOME, code: err.code }));
     process.exit(1);

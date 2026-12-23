@@ -65,3 +65,20 @@ test("only Dracosh's own temp files are cleaned up", async () => {
   assert.ok(exists(join(home, "notes.tmp")));
   assert.equal(exists(join(home, "state.json.12345.tmp")), false);
 });
+
+test("tryLock: one at a time; a lock of a process that's gone, or a very old one, doesn't count", async () => {
+  const { tryLock } = await import("../src/lock.js");
+  const { existsSync, utimesSync, writeFileSync } = await import("node:fs");
+  const file = join(process.env.DRACOSH_HOME, "work.lock");
+  const release = tryLock(file);
+  assert.equal(tryLock(file), null);
+  release();
+  assert.ok(!existsSync(file));
+  for (const [pid, old] of [["999999999", false], [String(process.pid), true]]) {
+    writeFileSync(file, pid);
+    if (old) utimesSync(file, new Date(0), new Date(0));
+    const mine = tryLock(file);
+    assert.ok(mine, pid);
+    mine();
+  }
+});

@@ -16,6 +16,10 @@ export const LIBRARY_VERSION = 2;
 // Older libraries carry a card type on each deck; every card is front = back now, so it's only kept.
 export const CARD_TYPES = ["translation", "definition", "qa"];
 
+// What a deck is for, when you've said it (`kind`): a language, or terms and their definitions; without it
+// the cards tell
+export const DECK_KINDS = ["language", "terms"];
+
 // How a deck is asked: front → back, back → front, or both. Picked after its first card.
 export const DIRECTIONS = ["forward", "backward", "both"];
 
@@ -202,7 +206,7 @@ export function renameDeck(library, deckId, name) {
 export const findDeck = (library, nameOrId) =>
   library.decks.find((deck) => deck.id === nameOrId) ?? library.decks.find((deck) => sameName(deck.name, nameOrId)) ?? null;
 
-export function createDeck(library, { name, type = "translation", languages = null, directions = "both", tour = false, now = Date.now() }) {
+export function createDeck(library, { name, type = "translation", languages = null, directions = "both", tour = false, kind = null, now = Date.now() }) {
   const trimmed = plainText(name).trim();
   if (!trimmed) throw new Error(t("errors.deckNeedsName"));
   if (Array.from(trimmed).length > MAX_DECK_NAME) throw new Error(t("errors.deckNameTooLong", { max: MAX_DECK_NAME }));
@@ -211,7 +215,9 @@ export function createDeck(library, { name, type = "translation", languages = nu
   if (!CARD_TYPES.includes(type)) throw new Error(`Unknown card type "${type}".`);
   if (!DIRECTIONS.includes(directions)) throw new Error(`Unknown direction "${directions}".`);
 
-  const deck = { id: newId("d"), name: trimmed, type, languages: cleanLanguages(languages), directions, tour, created: now };
+  if (kind && !DECK_KINDS.includes(kind)) throw new Error(`Unknown deck kind "${kind}".`);
+
+  const deck = { id: newId("d"), name: trimmed, type, languages: cleanLanguages(languages), directions, tour, ...(kind && { kind }), created: now };
   library.decks.push(deck);
   return deck;
 }

@@ -62,7 +62,7 @@ dracosh --deck "Spanish"   # quiz this deck, this run only (otherwise the one pi
 dracosh --every 5m         # a card every 5 minutes instead of 10, this run only
 dracosh --no-sound
 dracosh --stats            # print your progress and exit
-dracosh --version          # which version you have
+dracosh -v                 # which version you have
 dracosh --data             # show where your cards, progress and backups are kept
 dracosh --preview
 dracosh restore            # list your backups; dracosh restore 2 brings one back
@@ -79,7 +79,7 @@ Type the answer and press Enter. Not sure, or the answer is a whole sentence? Pr
 | --- | --- |
 | `/add` | add cards to one of your decks, or start a new deck (one line per card, ↑ fixes the last one) |
 | `/import` | import cards from an Anki package, a CSV or a text file: type its path or drag the file in |
-| `/decks` | switch to another deck (Dracosh remembers it), practise several together (space marks them, or pick All decks), start a new one, or press → to change how a deck is asked, which languages it's in, its name, to merge it into another, or to delete it |
+| `/decks` | switch to another deck (Dracosh remembers it), practise several together (space marks them, or pick All decks), start a new one, or press → to change how a deck is asked, what it's for (a language, or terms and their definitions), which languages it's in, its name, to merge it into another, or to delete it |
 | `/cards` | the deck's cards: type to search, Enter to fix a card, move it to another deck or delete it |
 | `/trash` | decks and cards you deleted, kept for 30 days with their progress: Enter brings one back |
 | `/hint` | reveal one more letter |
@@ -99,7 +99,7 @@ They're slash commands because "pause" and "quit" are perfectly good English ans
 
 Optional, and everything works without it. Turn it on in `/settings` → AI help: pick Anthropic, OpenAI, OpenRouter, Ollama, LM Studio or any other OpenAI-compatible address, paste a key (local models need none), pick a model, and Dracosh checks that they work together before saving anything.
 
-Then, in `/add`, type a word and ` = ` (`pies = `): a suggested answer appears dimmed after it. In a deck of definitions it suggests a short definition, and in a deck of questions (`Capital of Spain? = `) the answer. Tab or → takes it, and an example sentence follows the same way; typing on ignores the suggestion, and Enter saves only what's in the field.
+Then, in `/add`, type a word and ` = ` (`pies = `): a suggested answer appears dimmed after it. In a deck for terms it suggests a short definition, and in a deck of questions (`Capital of Spain? = `) the answer. Tab or → takes it, and an example sentence follows the same way; typing on ignores the suggestion, and Enter saves only what's in the field.
 
 For a whole list, type `?` and what you want, like `?20 words for the kitchen`: the cards come in as they're written, and none is kept until you say so. Space keeps one, `a` keeps them all, `e` fixes one, and Enter adds the ones kept; cards already in the deck are marked.
 
@@ -107,35 +107,39 @@ AI can be subtly wrong, so a card it wrote carries a ✦: in `/cards`, after its
 
 Any card can be checked too: open it in `/cards` and pick "Check with AI". It looks for a wrong answer, a misspelling, a wrong article or a question with more than one right answer, says what it found and suggests a fix, its changes highlighted, to take or leave. A fix you take checks the card; a card AI finds right keeps its ✦ until you say so.
 
-Only the word or request you typed and a few cards of the same deck are sent (for a list, also the fronts it shouldn't repeat; for a check, the card), so a request costs very little; a small model is plenty, and one that doesn't think first answers fastest. Nothing is added by AI alone: you keep or take every card.
+Only the word or request you typed and a few cards of the same deck are sent (for a list, also the fronts it shouldn't repeat; for a check, the card), so a request costs very little; a small model is plenty, and one that doesn't think first answers fastest. You keep or take every card yourself, with one exception: words added [with a keyboard shortcut](#add-selected-text-with-a-keyboard-shortcut) or `dracosh add -y` go straight in, marked with the ✦.
 
 What it costs stays in sight: `/settings` shows "free" next to a model on your computer and "paid per use" next to a cloud one, and when you pick a cloud model the small, cheap ones come first. If something goes wrong, the message says what to do: a missing or wrong key, a local server that isn't running, too many requests, or an account out of credit.
 
 ## Add a word from anywhere
 
-`dracosh add perro` in any terminal opens a small window: the deck and the direction on top, and the card AI help wrote under it, like "el perro = pies" with an example. Enter adds it, `e` fixes it first, `s` turns it round (for a word typed in your own language), ←/→ picks another deck for this word, and Esc adds nothing. `dracosh add` with no word adds one after another until Esc. A whole card line (`perro = pies`) goes in as typed. The deck is the one from `--deck`, otherwise the one you practise.
+`dracosh add perro` in any terminal opens a small window: the deck and the direction on top, and the card AI help wrote under it, like "el perro = pies" with an example. Enter adds it, `e` fixes it first, `s` turns it round (for a word typed in your own language), ←/→ picks another deck for this word, and Esc adds nothing. `dracosh add` with no word adds one after another until Esc. A whole card line (`perro = pies`) goes in as typed. In a deck for terms (you say so when you make it, or later in `/decks`) the word gets a short definition instead of a translation. The deck is the one from `--deck`, otherwise the one you practise.
 
 It works while the quiz runs in another window: the quiz picks the card up at its next question and says so in one line.
 
-When AI help is off or can't answer (offline, too slow, or the word isn't in the language you're learning), the word isn't lost: it waits, and `/add` in that deck offers it, already in the field, for you to write its other side.
+When AI help is off or can't answer (offline, too slow, or the word isn't in the language you're learning), you type the other side in that window yourself.
+
+With `dracosh add -y`, which asks nothing, the word waits instead. If the model just couldn't be reached, the card is written on its own the next time you start the quiz or add a word with the shortcut, and carries the ✦ to check. Until then `/add` in that deck offers the word, already in the field, for you to write its other side.
 
 ### Add selected text with a keyboard shortcut
 
-`dracosh add -y` adds the text it gets on standard input without asking, and a notification says what happened: the card it added, a card that was already there, or a word kept for `/add`. A keyboard shortcut runs without your shell's PATH and environment, so `dracosh add --hotkey` prints the command with full paths. Two things to have in place first:
+`dracosh add -y` adds the text it gets on standard input without asking, and a notification says what happened: the card it added, a card that was already there, or a word kept for later and why. A word in your own language turns the card round by itself. `dracosh add --hotkey` prints the steps below in the app's language, with the command ready to paste: a shortcut runs without your shell's PATH and environment, so it has full paths. Two things to have in place first:
 
 - Install Dracosh with `npm install -g dracosh`. A line printed from `npx` stops working when npx clears its cache.
 - Save your AI key in `/settings` → AI help. A key that's only in an environment variable isn't seen by the shortcut.
 
 On macOS, with Shortcuts:
 
-1. Run `dracosh add --hotkey` (with `--deck "Spanish"` to always add to one deck) and copy the line it prints.
+1. Run `dracosh add --hotkey` and copy the command it prints.
 2. In Shortcuts, turn on Settings → Advanced → Allow Running Scripts.
 3. Make a new shortcut. In its details (ⓘ), turn on Use as Quick Action with Services Menu, then click Add Keyboard Shortcut and press the keys you want (a few are taken by the system).
 4. At the top of the shortcut, click what it receives and leave only Text: "Receive Text from Quick Actions".
-5. Add a Run Shell Script action: Input "Shortcut Input", Pass Input "to stdin", and paste the line.
+5. Add a Run Shell Script action: Input "Shortcut Input", Pass Input "to stdin", and paste the command.
 6. Select a word in any app and press the keys.
 
 On Linux, `dracosh add --hotkey` prints `sh -c '…'` around `xclip -o` (or `wl-paste -p` on Wayland, from `wl-clipboard`). Add it as a custom shortcut in your desktop's keyboard settings: it adds the text you selected last.
+
+A shortcut adds to the deck you practise. For another deck, make one more shortcut with the command from `dracosh add --hotkey --deck "Spanish"`: one set of keys per deck.
 
 ## Natural voices
 
@@ -211,11 +215,11 @@ Fix the lines it lists, and tell me the command to import it for real.
 
 ## Your data
 
-Everything stays on your machine, in `~/.dracosh`; `dracosh --data` shows what's there. Progress is saved after every answer, so you can quit any time. One quiz runs at a time: a second window on the same data is refused, so the two can't overwrite each other's progress. The first start of each day also saves a backup of your cards, progress and settings to `~/.dracosh/backups` (the last 7 are kept); `dracosh restore` brings one back, and backs up what you have first, so a restore can be undone too. To start over, `/settings` → Reset clears your progress only (badges, streak, the dragon) or everything; a backup is made first. Decks and cards you delete wait in `/trash` for 30 days, with their progress. API keys for AI help and natural voices are kept in `~/.dracosh/keys.json`, readable by you only, and never go into a backup or an export; a key in `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY` or `ELEVENLABS_API_KEY` is used instead when it's set. Audio from a natural voice is kept in `~/.dracosh/audio`; it isn't backed up, and deleting the folder only means words are fetched again. To move to another computer, `dracosh export everything.json` there and `dracosh import everything.json` here; to use Dracosh on two computers at once, put that folder somewhere synced and point `DRACOSH_HOME` at it.
+Everything stays on your machine, in `~/.dracosh`; `dracosh --data` shows what's there. Progress is saved after every answer, so you can quit any time. One quiz runs at a time: a second window on the same data is refused, so the two can't overwrite each other's progress. The first start of each day also saves a backup of your cards, progress and settings to `~/.dracosh/backups` (the last 7 are kept); `dracosh restore` brings one back, and backs up what you have first, so a restore can be undone too. To start over, `/settings` → Reset clears your progress only (badges, streak, the dragon) or everything; a backup is made first. Decks and cards you delete wait in `/trash` for 30 days, with their progress. API keys for AI help and natural voices are kept in `~/.dracosh/keys.json`, readable by you only, and never go into a backup or an export; a key in `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `DRACOSH_AI_KEY` (any other address) or `ELEVENLABS_API_KEY` is used instead when it's set. Audio from a natural voice is kept in `~/.dracosh/audio`; it isn't backed up, and deleting the folder only means words are fetched again. To move to another computer, `dracosh export everything.json` there and `dracosh import everything.json` here; to use Dracosh on two computers at once, put that folder somewhere synced and point `DRACOSH_HOME` at it.
 
 From 1.0 on, an update never breaks what you have. Your data in `~/.dracosh`, the `.json` backups, the `dracosh` commands and flags and the `/` commands only change in ways that keep working with what came before; anything that can't goes into a new major version (2.0). When a new version stores your data differently, it upgrades it for you, after a backup.
 
-At most once a day, when a quiz starts, Dracosh asks npm for its latest version; when there's a newer one, the next start says so in one quiet line. It's the only request Dracosh makes on its own, and it carries nothing about you or your cards. To turn it off, set `NO_UPDATE_NOTIFIER=1` or put `"updateCheck": false` in `~/.dracosh/settings.json`.
+At most once a day, when a quiz starts, Dracosh asks npm for its latest version; when there's a newer one, the next start says so in one quiet line. It carries nothing about you or your cards, and it's the only request Dracosh makes on its own, apart from asking your AI help for the cards of [words left waiting](#add-a-word-from-anywhere). To turn the update check off, set `NO_UPDATE_NOTIFIER=1` or put `"updateCheck": false` in `~/.dracosh/settings.json`.
 
 Uninstalling Dracosh (`npm uninstall -g dracosh`) leaves `~/.dracosh` as it is, so installing it again brings everything back. To remove your data too, delete that folder.
 

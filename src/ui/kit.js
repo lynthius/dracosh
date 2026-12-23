@@ -26,8 +26,9 @@ export function Text(given) {
   const props = given.dimColor && highContrast() ? { ...given, dimColor: false, color: given.color ?? theme.hint } : given;
   const nested = useContext(InsideText);
   const text = React.createElement(InkText, props);
-  if (nested || (props.wrap && props.wrap !== "wrap") || hasLineBreak(props.children)) return text;
-  return React.createElement(InsideText.Provider, { value: true }, React.createElement(Transform, { transform: unspill }, text));
+  if (nested) return text;
+  const asIs = (props.wrap && props.wrap !== "wrap") || hasLineBreak(props.children);
+  return React.createElement(InsideText.Provider, { value: true }, asIs ? text : React.createElement(Transform, { transform: unspill }, text));
 }
 
 // Dracosh palettes: soft violet accents and gold for fire and glory. Dark is the original look; light

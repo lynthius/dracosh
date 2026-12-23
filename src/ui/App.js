@@ -67,6 +67,7 @@ const SETTINGS_SCREENS = ["settings", "ai", "voice", "reset", "home-language", "
 const STILL_SCREENS = ["help", "companion", "stats", "badges", "missed"];
 const CHECK_EVERY_MS = 60_000;
 
+const ROWS_FOR_ADD = 40; // /add with the dragon, the cards just added and AI help under the field
 const ROWS_FOR_MENU = 42; // the quiz with the whole "/" menu under a long verdict
 
 const QUIET_NIGHT_UNTIL = 7; // o'clock: no "new card" sound before then when a day's cards come in
@@ -915,7 +916,7 @@ export function App({ session, deck: initialDeck, initialSettings, initialMix, a
 
   return html`
     <${Box} flexDirection="column" marginTop=${1}>
-      ${!SETTINGS_SCREENS.includes(screen) && !menuOverHeader && html`<${Header} compact=${settings.look === "compact" || !roomForDragon} deck=${deckLabel} everyMs=${settings.everyMs} rhythm=${settings.rhythm} wordCount=${question?.wordCount ?? empty?.count} stats=${stats} combo=${session.totals.combo} face=${face} event=${petEvent} tick=${tick} asleep=${asleep} />`}
+      ${!SETTINGS_SCREENS.includes(screen) && !menuOverHeader && html`<${Header} compact=${settings.look === "compact" || !roomForDragon || (screen === "add" && rows > 0 && rows < ROWS_FOR_ADD)} deck=${deckLabel} everyMs=${settings.everyMs} rhythm=${settings.rhythm} wordCount=${question?.wordCount ?? empty?.count} stats=${stats} combo=${session.totals.combo} face=${face} event=${petEvent} tick=${tick} asleep=${asleep} />`}
       <${Box} marginTop=${SETTINGS_SCREENS.includes(screen) || menuOverHeader ? 0 : 1} flexDirection="column">
         ${screen === "settings" && html`<${Settings} settings=${settings} startRow=${settingsRow.current} onRow=${(row) => (settingsRow.current = row)} onChange=${changeSettings} onClose=${() => setScreen("quiz")} onAction=${library ? (row) => setScreen({ reset: "reset", homeLanguage: "home-language", ai: "ai", voice: "voice" }[row]) : null} />`}
         ${screen === "dragon-look" && html`<${DragonLook} element=${stats.companion.element} problem=${problem} onConfirm=${() => { setProblem(""); session.defaultLook().then(() => setScreen("companion")).catch((err) => setProblem(t("quiz.saveFailed", { error: err.message }))); }} onClose=${() => { setProblem(""); setScreen("companion"); }} />`}

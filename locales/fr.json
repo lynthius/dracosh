@@ -260,6 +260,9 @@
     "back": "verso",
     "progressKept": "La progression de chaque sens est conservée, même si tu le désactives.",
     "askRow": "Sens des questions",
+    "kindRow": "Usage",
+    "kindAuto": "D'après les cartes",
+    "kindSaved": "« {deck} » : {kind}.",
     "languagesRow": "Langues",
     "detectRow": "Détecter d'après les cartes",
     "learningRow": "Langue apprise",
@@ -350,6 +353,11 @@
       "many": "+ {count} cartes précédentes",
       "other": "+ {count} cartes précédentes"
     },
+    "kindQuestion": "À quoi sert « {deck} » ?",
+    "kinds": {
+      "language": { "label": "Apprendre une langue", "note": "des mots et leurs traductions" },
+      "terms": { "label": "Apprendre des notions", "note": "des termes et leurs définitions" }
+    },
     "directionQuestion": "Dans quel sens interroger « {deck} » ?",
     "youType": "tu tapes {answer}",
     "bothWays": "Dans les deux sens",
@@ -412,7 +420,7 @@
       "listOff": "L'aide IA est désactivée : active-la dans /settings → Aide IA pour demander une liste.",
       "needRequest": "Après le ?, écris ce que tu demandes à l'IA, par ex. ?mots de cuisine."
     },
-    "waiting": "Depuis dracosh add : « {text} » · échap le retire",
+    "waiting": "Depuis dracosh add · échap pour plus tard, efface pour retirer",
     "waitingLeft": {
       "one": "encore {count} en attente",
       "many": "encore {count} en attente",
@@ -916,7 +924,7 @@
     "notInTrash": "Ce paquet n'est plus dans la corbeille."
   },
   "cli": {
-    "help": "Dracosh : un entraîneur de vocabulaire et de quiz pour ton terminal\n\nUsage : dracosh [options]\n        dracosh add <mot>         ajouter un mot ou une ligne de carte à un paquet ; l'IA écrit la carte\n        dracosh add --hotkey      afficher la commande pour un raccourci clavier qui ajoute le texte sélectionné\n        dracosh import <fichier|-> ajouter des cartes depuis un fichier (.txt, .csv, .tsv, un paquet Anki .apkg ou .colpkg, exports texte Anki ou Quizlet, une sauvegarde .json), ou « - » pour l'entrée standard\n        dracosh export <fichier>  écrire tes paquets en .apkg (Anki), .txt, .tsv, .csv ou .json (tout)\n        dracosh restore [numéro]  liste tes sauvegardes, ou en restaure une\n        dracosh doctor            vérifier le son, les voix, les notifications, l'IA et tes données\n        dracosh bug               signaler un bug : ouvre un ticket GitHub rempli avec les infos de ton système\n\n  --deck <nom>     réviser ce paquet, pour cette fois seulement (sinon celui choisi dans /decks)\n                   avec add, import ou export : le paquet où ajouter, à remplir ou à écrire\n  --every <durée>  pause entre les questions : 30s, 10m, 1h (par défaut : {interval})\n  --no-sound       couper les sons\n  --volume <0-1>   volume du son (par défaut : {volume})\n  --stats          afficher la progression et quitter\n  --data           montrer où sont gardées tes cartes, ta progression et tes sauvegardes\n  --preview        parcourir toutes les animations et tous les écrans sur des données inventées (rien n'est enregistré)\n  --update         import : les cartes déjà là prennent les réponses du fichier (sinon on te demande)\n  --split          import : une réponse qui en liste plusieurs (« cat, kitty ») devient une réponse par mot\n  --separator <s>  import : ce qui sépare les colonnes : tab, comma, semicolon, pipe, colon, space ou un caractère\n  --encoding <e>   import : un fichier qui n'est pas en UTF-8, p. ex. windows-1252\n  --anki           import ou export : directement depuis ou vers un Anki ouvert (greffon AnkiConnect)\n  -y, --yes        ajouter, importer, exporter ou restaurer sans demander\n  --version        afficher la version\n  -h, --help       afficher cette aide\n\nLes options remplacent tes réglages enregistrés pour ce lancement seulement. Change-les pour de bon dans /settings.\n\nPendant l'utilisation : Entrée valide (à vide, elle montre la réponse, puis 1 ou 2), « / » ouvre le menu des commandes (/add, /decks, /settings, /stats, /help…),\nÉchap quitte (efface d'abord ce que tu as tapé). Ctrl+C marche aussi.\nEntre deux cartes : Entrée demande la suivante tout de suite, q quitte. /help explique le reste.",
+    "help": "Dracosh : un entraîneur de vocabulaire et de quiz pour ton terminal\n\nUsage : dracosh [options]\n        dracosh add <mot>         ajouter un mot ou une ligne de carte à un paquet ; l'IA écrit la carte\n        dracosh add --hotkey      ajouter le texte sélectionné avec un raccourci clavier\n        dracosh import <fichier|-> ajouter des cartes depuis un fichier (.txt, .csv, .tsv, un paquet Anki .apkg ou .colpkg, exports texte Anki ou Quizlet, une sauvegarde .json), ou « - » pour l'entrée standard\n        dracosh export <fichier>  écrire tes paquets en .apkg (Anki), .txt, .tsv, .csv ou .json (tout)\n        dracosh restore [numéro]  liste tes sauvegardes, ou en restaure une\n        dracosh doctor            vérifier le son, les voix, les notifications, l'IA et tes données\n        dracosh bug               signaler un bug : ouvre un ticket GitHub rempli avec les infos de ton système\n\n  --deck <nom>     réviser ce paquet, pour cette fois seulement (sinon celui choisi dans /decks)\n                   avec add, import ou export : le paquet où ajouter, à remplir ou à écrire\n  --every <durée>  pause entre les questions : 30s, 10m, 1h (par défaut : {interval})\n  --no-sound       couper les sons\n  --volume <0-1>   volume du son (par défaut : {volume})\n  --stats          afficher la progression et quitter\n  --data           montrer où sont gardées tes cartes, ta progression et tes sauvegardes\n  --preview        parcourir toutes les animations et tous les écrans sur des données inventées (rien n'est enregistré)\n  --update         import : les cartes déjà là prennent les réponses du fichier (sinon on te demande)\n  --split          import : une réponse qui en liste plusieurs (« cat, kitty ») devient une réponse par mot\n  --separator <s>  import : ce qui sépare les colonnes : tab, comma, semicolon, pipe, colon, space ou un caractère\n  --encoding <e>   import : un fichier qui n'est pas en UTF-8, p. ex. windows-1252\n  --anki           import ou export : directement depuis ou vers un Anki ouvert (greffon AnkiConnect)\n  -y, --yes        ajouter, importer, exporter ou restaurer sans demander\n  -v, --version    afficher la version\n  -h, --help       afficher cette aide\n\nLes options remplacent tes réglages enregistrés pour ce lancement seulement. Change-les pour de bon dans /settings.\n\nPendant l'utilisation : Entrée valide (à vide, elle montre la réponse, puis 1 ou 2), « / » ouvre le menu des commandes (/add, /decks, /settings, /stats, /help…),\nÉchap quitte (efface d'abord ce que tu as tapé). Ctrl+C marche aussi.\nEntre deux cartes : Entrée demande la suivante tout de suite, q quitte. /help explique le reste.",
     "badEvery": "--every « {value} » invalide. Utilise par ex. 30s, 10m, 1h.",
     "badVolume": "--volume « {value} » invalide. Utilise un nombre de 0 à 1.",
     "unknownCommand": "Commande inconnue « {command} ». Voir dracosh --help.",
@@ -983,6 +991,7 @@
       "other": "{count} sauvegardes"
     },
     "unknownOption": "Option inconnue {option}. Voir dracosh --help.",
+    "badOption": "Un problème avec {option} : dracosh --help montre comment l'utiliser.",
     "oneFile": "dracosh {command} prend un fichier à la fois.",
     "doctor": {
       "title": "Dracosh doctor : ce qui marche sur cet ordinateur",
@@ -1047,7 +1056,7 @@
     },
     "cards-shortcut": {
       "cat": "Cartes",
-      "text": "dracosh add --hotkey affiche une ligne pour un raccourci clavier qui ajoute le texte sélectionné."
+      "text": "dracosh add --hotkey montre comment ajouter le texte sélectionné dans n'importe quelle app avec un raccourci clavier."
     },
     "cards-typo": {
       "cat": "Cartes",
@@ -1683,7 +1692,7 @@
     "row": "{cards} · supprimé le {deleted} · jusqu'au {until}",
     "empty": "La corbeille est vide.",
     "restored": "« {deck} » est de retour, avec sa progression.",
-    "cardsRow": "de « {deck} » · supprimé le {deleted} · jusqu'au {until}",
+    "cardsRow": "de « {deck} » · suppression le {deleted} · jusqu'au {until}",
     "cardsRestored": {
       "one": "{count} carte est de retour dans « {deck} ».",
       "many": "{count} cartes sont de retour dans « {deck} ».",
@@ -1853,6 +1862,23 @@
     "duplicate": "Déjà dans « {deck} » : {card}",
     "waiting": "« {text} » est mis de côté pour « {deck} » : l'IA n'a pas pu écrire sa carte cette fois, complète-la dans /add",
     "waitingNoAi": "« {text} » est mis de côté pour « {deck} » : ajoute sa réponse dans /add",
+    "waitingLater": "« {text} » attend : {why}. Sa carte pour « {deck} » viendra plus tard.",
+    "waitingFix": "« {text} » attend : {why}. Sa carte pour « {deck} » viendra une fois que ce sera réglé.",
+    "why": {
+      "noAnswer": "{provider} ne répond pas",
+      "slow": "{provider} met trop de temps à répondre",
+      "noKey": "il manque la clé {provider} dans /settings",
+      "badKey": "{provider} refuse la clé",
+      "noModel": "{provider} n'a pas ce modèle",
+      "busy": "{provider} reçoit trop de requêtes",
+      "noCredit": "le compte {provider} n'a plus de crédit",
+      "trouble": "{provider} a un problème"
+    },
+    "filled": {
+      "one": "{count} mot en attente a maintenant sa carte : {cards}",
+      "many": "{count} mots en attente ont maintenant leur carte : {cards}",
+      "other": "{count} mots en attente ont maintenant leur carte : {cards}"
+    },
     "waitingLanguage": "« {text} » ne semble pas être en {language} : le mot est mis de côté pour « {deck} », complète-le dans /add",
     "notLanguage": "Cela ne semble pas être en {language}.",
     "sentence": "C'est plus qu'un mot ou une courte expression : sélectionne juste le mot à ajouter",
@@ -1877,8 +1903,9 @@
     "noSuggestion": "L'IA n'a pas trouvé de carte cette fois.",
     "cancelled": "Rien n'a été ajouté.",
     "hotkey": {
-      "mac": "Pour une action rapide dans Raccourcis : une action « Exécuter un script shell », entrée transmise à stdin, avec cette ligne :",
-      "linux": "Pour un raccourci clavier dans les réglages de ton bureau (il ajoute le texte sélectionné ; {tool} est nécessaire) :",
+      "mac": "Pour ajouter avec un raccourci clavier le texte sélectionné dans n'importe quelle app :\n\n  1. Ouvre l'app Raccourcis et active Réglages → Avancé → « Autoriser l'exécution de scripts ».\n  2. Crée un raccourci. Dans ses détails (ⓘ), active « Utiliser comme action rapide » et « Menu Services », puis clique sur « Ajouter un raccourci clavier » et appuie sur tes touches.\n  3. En haut du raccourci, clique sur ce qu'il reçoit et ne laisse que « Texte ».\n  4. Ajoute l'action « Exécuter le script Shell ». Choisis « Entrée de raccourci » comme entrée, « vers stdin » pour « Transmettre l'entrée », et colle cette ligne à la place du script :\n\n     {command}\n\n  5. Sélectionne un mot dans n'importe quelle app et appuie sur tes touches. Une notification dit ce qui a été ajouté.",
+      "linux": "Pour ajouter avec un raccourci clavier le texte sélectionné dans n'importe quelle app :\n\n  1. Installe {tool} si tu ne l'as pas.\n  2. Dans les réglages clavier de ton bureau, ajoute un raccourci personnalisé avec cette commande :\n\n     {command}\n\n  3. Sélectionne un mot dans n'importe quelle app et appuie sur tes touches. Une notification dit ce qui a été ajouté.",
+      "perDeck": "Il t'en faut un pour un autre paquet ? Crée un deuxième raccourci avec la ligne de : dracosh add --hotkey --deck \"Espagnol\"",
       "anywhere": "La commande complète, pour un raccourci clavier (elle ajoute le texte reçu sur l'entrée standard) :",
       "npx": "Ce Dracosh tourne depuis le cache de npx, qui peut être vidé à tout moment : installe-le avec npm install -g dracosh, puis relance dracosh add --hotkey.",
       "noAi": "L'aide IA est désactivée : les mots restent en attente, et /add te les propose. Active-la dans /settings → Aide IA.",

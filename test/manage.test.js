@@ -7,7 +7,7 @@ import { test } from "node:test";
 process.env.DRACOSH_HOME = mkdtempSync(join(tmpdir(), "dracosh-"));
 const { loadLibrary, saveLibrary } = await import("../src/store.js");
 const { seedLibrary, STARTER_DECK } = await import("../src/starter.js");
-const { addCardTo, addCardsTo, allDecks, existingCard, languagesOf, ownDecks, setDirections, setLanguages, startDeck, startFirstWords, updateCardIn, confirmCardIn, previewImport, importCards, deleteDeck, restoreFromTrash, renameDeck, trash, cardsIn, deleteCards, mergeDecks } = await import("../src/manage.js");
+const { addCardTo, addCardsTo, allDecks, existingCard, languagesOf, ownDecks, setDirections, setKind, setLanguages, startDeck, startFirstWords, updateCardIn, confirmCardIn, previewImport, importCards, deleteDeck, restoreFromTrash, renameDeck, trash, cardsIn, deleteCards, mergeDecks } = await import("../src/manage.js");
 const { listBackups } = await import("../src/backup.js");
 const { loadWords } = await import("../src/words.js");
 const { createSession } = await import("../src/session.js");
@@ -272,4 +272,14 @@ test("/decks → Merge: the cards move with their progress, the emptied deck goe
   assert.deepEqual([cardEntry.kind, cardEntry.card.front], ["cards", "las"]);
   const back = await restoreFromTrash(cardEntry.id);
   assert.deepEqual([back.kind, back.deck, back.cards], ["cards", "Into", 1]);
+});
+
+test("what a deck is for is kept, changed and left to the cards again", async () => {
+  await startDeck({ name: "Kinds", kind: "terms" });
+  await addCardTo("Kinds", { front: "la casa", back: ["the house"], example: "" });
+  await setLanguages("Kinds", { front: "es", back: "en" });
+  const terms = await languagesOf("Kinds");
+  assert.deepEqual([terms.kind, terms.learning], ["terms", null], "no language is learned in a deck of terms");
+  assert.equal((await setKind("Kinds", "language")).learning.lang, "es");
+  assert.equal((await setKind("Kinds", null)).kind, undefined);
 });

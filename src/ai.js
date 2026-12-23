@@ -16,7 +16,7 @@ export const PROVIDERS = {
 };
 export const PROVIDER_NAMES = { anthropic: "Anthropic", openai: "OpenAI", openrouter: "OpenRouter", ollama: "Ollama", lmstudio: "LM Studio", custom: null };
 
-export const isUrl = (text) => typeof text === "string" && /^https?:\/\/[^\s/]+\S*$/i.test(text.trim());
+export const isUrl = (text) => typeof text === "string" && /^https?:\/\/[^\s/]+\S*$/i.test(text.trim()) && URL.canParse(text.trim());
 export const cleanUrl = (text) => String(text).trim().replace(/\/+$/, "");
 
 // settings.ai, as saved: { provider, model, url? } (url: the custom address, or a local server moved
@@ -33,6 +33,9 @@ export function normalizeAi(raw) {
 export const providerName = (provider) => PROVIDER_NAMES[provider] ?? t("ai.customName");
 // the endpoint as the screens show it: "✦ ollama · llama3.2"
 export const aiLabel = (ai) => (ai ? `${providerName(ai.provider)} · ${ai.model}` : t("settings.off"));
+// your own server is named by its address: "localhost:8000"
+export const serverName = (ai) => (ai.provider === "custom" ? new URL(urlOf(ai)).host : providerName(ai.provider));
+const onThisComputer = (ai) => PROVIDERS[ai.provider].local || /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(new URL(urlOf(ai)).hostname);
 export const urlOf = (ai) => ai.url ?? PROVIDERS[ai.provider].url;
 // the settings row: the endpoint and what it costs, "LM Studio · free · qwen3" (the model last, as the
 // part a narrow row can lose)
@@ -110,6 +113,7 @@ export class AiError extends Error {
   constructor(code, vars = {}) {
     super(t(`ai.errors.${code}`, vars));
     this.code = code;
+    this.provider = vars.provider;
   }
 }
 
@@ -124,7 +128,7 @@ async function call(ai, key, path, body, { signal, timeoutMs = TIMEOUT_MS, onTex
   if (api === "anthropic") Object.assign(headers, { "x-api-key": key ?? "", "anthropic-version": "2023-06-01" });
   else if (key) headers.authorization = `Bearer ${key}`;
   if (ai.provider === "openrouter") headers["x-title"] = "Dracosh";
-  const vars = { provider: providerName(ai.provider), model: ai.model, url: urlOf(ai) };
+  const vars = { provider: serverName(ai), model: ai.model, url: urlOf(ai) };
   const timeout = AbortSignal.timeout(timeoutMs);
   let response;
   try {
@@ -132,13 +136,15 @@ async function call(ai, key, path, body, { signal, timeoutMs = TIMEOUT_MS, onTex
   } catch (err) {
     if (signal?.aborted) throw err; // cancelled by the caller: not a problem to show
     if (timeout.aborted) throw new AiError("timeout", vars);
-    throw new AiError(PROVIDERS[ai.provider].local ? "offlineLocal" : "offline", vars);
+    throw new AiError(onThisComputer(ai) ? "offlineLocal" : "offline", vars);
   }
   let text;
   try {
     // a server that doesn't stream answers whole: its text, all at once
     if (onText && response.ok && !/event-stream/i.test(response.headers.get("content-type") ?? "")) {
-      const whole = textOf(api, JSON.parse(await response.text()));
+      const answer = JSON.parse(await response.text());
+      if (onlyError(answer)) throw new AiError("server", { ...vars, status: response.status });
+      const whole = textOf(api, answer);
       onText(whole, whole);
       return whole;
     }
@@ -153,6 +159,7 @@ async function call(ai, key, path, body, { signal, timeoutMs = TIMEOUT_MS, onTex
   try {
     data = JSON.parse(text);
   } catch {}
+  if (response.ok && onlyError(data)) throw new AiError("server", { ...vars, status: response.status });
   if (response.ok && data) return data;
   const said = reasonOf(data, key);
   if (response.ok) throw new AiError("failed", { ...vars, status: response.status, detail: t("ai.errors.notJson") });
@@ -167,6 +174,9 @@ async function call(ai, key, path, body, { signal, timeoutMs = TIMEOUT_MS, onTex
   if (response.status >= 500) throw new AiError("server", { ...vars, status: response.status });
   throw new AiError("failed", { ...vars, status: response.status, detail: said || response.statusText });
 }
+
+// an error some servers send as a success (200)
+const onlyError = (data) => Boolean(data?.error) && !data.choices && !data.content;
 
 // what a server said went wrong, never with the key in it (a server may repeat it)
 function reasonOf(data, key) {

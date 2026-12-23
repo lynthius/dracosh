@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Box, useInput } from "ink";
-import { MAX_DECK_NAME, typedSides } from "../library.js";
+import { DECK_KINDS, MAX_DECK_NAME, typedSides } from "../library.js";
 import { waitsFor } from "../quickadd.js";
 import { blankGap, formatLine, gapsOf, parseBack, parseLine, plainFront } from "../cardline.js";
 import { readCardList } from "../cardlist.js";
@@ -12,9 +12,11 @@ import { suggestCard, suggestCards } from "../assist.js";
 import { AnswerInput } from "./AnswerInput.js";
 import { Choice, choiceHints } from "./Choice.js";
 import { t } from "../i18n.js";
-import { cellWidth, cutToWidth, html, KeyHints, Text, theme, usePanelWidth } from "./kit.js";
+import { cellWidth, cutToWidth, html, KeyHints, Text, theme, usePanelWidth, useWindow } from "./kit.js";
 
 const SHOWN_CARDS = 5; // the cards added so far, newest last
+const SHOWN_SHORT = 3; // in a window as short as 24 rows, where the ways to add a card go too once you've added one
+const SHORT_ROWS = 30;
 const PASTE_ROWS = 8; // rows of a pasted list on screen at once
 const answers = (back) => back.join(" / ");
 
@@ -93,7 +95,8 @@ function Ways({ example, ai }) {
 
 export function AddCard({ current, actions, onDone, startNew = false, suggest = null, into = null, ai = null, waiting = null }) {
   const panel = usePanelWidth();
-  const [step, setStep] = useState("loading"); // loading | pick | deck | line | back | direction | review | fix | saving
+  const { rows } = useWindow();
+  const [step, setStep] = useState("loading"); // loading | pick | deck | kind | line | back | direction | review | fix | saving
   const [decks, setDecks] = useState([]);
   const [picked, setPicked] = useState(0);
   const [deck, setDeck] = useState(null); // { name, directions, isNew }: isNew until its direction is picked
@@ -106,6 +109,7 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
   const [typed, setTyped] = useState(""); // what's in the field, for the preview
   const [duplicate, setDuplicate] = useState(null);
   const [direction, setDirection] = useState(0);
+  const [naming, setNaming] = useState(null); // { name, selected }: a new deck, and what it's for
   const [sample, setSample] = useState(null); // the card the direction question shows
   const busy = useRef(false); // a save in flight: Enter again does nothing
   const [pasted, setPasted] = useState(null); // { items, selected, confirm, total, ai? }: ai = { request, writing, problem } for a list from AI help
@@ -124,13 +128,14 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
   const taken = useRef(new Set()); // the fronts whose suggestion was taken (Tab) in this /add
   const help = useAssist({ ai, actions, deck, step, typed, draft, added });
   const [offered, setOffered] = useState(null); // { word, left, line }: a word `dracosh add` kept, in the field as `line`
-  const skipped = useRef(new Set()); // waiting words put aside in this /add (they stay on the list)
+  const skipped = useRef(new Set()); // waiting words that couldn't be dropped: not offered again in this /add
+  const aside = useRef(false); // Esc: no more waiting words in this /add (they stay on the list)
   const offering = useRef(0); // the latest offer: one coming back after another, a ↑ or typing is dropped
 
   // the deck's next waiting word, as the start of a card line ("perro = "), with AI's suggestion after it;
   // in a deck with the language you're learning on the back, as its back (" = perro", the cursor before it)
   function offerWaiting(deckName) {
-    if (!waiting) return;
+    if (!waiting || aside.current) return;
     const mark = ++offering.current;
     Promise.all([waiting.list(), actions.languagesOf(deckName).catch(() => null)]).then(([words, found]) => {
       if (mark !== offering.current) return;
@@ -167,20 +172,19 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
   };
 
   // the field changed: the preview follows, and a front already in the deck is flagged as you type
-  function onType(value) {
-    // a waiting word cleared as it was offered (Esc) is dropped from the list; changed first, it's only put aside
-    // either way the next one takes its place
+  function onType(value, cleared = false) {
+    // Esc on a waiting word keeps it, and the others, for another time: the field is yours, and the next Esc
+    // leaves. A word erased by hand is dropped from the list, and the next one takes its place
     if (offered && !value.trim() && step === "line" && !editing) {
       const word = offered.word;
       setOffered(null);
-      if (typed === offered.line) {
+      if (cleared) aside.current = true;
+      else {
+        const mark = ++offering.current;
         waiting.done(word).then(
           () => setMessage(t("add.waitingDropped", { text: word.text })),
           (err) => (skipped.current.add(frontKey(word.text)), setError(err.message))
-        ).then(() => offerWaiting(deck.name));
-      } else {
-        skipped.current.add(frontKey(word.text));
-        offerWaiting(deck.name);
+        ).then(() => mark === offering.current && offerWaiting(deck.name)); // unless you type on
       }
     } else if (value.trim()) offering.current++; // typing your own card: no waiting word lands over it
     setTyped(value);
@@ -192,15 +196,17 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
     actions.existingCard(deck.name, front).then((card) => ask === lookup.current && setDuplicate(card && card.id !== editing?.id ? card : null), () => {});
   }
 
-  async function startDeck(name) {
+  async function startDeck(name, kind) {
     if (busy.current) return;
     busy.current = true;
     try {
-      const { deck: created, removed } = await actions.startDeck({ name });
-      setDeck({ name: created.name, directions: created.directions, isNew: true });
+      const { deck: created, removed } = await actions.startDeck({ name, kind });
+      setNaming(null);
+      setDeck({ name: created.name, directions: created.directions, kind, isNew: true });
+      const request = kind === "language" && suggest?.request; // from the welcome: a list from AI, ready to ask for
       setNewDeck({ name: created.name, removed });
-      setMessage(t(suggest?.request ? "add.deckReadyAi" : "add.deckReady", { deck: created.name }));
-      clearField(suggest?.request ? `?${suggest.request}` : ""); // from the welcome: a list from AI, ready to ask for
+      setMessage(t(request ? "add.deckReadyAi" : "add.deckReady", { deck: created.name }));
+      clearField(request ? `?${request}` : "");
       setStep("line");
     } catch (err) {
       setError(err.message);
@@ -289,7 +295,9 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
       if (Array.from(value).length > MAX_DECK_NAME) return setError(t("add.nameTooLong", { max: MAX_DECK_NAME }));
       return actions.existingDeck(value).then((existing) => {
         if (existing) return setError(t("add.duplicateDeck", { deck: existing.name }));
-        startDeck(value);
+        if (value === suggest?.name) return startDeck(value, "language"); // named after the language you're learning
+        setNaming({ name: value, selected: 0 });
+        setStep("kind");
       }, (err) => setError(err.message));
     }
     if (step === "line") {
@@ -533,7 +541,7 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
   if (step === "languages") return html`<${LanguagePicker} deck=${deck.name} sample=${sample} languages=${langs} learning=${langs.learning} home=${langs.home} onDone=${saveLanguages} onCancel=${() => setStep("direction")} />`;
 
   const title =
-    step === "pick" ? t("add.titlePick") : step === "deck" ? t(decks.length ? "add.titleNew" : "add.titleFirst") : step === "review" || step === "fix" ? t(pasted?.ai ? "add.ai.listTitle" : "add.paste.title", { deck: deck.name }) : t("add.titleCard", { deck: deck?.name ?? "" });
+    step === "pick" ? t("add.titlePick") : step === "deck" || step === "kind" ? t(decks.length ? "add.titleNew" : "add.titleFirst") : step === "review" || step === "fix" ? t(pasted?.ai ? "add.ai.listTitle" : "add.paste.title", { deck: deck.name }) : t("add.titleCard", { deck: deck?.name ?? "" });
   const fieldLabel = step === "deck" ? "deck" : step === "back" ? "back" : step === "line" || step === "fix" ? "line" : null;
   // with a suggestion on screen, the card it would make (Tab takes it)
   const asking = Boolean(ai && step === "line" && !editing && typed.startsWith("?")); // "?…" asks AI for a list
@@ -544,6 +552,8 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
   const shownPaste = pasted ? withRepeats(pasted.items) : [];
   const ready = shownPaste.filter((item) => !item.dropped && !item.issue).length;
   const narrow = panel < 60;
+  const short = rows > 0 && rows < SHORT_ROWS;
+  const shownCards = short ? SHOWN_SHORT : SHOWN_CARDS;
   const firstRow = pasted ? Math.max(0, Math.min(pasted.selected - Math.floor(PASTE_ROWS / 2), pasted.items.length - PASTE_ROWS)) : 0;
   const label = (text) => cutToWidth(text, Math.max(12, Math.floor(panel / 2) - 8)); // a long front or definition shortened in the list
 
@@ -551,23 +561,23 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
     <${Fragment}>
       <${Box} flexDirection="column" borderStyle="round" borderColor=${theme.accent} paddingX=${2} width=${panel}>
         <${Text} bold color=${theme.accent}>${title}<//>
-        ${added.length > 0 && (step === "line" || step === "back" || step === "direction" || step === "saving") &&
+        ${added.length > 0 && (step === "line" || step === "back" || (step === "direction" && !short) || step === "saving") &&
         html`
           <${Box} flexDirection="column" marginTop=${1}>
-            ${added.length > SHOWN_CARDS && html`<${Text} dimColor>${t("add.more", { count: added.length - SHOWN_CARDS })}<//>`}
-            ${added.slice(-SHOWN_CARDS).map((card) => html`<${Text} key=${card.id} dimColor wrap="truncate-end"><${Text} color=${card.ai ? theme.accent : theme.good}>${card.ai ? "✦" : card.fixed ? "✎" : "✓"}<//> ${card.cloze ? plainFront(card.front) : `${card.front} = ${answers(card.back)}`}<//>`)}
+            ${added.length > shownCards && html`<${Text} dimColor>${t("add.more", { count: added.length - shownCards })}<//>`}
+            ${added.slice(-shownCards).map((card) => html`<${Text} key=${card.id} dimColor wrap="truncate-end"><${Text} color=${card.ai ? theme.accent : theme.good}>${card.ai ? "✦" : card.fixed ? "✎" : "✓"}<//> ${card.cloze ? plainFront(card.front) : `${card.front} = ${answers(card.back)}`}<//>`)}
           <//>
         `}
         ${message && html`<${Box} marginTop=${1}><${Text} color=${theme.good}>${message}<//><//>`}
         ${languageNote && step === "line" && html`<${Text} dimColor>${t("add.languagesNow", { pair: languageNote })}<//>`}
-        ${offered && step === "line" && !editing && html`<${Box} marginTop=${1}><${Text} color=${theme.accent}>${t("add.waiting", { text: offered.word.text })}${offered.left ? ` · ${t("add.waitingLeft", { count: offered.left })}` : ""}<//><//>`}
+        ${offered && step === "line" && !editing && html`<${Box} marginTop=${1}><${Text} color=${theme.accent}>${t("add.waiting")}${offered.left ? ` · ${t("add.waitingLeft", { count: offered.left })}` : ""}<//><//>`}
         ${step === "back" && draft && html`<${Box} marginTop=${1}><${Text} dimColor>${draft.front}  =<//><//>`}
         ${fieldLabel &&
         html`
           <${Box} flexDirection="column" marginTop=${1}>
             <${Text} bold>${t(`add.fields.${fieldLabel}.label`)}<//>
             ${fieldLabel === "line"
-              ? !asking && html`<${Ways} example=${suggest?.example || t("add.fields.line.hint")} ai=${ai && !editing} />`
+              ? !asking && !(short && added.length) && html`<${Ways} example=${(deck?.kind !== "terms" && suggest?.example) || t("add.fields.line.hint")} ai=${ai && !editing} />`
               : html`<${Text} dimColor>${t(`add.fields.${fieldLabel}.hint`)}<//>`}
             <${Box} marginTop=${1}>
               <${AnswerInput}
@@ -600,6 +610,21 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
               onPick=${pickDeck}
               onCancel=${finish}
             />
+          <//>
+        `}
+        ${step === "kind" &&
+        html`
+          <${Box} flexDirection="column" marginTop=${1}>
+            <${Text} bold>${t("add.kindQuestion", { deck: naming.name })}<//>
+            <${Box} marginTop=${1}>
+              <${Choice}
+                options=${DECK_KINDS.map((kind) => ({ label: t(`add.kinds.${kind}.label`), note: t(`add.kinds.${kind}.note`) }))}
+                selected=${naming.selected}
+                onMove=${(selected) => setNaming((n) => ({ ...n, selected }))}
+                onPick=${(index) => startDeck(naming.name, DECK_KINDS[index])}
+                onCancel=${() => (clearField(naming.name), setNaming(null), setStep("deck"))}
+              />
+            <//>
           <//>
         `}
         ${step === "direction" &&
@@ -677,7 +702,7 @@ export function AddCard({ current, actions, onDone, startNew = false, suggest = 
         <${KeyHints}
           text=${step === "direction"
             ? t("keyHints.directionPick", { choose: t("choice.keys") })
-            : step === "pick"
+            : step === "pick" || step === "kind"
             ? choiceHints("cancel")
             : step === "deck"
             ? t("keyHints.addName")

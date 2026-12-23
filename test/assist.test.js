@@ -65,6 +65,20 @@ test("the prompt names the deck's languages and shows only a few of its cards, a
   assert.ok(prompt.endsWith("Front: pies"));
 });
 
+test("what you said a deck is for decides, whatever its cards look like", () => {
+  const words = [{ front: "dog", back: ["pies"] }];
+  const terms = [{ front: "closure", back: ["a function that remembers the variables of the place it was made in"] }];
+  assert.equal(deckKind({ front: "loop", languages: { front: "en", back: "pl", kind: "terms" }, cards: words }), "definition");
+  assert.equal(deckKind({ front: "What is a loop?", languages: { kind: "terms" } }), "question");
+  assert.equal(deckKind({ front: "loop", languages: { kind: "language" }, cards: terms }), "word");
+  const { system } = listPrompt({ request: "10 Python terms", languages: { kind: "terms", home: [{ code: "pl", sure: true }] } });
+  assert.match(system, /term = one short, accurate definition/);
+  assert.match(system, /Write the definitions in Polish\./);
+  assert.doesNotMatch(system, /vocabulary|example sentence/);
+  const english = listPrompt({ request: "10 terms", languages: { front: "en", back: "en", kind: "terms", home: [{ code: "pl", sure: true }] } }).system;
+  assert.doesNotMatch(english, /Polish/, "the deck's own languages come first");
+});
+
 test("a new deck with nothing known still gets a prompt", () => {
   const { system, prompt } = suggestionPrompt({ front: "kot" });
   assert.match(system, /Follow the languages of the deck's cards/);
