@@ -2,7 +2,7 @@ import { t as say } from "./i18n.js"; // `t` and `text` are taken here (the cloc
 import { blankGap, plainFront } from "./cardline.js";
 import { ALMOST, closestCandidate, judge } from "./judge.js";
 import { addVacation, applyAnswer, applyCaughtUp, markWorkWaiting, applyOverrule, calendarMonth, cancelVacations, dropElement, ensureProgress, markBadgesSeen, missedOn, noteWeekends, recordMiss, snapshot, undoMiss, unseenBadges, vacationInfo } from "./progress.js";
-import { describeDue, grade, intervalDays, itemKey, NEW_PER_DAY, newToday, nextDueAt, pickNext, Rating, ratingFor, startOfTomorrow } from "./scheduler.js";
+import { describeDue, grade, intervalDays, itemKey, NEW_PER_DAY, newToday, nextDueAt, pickNext, Rating, ratingFor, startOfTomorrow, isNew } from "./scheduler.js";
 import { recordAnswer, saveState, STATE_VERSION } from "./store.js";
 import { createTipDeck } from "./tips.js";
 import { dayKey } from "./dates.js";
@@ -104,8 +104,9 @@ export function createSession({ loadWords, loadAllWords, state, getSettings, sav
     // nothing to ask is a normal state, not an error: the UI shows a way on (a finished tour, a new
     // deck) or when the next card is due. Done with everything for today counts as the daily goal.
     if (!item) {
-      // new cards held back by the daily limit, so "all done" doesn't hide them
-      const heldNew = deck?.tour ? 0 : words.filter((word) => !(word.directions ?? directionsOf(deck)).some((d) => state.items[itemKey(word.noteId, d)])).length;
+      // new cards held back by the daily limit, so "all done" doesn't hide them (a card already asked
+      // the other way round isn't new)
+      const heldNew = deck?.tour ? 0 : words.filter((word) => isNew(word, state, directionsOf(deck))).length;
       const empty = { empty: true, tour: Boolean(deck?.tour), count: words.length, nextDue: null, cheers: [], dayDone: false, heldNew, arrived };
       if (!deck?.tour && words.length) {
         empty.nextDue = nextDueAt({ words, state, now: now(), directions: directionsOf(deck) });

@@ -103,7 +103,8 @@ test("/correct overrules a wrong answer and remembers it for that card", async (
 });
 
 test("/correct is only possible right after a wrong answer, and only once", async () => {
-  const { session } = setup();
+  let clock = NOON;
+  const { session } = setup({}, () => clock);
   await assert.rejects(() => session.overrule(), /no wrong answer/);
   const q = await session.next();
   await session.answer(q, "zzzzzz");
@@ -112,6 +113,7 @@ test("/correct is only possible right after a wrong answer, and only once", asyn
 
   const q2 = await session.next();
   await session.answer(q2, "zzzzzz");
+  clock += 11 * 60_000; // the missed card is back
   await session.next(); // a new question closes the window
   assert.equal(session.canOverrule(), false);
 });
@@ -331,12 +333,15 @@ test("a hint before revealing brings the card back sooner, as with a typed answe
 test("a cloze card is asked one gap at a time, with the others filled in and the back as a hint", async () => {
   const cloze = [{ noteId: "z", word: "I {{look forward}} to {{it}}", translations: ["Cieszę się na to"], cloze: ["look forward", "it"], directions: ["c1", "c2"] }];
   const state = { items: {}, newToday: { date: "", count: 0 } };
-  const session = createSession({ loadWords: async () => ({ words: cloze, deck: { name: "Phrases", directions: "both" } }), state, getSettings: () => DEFAULTS, save: async () => {}, now: () => NOON });
+  let clock = NOON;
+  const session = createSession({ loadWords: async () => ({ words: cloze, deck: { name: "Phrases", directions: "both" } }), state, getSettings: () => DEFAULTS, save: async () => {}, now: () => clock });
   const asked = new Map();
   for (let i = 0; i < 2; i++) {
     const q = await session.next();
     asked.set(q.direction, q);
     await session.answer(q, q.expected[0]);
+    if (!i) await assert.rejects(session.next(), (err) => err.empty && err.dayDone, "the answer had the whole sentence: the other gap waits for tomorrow");
+    clock += 86_400_000;
   }
   assert.deepEqual([...asked.keys()].sort(), ["c1", "c2"], "the deck's directions don't apply to a cloze card");
   assert.equal(asked.get("c1").prompt, "I ____ to it");
@@ -350,7 +355,8 @@ test("a cloze card is asked one gap at a time, with the others filled in and the
 test("a deck asked one way never asks the other, and switching it later without losing progress", async () => {
   const state = { items: {}, newToday: { date: "", count: 0 } };
   const deck = { name: "Terms", directions: "backward" };
-  const session = createSession({ loadWords: async () => ({ words, deck }), state, getSettings: () => DEFAULTS, save: async () => {}, now: () => NOON });
+  let clock = NOON;
+  const session = createSession({ loadWords: async () => ({ words, deck }), state, getSettings: () => DEFAULTS, save: async () => {}, now: () => clock });
   for (let i = 0; i < 2; i++) {
     const q = await session.next();
     assert.equal(q.direction, "pl-en");
@@ -358,6 +364,7 @@ test("a deck asked one way never asks the other, and switching it later without 
   }
   const kept = structuredClone(state.items);
   deck.directions = "both";
+  clock += 86_400_000; // not on the day the card was answered
   assert.equal((await session.next()).direction, "en-pl", "the other way starts as new cards");
   assert.deepEqual(state.items, kept, "turning a direction on touches the progress of none");
   deck.directions = "forward";
@@ -477,4 +484,16 @@ test("switching the weekend setting is saved with its day, at once", async () =>
   settings.skipWeekends = false;
   await session.weekendsChanged();
   assert.deepEqual(saves.at(-1).progress.weekends, [{ from: "", rest: true }, { from: dayKey(NOON), rest: false }]);
+});
+
+test("a deck turned the other way round has no new cards waiting, only cards already started", async () => {
+  const state = { items: {}, newToday: { date: "", count: 0 } };
+  const deck = { name: "Terms", directions: "forward" };
+  const session = createSession({ loadWords: async () => ({ words, deck }), state, getSettings: () => DEFAULTS, save: async () => {}, now: () => NOON });
+  for (let i = 0; i < 2; i++) {
+    const q = await session.next();
+    await session.answer(q, q.expected[0]);
+  }
+  deck.directions = "backward";
+  await assert.rejects(session.next(), (err) => err.empty && err.heldNew === 0 && err.nextDue > NOON);
 });

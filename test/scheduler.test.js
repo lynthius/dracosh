@@ -227,3 +227,44 @@ test("odd old progress (hand-edited counts, an answer after the due date) conver
     assert.ok(Number.isFinite(next.due) && next.due > NOW, JSON.stringify(odd));
   }
 });
+
+test("a deck switched to both directions brings the other one in at 20 cards a day", async () => {
+  const { NEW_PER_DAY } = await import("../src/scheduler.js");
+  const { recordAnswer } = await import("../src/store.js");
+  const many = Array.from({ length: 50 }, (_, i) => ({ noteId: `n${i}`, word: `w${i}`, translations: ["x"], example: "" }));
+  const state = emptyState();
+  for (const w of many) state.items[itemKey(w.noteId, "en-pl")] = { phase: "review", last: NOW - 5 * DAY, due: NOW + 30 * DAY };
+  const oneDay = (now) => {
+    let count = 0;
+    for (let next; (next = pickNext({ words: many, state, now })); count++) recordAnswer(state, next.word.noteId, next.direction, { phase: "review", last: now, due: now + 30 * DAY }, now);
+    return count;
+  };
+  assert.equal(oneDay(NOW), NEW_PER_DAY);
+  assert.equal(state.newToday.count, 0, "new cards keep their own limit");
+  assert.equal(nextDueAt({ words: many, state, now: NOW }), startOfTomorrow(NOW));
+  assert.equal(oneDay(NOW + DAY), NEW_PER_DAY);
+  assert.equal(oneDay(NOW + 2 * DAY), 10);
+});
+
+test("a deck turned the other way round counts as started cards too", () => {
+  const state = emptyState();
+  state.newToday = { date: new Date(NOW).toLocaleDateString("sv"), count: 20 };
+  state.items[itemKey(1, "en-pl")] = { phase: "review", last: NOW - DAY, due: NOW + DAY };
+  assert.equal(pickNext({ words, state, now: NOW, directions: ["pl-en"] }).word.noteId, 1);
+});
+
+test("a new card's other way round waits for the next day, half a day at least", async () => {
+  const { recordAnswer } = await import("../src/store.js");
+  const one = words.slice(0, 1);
+  const state = emptyState();
+  const first = pickNext({ words: one, state, now: NOW });
+  recordAnswer(state, 1, first.direction, grade(undefined, Rating.Good, NOW), NOW);
+  assert.equal(pickNext({ words: one, state, now: NOW + 60_000 }), null);
+  assert.equal(nextDueAt({ words: one, state, now: NOW }), startOfTomorrow(NOW));
+  assert.notEqual(pickNext({ words: one, state, now: startOfTomorrow(NOW) }).direction, first.direction);
+
+  const late = new Date("2026-10-09T23:50:00").getTime();
+  const night = emptyState();
+  recordAnswer(night, 1, "en-pl", grade(undefined, Rating.Good, late), late);
+  assert.equal(pickNext({ words: one, state: night, now: late + 20 * 60_000 }), null, "not minutes later, across midnight");
+});

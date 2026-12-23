@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { dayKey } from "./dates.js";
 import { upgradeLibrary } from "./library.js";
-import { fromBox, itemKey, newToday } from "./scheduler.js";
+import { fromBox, itemKey, newToday, othersToday } from "./scheduler.js";
 
 export const HOME = process.env.DRACOSH_HOME || join(homedir(), ".dracosh");
 const LIBRARY_FILE = join(HOME, "library.json");
@@ -118,11 +118,13 @@ export const saveState = (state) => writeJson(STATE_FILE, state);
 // `countNew: false` keeps a card out of the daily cap on new cards (the tour's don't use it up)
 export function recordAnswer(state, noteId, direction, entry, now = Date.now(), { countNew = true } = {}) {
   const key = itemKey(noteId, direction);
-  // a new card counts once towards the daily limit, whichever way it's asked first
-  const isNew = countNew && !state.items[key] && !Object.keys(state.items).some((k) => k.startsWith(`${noteId}:`));
+  // a new card counts once towards the daily limit, whichever way it's asked first; its other way round
+  // towards a limit of its own
+  const first = countNew && !state.items[key];
+  const isNew = first && !Object.keys(state.items).some((k) => k.startsWith(`${noteId}:`));
   const date = dayKey(now);
   state.items[key] = entry;
-  if (isNew) state.newToday = { date, count: newToday(state, now) + 1 };
+  if (first) state.newToday = { date, count: newToday(state, now) + (isNew ? 1 : 0), others: othersToday(state, now) + (isNew ? 0 : 1) };
   return state;
 }
 
