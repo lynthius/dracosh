@@ -1,6 +1,6 @@
 import { t } from "./i18n.js";
 import { constants, copyFile, readdir, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { dayKey } from "./dates.js";
 import { upgradeLibrary } from "./library.js";
 import { checkState, DATA_FILES, HOME, loadSettingsRaw, readJson, saveState, writeJson } from "./store.js";
@@ -40,8 +40,8 @@ const usable = (name, data) => {
 // → the file it wrote, or null when there is nothing to back up (or, with `skipDamaged`, when a data file
 // is too damaged to use: a backup missing the library would push the good ones out). Otherwise a damaged
 // file is set aside as it is (library.json.damaged-<day>, one a day) and the backup goes on, so a
-// restore still works.
-export async function backupNow(reason, now = Date.now(), { skipDamaged = false } = {}) {
+// restore still works. `keep`: a backup file that stays, however old (the one being restored).
+export async function backupNow(reason, now = Date.now(), { skipDamaged = false, keep = null } = {}) {
   const files = {};
   for (const [name, file] of Object.entries(DATA_FILES)) {
     try {
@@ -57,7 +57,7 @@ export async function backupNow(reason, now = Date.now(), { skipDamaged = false 
   if (!Object.keys(files).length) return null;
   const file = join(BACKUP_DIR, `${stamp(now)}-${reason}.json`);
   await writeJson(file, { format: BACKUP_FORMAT, created: now, reason, files });
-  await prune();
+  await prune(keep);
   return file;
 }
 
@@ -72,10 +72,10 @@ async function backupFiles() {
 
 const isDaily = (name) => name.endsWith("-daily.json");
 
-async function prune() {
+async function prune(keep) {
   const names = await backupFiles();
   const old = [...names.filter(isDaily).slice(KEEP), ...names.filter((name) => !isDaily(name)).slice(KEEP)];
-  await Promise.all(old.map((name) => rm(join(BACKUP_DIR, name), { force: true })));
+  await Promise.all(old.filter((name) => !keep || name !== basename(keep)).map((name) => rm(join(BACKUP_DIR, name), { force: true })));
 }
 
 // a quiz left open for days still takes each day's backup: before the first save of a new day
@@ -139,7 +139,7 @@ export async function listBackups() {
 export async function restoreBackup(file, now = Date.now(), { foreign = false } = {}) {
   const backup = await readJson(file, null);
   if (backup?.format !== BACKUP_FORMAT || !backup.files) throw new Error(t("errors.notABackup", { file }));
-  await backupNow("before-restore", now);
+  await backupNow("before-restore", now, { keep: file });
   const files = { ...backup.files };
   if (foreign && files.settings?.ai?.url) {
     const { ai } = await loadSettingsRaw();

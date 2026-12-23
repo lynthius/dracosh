@@ -145,3 +145,12 @@ test("a damaged progress file isn't taken as the daily backup; one from a newer 
   assert.ok(file);
   assert.equal(JSON.parse(readFileSync(file, "utf8")).files.state.version, 99);
 });
+
+test("restoring the oldest backup never deletes it", async () => {
+  const from = start + 300 * DAY;
+  await saveState({ version: 2, items: {}, newToday: { date: "", count: 0 } });
+  for (let i = 0; i < KEEP; i++) await backupNow("before-import", from + i * DAY);
+  const oldest = (await listBackups()).filter((b) => b.reason === "before-import" && b.created >= from).at(-1);
+  await restoreBackup(oldest.file, from + 20 * DAY);
+  assert.ok(existsSync(oldest.file));
+});
