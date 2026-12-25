@@ -383,7 +383,9 @@ export async function runImport(file, options) {
       out();
       const deckFlag = options.deck ? ` --deck ${shellQuote(options.deck)}` : file === "-" ? ` --deck ${shellQuote(choices.deckName)}` : "";
       const source = anki ? `--anki${file ? ` ${shellQuote(file)}` : ""}` : shellQuote(file);
-      return out(t("import.previewOnly", { command: `dracosh import ${source}${deckFlag}${choices.split ? " --split" : ""} --yes` }));
+      const readFlags = ["separator", "encoding"].map((name) => (options[name] === undefined ? "" : ` --${name} ${shellQuote(options[name])}`)).join("");
+      const flags = `${deckFlag}${readFlags}${choices.split ? " --split" : ""}${options.update ? " --update" : ""}`;
+      return out(t("import.previewOnly", { command: `dracosh import ${source}${flags} --yes` }));
     }
     out();
     const question = !willUpdate

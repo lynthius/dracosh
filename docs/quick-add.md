@@ -4,7 +4,7 @@
 
 ## From a terminal
 
-`dracosh add perro` opens a small window with the card AI help wrote, something like `el perro = the dog` with an example.
+`dracosh add perro` shows the card AI help wrote, right in the terminal: `el perro = the dog`, say, with an example sentence.
 
 | Key | What it does |
 | --- | --- |
@@ -28,9 +28,11 @@ You can do this while the quiz runs in another window. It picks the card up at t
 
 ## With a keyboard shortcut
 
-Select a word in any app, press your keys, and a notification tells you which card was added. This works on macOS and Linux, not on Windows yet.
+Select a word in any app, press your shortcut, and a notification tells you which card was added. This works on macOS and Linux, not on Windows yet.
 
 It's meant for [AI help](ai-and-voices.md), which writes the other side of the card. With AI help off, the word is saved, and you can finish the card later in `/add`.
+
+If you use a cloud model, the selected text goes to your AI provider right away, so make sure you haven't selected a password or anything else private.
 
 Two things to do first:
 

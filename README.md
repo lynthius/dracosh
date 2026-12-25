@@ -42,7 +42,7 @@ It runs on macOS, Linux and Windows, with a few differences:
 | | macOS | Linux | Windows |
 | --- | --- | --- | --- |
 | Sound effects | yes | with `paplay`, `aplay` or `ffplay` | no |
-| Words read aloud | yes | with `espeak-ng` | no |
+| Words read aloud (turn it on in `/settings`) | yes | with `espeak-ng` | no |
 | New card notification | banner | with `notify-send` | terminal bell |
 | Keyboard shortcut for adding words | yes | yes | no |
 
@@ -50,7 +50,7 @@ If something doesn't play or show up, `dracosh doctor` says what to install or f
 
 ## Usage
 
-Start `dracosh` in a spare terminal pane and leave it there. When a card comes up, type the answer and press Enter. If you don't know it, or the answer is too long to type, press Enter on the empty line to see it. Then press `1` if you didn't know it or `2` if you did.
+Start `dracosh` in a spare terminal pane and leave it there. When a card comes up, type the answer and press Enter. If you don't know it, or the answer is too long to type, press Enter on the empty line to see it. Then press `1` if you didn't know it or `2` if you did. Don't want to wait for the next card? Press Enter between cards.
 
 To add cards, type `/add` and write one per line. What you're learning goes on the left:
 
@@ -98,7 +98,7 @@ dracosh --help             # everything else
 dracosh add perro
 ```
 
-This opens a small window with a card for the word, written by [AI help](#ai-help). Press Enter to add it, or `e` to fix it first. With AI help off, you type the other side yourself. If the quiz is running in another pane, it picks the new card up on its own.
+This shows a card for the word right in the terminal, written by [AI help](#ai-help). Press Enter to add it, or `e` to fix it first. With AI help off, you type the other side yourself. If the quiz is running in another pane, it picks the new card up on its own.
 
 On macOS and Linux you can also select a word in any app and add it with a keyboard shortcut. The card is saved right away, and a notification shows what was added. `dracosh add --hotkey` shows how to set it up, and there's more in [Adding words from anywhere](docs/quick-add.md).
 

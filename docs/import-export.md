@@ -70,7 +70,7 @@ If the file isn't in UTF-8, Dracosh shows you how its first line reads in the li
 
 ## Exporting
 
-The file's ending decides the format:
+The file extension sets the format:
 
 | File | Good for |
 | --- | --- |

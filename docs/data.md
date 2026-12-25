@@ -35,7 +35,7 @@ Copy the file over, then on the new one:
 dracosh import everything.json
 ```
 
-This replaces any cards, progress and settings already on the new computer. API keys aren't in the file, and neither is the address of your own AI server, so set those up again in `/settings`.
+This replaces any cards, progress and settings already on the new computer. API keys aren't in the file. If you use your own AI server, its address is in the file but isn't imported. Either way, set up AI help again in `/settings`.
 
 You can also keep the data in another folder by setting `DRACOSH_HOME`. If that's a synced folder shared by two computers, quit Dracosh on one and let it sync before you start it on the other. Two quizzes running at once overwrite each other's progress. Your saved API keys are in that folder too.
 
@@ -43,6 +43,7 @@ You can also keep the data in another folder by setting `DRACOSH_HOME`. If that'
 
 - AI help sends what you type and a few cards to the provider you picked. See [what gets sent](ai-and-voices.md#what-gets-sent-and-what-it-costs).
 - An ElevenLabs voice sends the words it reads aloud.
+- `dracosh bug` opens a GitHub page with your system's details filled in. Nothing is posted until you submit it.
 - Once a day at most, Dracosh asks npm for its latest version. Nothing about you or your cards is sent. To turn it off, set `NO_UPDATE_NOTIFIER=1`, or put `"updateCheck": false` in `~/.dracosh/settings.json`.
 
 ## API keys

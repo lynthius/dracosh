@@ -32,7 +32,7 @@ You can also have a card checked, including your own, as long as it has no gaps:
 
 ## What gets sent and what it costs
 
-Dracosh sends the word or request you typed and a few cards from the same deck. For a list it also sends the cards it shouldn't repeat, and for a check, the card itself. With a local model, all of it stays on your computer.
+Dracosh sends the word or request you typed and a few cards from the same deck. For a list it also sends the cards it shouldn't repeat, and for a check, the card itself. With a model that runs on your computer, all of it stays there.
 
 That's only a few lines of text, so a request costs very little. The exact price depends on the model, so check your provider's price list. `/settings` shows whether a model is free or paid per use.
 
@@ -44,5 +44,5 @@ For a more natural voice, go to `/settings` → Voice and pick ElevenLabs. You n
 
 - The words it reads are sent to ElevenLabs, and for a card with a gap, the whole sentence.
 - ElevenLabs charges per character. Dracosh keeps the audio, so you pay once per word and voice, not on every review.
-- When a word can't be fetched, say when you're offline, the system voice reads it.
+- If a word can't be fetched (you're offline, for example), the system voice reads it instead.
 - On Linux you need `paplay` or `ffplay` to hear it.
