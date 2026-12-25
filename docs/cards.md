@@ -70,7 +70,7 @@ Some are almost right. The answer counts, but the card comes back sooner:
 
 Chinese, Japanese and Korean answers have to match exactly.
 
-After a miss you see letter by letter where you went wrong. If your answer was fine, `/correct` counts it, and Dracosh accepts it from then on.
+After a miss you see letter by letter where you went wrong. If your answer was fine, type `/correct` before the next card comes. It counts, and Dracosh accepts that answer from then on.
 
 ## When a card comes back
 
@@ -83,7 +83,7 @@ Dracosh uses FSRS, the open-source scheduler Anki offers too. Every card gets it
 
 ## Streaks and days off
 
-Reach your daily goal to keep your streak. If fewer cards are waiting, doing all of them counts too.
+Reach your daily goal to keep your streak. It's 20 right answers, unless you change it in `/settings`. If fewer cards are waiting, doing all of them counts too.
 
 Some days don't break the streak even if you skip them:
 
@@ -114,7 +114,7 @@ Load it with `dracosh import cards.txt`.
 
 ## Write a deck with an AI assistant
 
-Claude Code, Codex and similar assistants can write such a file from your notes or a word list, with no API key in Dracosh. A prompt to start from (for a deck of terms, replace the line about the language with "Put the term before =, a short definition after it"):
+Claude Code, Codex and similar assistants can write such a file from your notes or a word list, with no API key in Dracosh. Here's a prompt for a language deck:
 
 ```text
 Make a Dracosh deck from <your notes, a topic, a list of words>.
@@ -129,3 +129,10 @@ Plain text only: no markdown, numbering or bullets.
 Then run `dracosh import cards.txt`: it changes nothing yet, it shows how it read the file.
 Fix the lines it lists, and tell me the command to import it for real.
 ```
+
+For a deck of terms, change two things in the prompt:
+
+- `#direction:both` to `#direction:backward`, so you see the definition and type the term
+- the line about the language to "Put the term before =, a short definition after it"
+
+After the import, set "What it's for" to "Learning terms" in `/decks`, so AI help knows what to write.
