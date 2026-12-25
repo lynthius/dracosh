@@ -6,7 +6,7 @@ Output docs/demo.gif
 Set Shell "zsh"
 Set FontSize 18
 Set Width 1000
-Set Height 720
+Set Height 612
 Set Padding 24
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 90ms
