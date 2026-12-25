@@ -136,6 +136,18 @@ test("dracosh import: without --yes outside a terminal it only shows the plan", 
   assert.equal(existsSync(join(home, "library.json")), false, "nothing written");
 });
 
+test("the command an import preview gives keeps every option that was used", () => {
+  const home = mkdtempSync(join(tmpdir(), "dracosh-import-"));
+  const file = join(home, "words.csv");
+  writeFileSync(file, Buffer.from("kot|cat, kitty\n\xbfaba|frog\n", "latin1"));
+  const options = ["--deck", "Polish", "--separator", "|", "--encoding", "windows-1250", "--split", "--update"];
+  const { stdout } = run(home, ["import", file, ...options]);
+  const command = stdout.split("To import: ")[1].trim();
+  for (const part of ["--deck Polish", "--separator '|'", "--encoding windows-1250", "--split", "--update", "--yes"]) assert.ok(command.includes(part), `${part} in: ${command}`);
+  const plain = run(home, ["import", file, "--deck", "Polish", "--encoding", "windows-1250"]).stdout;
+  assert.doesNotMatch(plain.split("To import: ")[1], /--separator|--split|--update/);
+});
+
 test("dracosh import --yes writes, backs up first, and export → import gives the same file", () => {
   const home = mkdtempSync(join(tmpdir(), "dracosh-"));
   const file = join(home, "spanish.txt");
